@@ -1,0 +1,266 @@
+/* ==========================================================
+   PDV — TELA DA COMANDA
+   ========================================================== */
+
+.pdv-mesas {
+  margin-bottom: 18px;
+}
+
+.pdv-grade-mesas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.pdv-mesa {
+  border: 2px solid var(--cinza-borda);
+  background: #fff;
+  border-radius: 10px;
+  padding: 12px 16px;
+  min-width: 110px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  transition: all 0.15s;
+}
+
+.pdv-mesa strong {
+  font-size: 15px;
+}
+
+.pdv-mesa span {
+  font-size: 11px;
+  color: var(--texto-claro);
+  letter-spacing: 0.4px;
+}
+
+.pdv-mesa:hover {
+  border-color: var(--vermelho);
+}
+
+.pdv-mesa.ocupada {
+  background: #fff4e5;
+  border-color: var(--amarelo);
+}
+
+.pdv-mesa.ocupada span {
+  color: #b26a00;
+  font-weight: 600;
+}
+
+.pdv-mesa.escolhida {
+  background: var(--vermelho);
+  border-color: var(--vermelho-escuro);
+  color: #fff;
+}
+
+.pdv-mesa.escolhida span {
+  color: #ffdede;
+}
+
+/* ---------- CORPO EM DUAS COLUNAS ---------- */
+.pdv-corpo {
+  display: grid;
+  grid-template-columns: 1fr 420px;
+  gap: 18px;
+  align-items: start;
+}
+
+@media (max-width: 1000px) {
+  .pdv-corpo {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- CATALOGO ---------- */
+.pdv-categorias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.pdv-cat {
+  border: 1px solid var(--cinza-borda);
+  background: #fff;
+  border-radius: 20px;
+  padding: 8px 16px;
+  font-size: 14px;
+  color: var(--texto);
+}
+
+.pdv-cat:hover {
+  border-color: var(--vermelho);
+}
+
+.pdv-cat.escolhida {
+  background: var(--vermelho);
+  border-color: var(--vermelho);
+  color: #fff;
+  font-weight: 600;
+}
+
+.pdv-lista-produtos {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pdv-produto {
+  border: 1px solid var(--cinza-borda);
+  border-radius: 9px;
+  padding: 12px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pdv-produto-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pdv-produto-info strong {
+  font-size: 15px;
+}
+
+.pdv-preco {
+  font-size: 14px;
+  color: var(--verde);
+  font-weight: 600;
+}
+
+.pdv-produto-acao {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.pdv-produto-acao select {
+  padding: 8px 10px;
+  border: 1px solid var(--cinza-borda);
+  border-radius: 7px;
+  font-size: 14px;
+  font-family: inherit;
+}
+
+/* ---------- COMANDA ---------- */
+.pdv-comanda {
+  position: sticky;
+  top: 18px;
+}
+
+.pdv-num {
+  display: inline-block;
+  min-width: 26px;
+  text-align: center;
+  font-weight: 600;
+}
+
+.pdv-qtd {
+  border: 1px solid var(--cinza-borda);
+  background: #fff;
+  border-radius: 6px;
+  width: 26px;
+  height: 26px;
+  font-size: 15px;
+  line-height: 1;
+  color: var(--texto);
+}
+
+.pdv-qtd:hover {
+  background: #f0f1f4;
+}
+
+.pdv-remover {
+  border: none;
+  background: transparent;
+  color: #b3261e;
+  font-size: 15px;
+  padding: 2px 6px;
+}
+
+.pdv-remover:hover {
+  background: #fdecea;
+  border-radius: 6px;
+}
+
+.pdv-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 0;
+  margin-top: 8px;
+  border-top: 2px solid var(--cinza-borda);
+  font-size: 17px;
+}
+
+.pdv-total strong {
+  font-size: 22px;
+  color: var(--verde);
+}
+
+/* ---------- CUPOM ---------- */
+.pdv-impressao {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--cinza-borda);
+}
+
+.pdv-botoes-cupom {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.pdv-cupom {
+  margin-top: 14px;
+  background: #f7f8fa;
+  border: 1px dashed var(--cinza-borda);
+  border-radius: 8px;
+  padding: 14px;
+  font-family: "Courier New", monospace;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--texto);
+  white-space: pre;
+  overflow-x: auto;
+  max-height: 340px;
+}
+
+.pdv-pagamento {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--cinza-borda);
+}
+
+.pdv-rotulo {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--texto-claro);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin: 0 0 10px;
+}
+
+.pdv-formas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.pdv-dica {
+  font-size: 12px;
+  color: var(--texto-claro);
+  margin: 10px 0 0;
+}
+
+.pdv-produto small,
+.pdv-comanda small {
+  color: var(--texto-claro);
+  font-size: 12px;
+}

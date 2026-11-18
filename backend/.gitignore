@@ -1,0 +1,36 @@
+# ---------- COMPILADO ----------
+target/
+build/
+*.class
+*.jar
+
+# ---------- ECLIPSE ----------
+.settings/
+.project
+.classpath
+bin/
+
+# ---------- VS CODE ----------
+.vscode/
+
+# ---------- IDEA ----------
+.idea/
+*.iml
+
+# ---------- SEGREDOS ----------
+application-local.properties
+*.env
+
+# ---------- CUPONS E BACKUPS ----------
+cupons/
+config/
+backups/
+*.log
+
+# ---------- DEPENDENCIAS ----------
+node_modules/
+
+# ---------- SO ----------
+.DS_Store
+Thumbs.db
+application.properties 
