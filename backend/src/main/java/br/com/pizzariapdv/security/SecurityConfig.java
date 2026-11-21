@@ -40,8 +40,26 @@ public class SecurityConfig {
             .cors(Customizer.withDefaults())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                // Aberto: health check e login
-                .requestMatchers("/api/health", "/api/login", "/api/usuarios/**").permitAll()
+                // ------------------------------------------------------------------
+                // TELA DO SISTEMA (React embutido)
+                // O navegador precisa baixar o HTML, o CSS e o JavaScript sem login.
+                // Sem estas linhas, o navegador pede senha antes de mostrar a tela.
+                // Os DADOS continuam protegidos: quem carrega a tela ainda precisa
+                // fazer login para a API responder.
+                // ------------------------------------------------------------------
+                .requestMatchers("/", "/index.html", "/favicon.svg", "/icons.svg",
+                        "/assets/**", "/*.js", "/*.css", "/*.png", "/*.svg", "/*.ico")
+                        .permitAll()
+
+                // Qualquer rota do sistema que NAO seja /api e pagina do React
+                .requestMatchers("/pdv", "/mesas", "/produtos", "/caixa",
+                        "/relatorios", "/impressora", "/login", "/configuracao")
+                        .permitAll()
+
+                // ------------------------------------------------------------------
+                // API
+                // ------------------------------------------------------------------
+                .requestMatchers("/api/health", "/api/login", "/api/setup/**", "/api/publico/**").permitAll()
 
                 // Cardapio: leitura para todos os perfis logados
                 .requestMatchers(HttpMethod.GET,
@@ -68,7 +86,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/empresas/**", "/api/entregadores/**")
                         .hasAnyRole("ADMIN", "GERENTE")
 
-                // Qualquer outra escrita exige ADMIN ou GERENTE
+                // Qualquer outra rota da API exige ADMIN ou GERENTE
                 .anyRequest().hasAnyRole("ADMIN", "GERENTE")
             )
             .httpBasic(Customizer.withDefaults());

@@ -106,7 +106,9 @@ public class ImpressoraService {
          .append(espacosAte(("PEDIDO N. " + pedido.getId()).length(), LARGURA - quando.length() - 1))
          .append(quando).append("\n");
 
-        t.append("Tipo: ").append(pedido.getTipo() == null ? "MESA" : pedido.getTipo()).append("\n");
+        String tipo = pedido.getTipo() == null ? "MESA" : pedido.getTipo();
+        String tipoBonito = "BALCAO".equalsIgnoreCase(tipo) ? "Balcao" : "Mesa";
+        t.append("Tipo: ").append(tipoBonito).append("\n");
 
         if (pedido.getMesaId() != null) {
             t.append("Mesa: ").append(pedido.getMesaId()).append("\n");

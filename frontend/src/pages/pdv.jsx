@@ -15,7 +15,11 @@ export default function Pdv() {
   const [produtos, setProdutos] = useState([]);
   const [tamanhos, setTamanhos] = useState([]);
 
+  // "MESA" (salao) ou "BALCAO" (pedido rapido)
+  const [modo, setModo] = useState("MESA");
+
   const [mesa, setMesa] = useState(null);
+  const [cliente, setCliente] = useState("");
   const [categoria, setCategoria] = useState(null);
   const [pedido, setPedido] = useState(null);
   const [itens, setItens] = useState([]);
@@ -25,6 +29,7 @@ export default function Pdv() {
   const [ocupado, setOcupado] = useState(false);
 
   const [cupom, setCupom] = useState("");
+  const [senha, setSenha] = useState(null);
 
   useEffect(() => {
     carregar();
@@ -54,17 +59,30 @@ export default function Pdv() {
     return [];
   }
 
+  function trocarModo(novo) {
+    setModo(novo);
+    setMesa(null);
+    setItens([]);
+    setPedido(null);
+    setCupom("");
+    setSenha(null);
+    setCliente("");
+    setErro("");
+    setAviso("");
+  }
+
   function escolherMesa(m) {
     setErro("");
     setAviso("");
     setCupom("");
+    setSenha(null);
     setMesa(m);
     setItens([]);
     setPedido(null);
   }
 
   function adicionar(produto, tamanho) {
-    if (!mesa) {
+    if (modo === "MESA" && !mesa) {
       setErro("Escolha uma mesa antes de lançar o item.");
       return;
     }
@@ -99,8 +117,29 @@ export default function Pdv() {
 
   const total = itens.reduce((s, i) => s + Number(i.total || 0), 0);
 
+  function montarCorpo() {
+    const balcao = modo === "BALCAO";
+    return {
+      mesaId: balcao ? null : mesa.id,
+      tipo: balcao ? "BALCAO" : "MESA",
+      clienteNome: balcao ? cliente : null,
+      status: "ABERTO",
+      subtotal: total,
+      desconto: 0,
+      taxaEntrega: 0,
+      total: total,
+      itens: itens.map((i) => ({
+        produtoId: i.produto.id,
+        tamanhoId: i.tamanho ? i.tamanho.id : null,
+        quantidade: i.quantidade,
+        precoUnitario: i.precoUnitario,
+        total: i.total,
+      })),
+    };
+  }
+
   async function salvarPedido() {
-    if (!mesa) {
+    if (modo === "MESA" && !mesa) {
       setErro("Escolha uma mesa.");
       return;
     }
@@ -112,27 +151,55 @@ export default function Pdv() {
     setOcupado(true);
 
     try {
-      const corpo = {
-        mesaId: mesa.id,
-        tipo: "MESA",
-        status: "ABERTO",
-        subtotal: total,
-        desconto: 0,
-        taxaEntrega: 0,
-        total: total,
-        itens: itens.map((i) => ({
-          produtoId: i.produto.id,
-          tamanhoId: i.tamanho ? i.tamanho.id : null,
-          quantidade: i.quantidade,
-          precoUnitario: i.precoUnitario,
-          total: i.total,
-        })),
-      };
-
-      const r = await api.post("/pedidos", corpo);
+      const r = await api.post("/pedidos", montarCorpo());
       const criado = r.data;
       setPedido(criado);
       setAviso("Comanda enviada. Pedido nº " + (criado.id || "") + " criado.");
+      await carregar();
+    } catch (e) {
+      setErro(mensagemErro(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  // Balcao: cria o pedido e ja registra o pagamento na mesma acao
+  async function receber(forma) {
+    if (itens.length === 0) {
+      setErro("A comanda está vazia.");
+      return;
+    }
+    setErro("");
+    setOcupado(true);
+
+    try {
+      let alvo = pedido;
+
+      if (!alvo) {
+        const r = await api.post("/pedidos", montarCorpo());
+        alvo = r.data;
+      }
+
+      await api.post("/pagamentos", {
+        pedidoId: alvo.id,
+        forma,
+        valor: total,
+        troco: 0,
+      });
+
+      setSenha(alvo.id || null);
+      setAviso(
+        "Balcão nº " +
+          (alvo.id || "") +
+          " recebido em " +
+          forma +
+          ": " +
+          dinheiro(total),
+      );
+      setItens([]);
+      setPedido(null);
+      setCupom("");
+      setCliente("");
       await carregar();
     } catch (e) {
       setErro(mensagemErro(e));
@@ -169,14 +236,15 @@ export default function Pdv() {
     }
   }
 
-  async function verCupom() {
-    if (!pedido) {
+  async function verCupom(id) {
+    const numero = id || (pedido && pedido.id);
+    if (!numero) {
       setErro("Envie a comanda antes de ver o cupom.");
       return;
     }
     setErro("");
     try {
-      const r = await api.get("/impressora/cupom/" + pedido.id, {
+      const r = await api.get("/impressora/cupom/" + numero, {
         responseType: "text",
       });
       setCupom(String(r.data || ""));
@@ -185,19 +253,20 @@ export default function Pdv() {
     }
   }
 
-  async function imprimirCupom() {
-    if (!pedido) {
+  async function imprimirCupom(id) {
+    const numero = id || (pedido && pedido.id);
+    if (!numero) {
       setErro("Envie a comanda antes de imprimir.");
       return;
     }
     setErro("");
     setOcupado(true);
     try {
-      const r = await api.post("/impressora/imprimir/" + pedido.id);
+      const r = await api.post("/impressora/imprimir/" + numero);
       const resultado =
         r.data && r.data.resultado ? r.data.resultado : "Cupom enviado.";
       setAviso(resultado);
-      await verCupom();
+      await verCupom(numero);
     } catch (e) {
       setErro(mensagemErro(e));
     } finally {
@@ -212,33 +281,53 @@ export default function Pdv() {
   const listaProdutos =
     produtosDaCategoria.length > 0 ? produtosDaCategoria : produtos;
 
+  const balcao = modo === "BALCAO";
+  const podeLancar = balcao || !!mesa;
+
   return (
     <div className="pdv">
       {erro && <div className="aviso aviso-erro">{erro}</div>}
       {aviso && <div className="aviso aviso-ok">{aviso}</div>}
 
-      <div className="pdv-mesas cartao">
-        <h2 className="app-titulo">Mesas</h2>
-        <div className="pdv-grade-mesas">
-          {mesas.length === 0 && (
-            <p className="vazio">Nenhuma mesa cadastrada.</p>
-          )}
-          {mesas.map((m) => (
-            <button
-              key={m.id}
-              className={
-                "pdv-mesa" +
-                (mesa && mesa.id === m.id ? " escolhida" : "") +
-                (m.status === "OCUPADA" ? " ocupada" : "")
-              }
-              onClick={() => escolherMesa(m)}
-            >
-              <strong>Mesa {m.numero}</strong>
-              <span>{m.status}</span>
-            </button>
-          ))}
-        </div>
+      <div className="pdv-modo cartao">
+        <button
+          className={"pdv-modo-botao" + (!balcao ? " escolhido" : "")}
+          onClick={() => trocarModo("MESA")}
+        >
+          🍽️ Mesa
+        </button>
+        <button
+          className={"pdv-modo-botao" + (balcao ? " escolhido" : "")}
+          onClick={() => trocarModo("BALCAO")}
+        >
+          🥡 Balcão
+        </button>
       </div>
+
+      {!balcao && (
+        <div className="pdv-mesas cartao">
+          <h2 className="app-titulo">Mesas</h2>
+          <div className="pdv-grade-mesas">
+            {mesas.length === 0 && (
+              <p className="vazio">Nenhuma mesa cadastrada.</p>
+            )}
+            {mesas.map((m) => (
+              <button
+                key={m.id}
+                className={
+                  "pdv-mesa" +
+                  (mesa && mesa.id === m.id ? " escolhida" : "") +
+                  (m.status === "OCUPADA" ? " ocupada" : "")
+                }
+                onClick={() => escolherMesa(m)}
+              >
+                <strong>Mesa {m.numero}</strong>
+                <span>{m.status}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="pdv-corpo">
         <div className="pdv-catalogo cartao">
@@ -282,12 +371,37 @@ export default function Pdv() {
 
         <div className="pdv-comanda cartao">
           <h2 className="app-titulo">
-            {mesa ? "Comanda — Mesa " + mesa.numero : "Comanda"}
+            {balcao
+              ? "Balcão" + (cliente ? " — " + cliente : "")
+              : mesa
+                ? "Comanda — Mesa " + mesa.numero
+                : "Comanda"}
           </h2>
 
-          {!mesa && <p className="vazio">Escolha uma mesa para começar.</p>}
+          {balcao && (
+            <div className="campo">
+              <label>Nome do cliente (opcional)</label>
+              <input
+                type="text"
+                value={cliente}
+                placeholder="Ex.: João"
+                onChange={(e) => setCliente(e.target.value)}
+              />
+            </div>
+          )}
 
-          {mesa && itens.length === 0 && (
+          {balcao && senha && (
+            <div className="pdv-senha">
+              <span className="pdv-senha-rotulo">Senha</span>
+              <strong className="pdv-senha-numero">{senha}</strong>
+            </div>
+          )}
+
+          {!podeLancar && (
+            <p className="vazio">Escolha uma mesa para começar.</p>
+          )}
+
+          {podeLancar && itens.length === 0 && (
             <p className="vazio">Nenhum item lançado.</p>
           )}
 
@@ -343,31 +457,47 @@ export default function Pdv() {
             <strong>{dinheiro(total)}</strong>
           </div>
 
-          <button
-            className="botao botao-largo"
-            onClick={salvarPedido}
-            disabled={ocupado || !mesa || itens.length === 0}
-          >
-            Enviar comanda
-          </button>
+          {/* Balcao: fecha e recebe de uma vez */}
+          {balcao && (
+            <button
+              className="botao botao-verde botao-largo"
+              onClick={() => receber("DINHEIRO")}
+              disabled={ocupado || itens.length === 0}
+            >
+              Finalizar e receber
+            </button>
+          )}
 
-          {pedido && (
+          {!balcao && (
+            <button
+              className="botao botao-largo"
+              onClick={salvarPedido}
+              disabled={ocupado || !mesa || itens.length === 0}
+            >
+              Enviar comanda
+            </button>
+          )}
+
+          {(pedido || senha) && (
             <div className="pdv-impressao">
-              <p className="pdv-rotulo">Cupom do pedido nº {pedido.id}</p>
+              <p className="pdv-rotulo">
+                {balcao ? "Senha do pedido nº " : "Cupom do pedido nº "}
+                {(pedido && pedido.id) || senha}
+              </p>
               <div className="pdv-botoes-cupom">
                 <button
                   className="botao botao-claro"
-                  onClick={verCupom}
+                  onClick={() => verCupom((pedido && pedido.id) || senha)}
                   disabled={ocupado}
                 >
                   Ver cupom
                 </button>
                 <button
                   className="botao botao-azul"
-                  onClick={imprimirCupom}
+                  onClick={() => imprimirCupom((pedido && pedido.id) || senha)}
                   disabled={ocupado}
                 >
-                  Imprimir
+                  Imprimir senha
                 </button>
               </div>
 
@@ -376,22 +506,30 @@ export default function Pdv() {
           )}
 
           <div className="pdv-pagamento">
-            <p className="pdv-rotulo">Forma de pagamento</p>
+            <p className="pdv-rotulo">
+              {balcao ? "Receber em" : "Forma de pagamento"}
+            </p>
             <div className="pdv-formas">
               {FORMAS.map((f) => (
                 <button
                   key={f}
                   className="botao botao-claro"
-                  onClick={() => pagar(f)}
-                  disabled={ocupado || !pedido}
+                  onClick={() => (balcao ? receber(f) : pagar(f))}
+                  disabled={ocupado || (balcao ? itens.length === 0 : !pedido)}
                 >
                   {f}
                 </button>
               ))}
             </div>
-            {!pedido && (
+            {!balcao && !pedido && (
               <p className="pdv-dica">
                 Envie a comanda para liberar o pagamento.
+              </p>
+            )}
+            {balcao && (
+              <p className="pdv-dica">
+                No balcão, escolher a forma de pagamento já cria o pedido e
+                recebe.
               </p>
             )}
           </div>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import api, {
   salvarLogin,
@@ -12,7 +12,35 @@ export default function Login() {
   const [senha, setSenha] = useState("SENHA_REMOVIDA");
   const [erro, setErro] = useState("");
   const [entrando, setEntrando] = useState(false);
+  const [verificando, setVerificando] = useState(true);
+  const [nomeEmpresa, setNomeEmpresa] = useState("Pizzaria PDV Pro");
   const navegar = useNavigate();
+
+  // O sistema já foi configurado? Se não, manda para a tela de configuração.
+  useEffect(() => {
+    async function verificar() {
+      try {
+        // Busca o nome da pizzaria para mostrar na tela (rota publica, sem login)
+        try {
+          const p = await api.get("/publico/empresa");
+          if (p.data && p.data.nome) setNomeEmpresa(p.data.nome);
+        } catch {
+          // sem nome, mantem o texto padrao
+        }
+
+        const r = await api.get("/setup/status");
+        if (r.data && r.data.configurado === false) {
+          navegar("/configuracao", { replace: true });
+          return;
+        }
+      } catch {
+        // se a verificação falhar, mostra o login normalmente
+      } finally {
+        setVerificando(false);
+      }
+    }
+    verificar();
+  }, [navegar]);
 
   async function entrar(e) {
     e.preventDefault();
@@ -40,12 +68,23 @@ export default function Login() {
     }
   }
 
+  if (verificando) {
+    return (
+      <div className="login-pagina">
+        <div className="login-caixa">
+          <p className="vazio">Verificando o sistema...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="login-pagina">
       <form className="login-caixa" onSubmit={entrar}>
         <div className="login-logo">🍕</div>
-        <h1 className="login-titulo">Pizzaria PDV Pro</h1>
+        <h1 className="login-titulo">{nomeEmpresa}</h1>
         <p className="login-sub">Entre para abrir o caixa</p>
+        <p className="login-assinatura">Sistema PDV</p>
 
         {erro && <div className="aviso aviso-erro">{erro}</div>}
 

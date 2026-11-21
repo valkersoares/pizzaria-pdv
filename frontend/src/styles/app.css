@@ -1,5 +1,5 @@
 /* ==========================================================
-   PIZZARIA PDV PRO — ESTILO GERAL
+   SISTEMA PDV — ESTILO GERAL
    ========================================================== */
 
 * {
@@ -57,9 +57,21 @@ body {
 
 .login-sub {
   text-align: center;
-  margin: 0 0 24px;
+  margin: 0 0 6px;
   font-size: 13px;
   color: var(--texto-claro);
+}
+
+/* Assinatura do produto, discreta, embaixo do subtitulo */
+.login-assinatura {
+  text-align: center;
+  margin: 0 0 24px;
+  padding-top: 10px;
+  border-top: 1px solid var(--cinza-borda);
+  font-size: 11px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: #9aa1ad;
 }
 
 /* ---------- CAMPOS ---------- */

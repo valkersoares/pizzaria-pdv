@@ -8,6 +8,8 @@ import Produtos from "./pages/produtos";
 import Caixa from "./pages/caixa";
 import Relatorios from "./pages/relatorios";
 import Impressora from "./pages/impressora";
+import Configuracao from "./pages/configuracao";
+import Empresa from "./pages/empresa";
 import "./styles/app.css";
 
 export default function App() {
@@ -15,6 +17,7 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/configuracao" element={<Configuracao />} />
 
         <Route
           element={
@@ -29,6 +32,7 @@ export default function App() {
           <Route path="/caixa" element={<Caixa />} />
           <Route path="/relatorios" element={<Relatorios />} />
           <Route path="/impressora" element={<Impressora />} />
+          <Route path="/empresa" element={<Empresa />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/pdv" replace />} />
