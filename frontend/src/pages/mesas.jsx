@@ -2,8 +2,6 @@ import { useEffect, useState } from "react";
 import api, { mensagemErro } from "../services/api";
 import "../styles/cadastros.css";
 
-const EMPRESA = 1;
-
 const STATUS = ["LIVRE", "OCUPADA", "RESERVADA"];
 
 export default function Mesas() {
@@ -23,7 +21,7 @@ export default function Mesas() {
 
   async function carregar() {
     try {
-      const r = await api.get("/mesas", { params: { empresaId: EMPRESA } });
+      const r = await api.get("/mesas");
       setMesas(asLista(r.data));
     } catch (e) {
       setErro(mensagemErro(e));
@@ -65,7 +63,6 @@ export default function Mesas() {
 
     setOcupado(true);
     const corpo = {
-      empresaId: EMPRESA,
       numero: Number(numero),
       capacidade: Number(capacidade),
       status,
@@ -92,7 +89,6 @@ export default function Mesas() {
     setErro("");
     try {
       await api.put("/mesas/" + m.id, {
-        empresaId: EMPRESA,
         numero: m.numero,
         capacidade: m.capacidade,
         status: novo,

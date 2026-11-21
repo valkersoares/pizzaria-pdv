@@ -5,6 +5,7 @@ import br.com.pizzariapdv.model.Pedido;
 import br.com.pizzariapdv.repository.MesaRepository;
 import br.com.pizzariapdv.repository.PagamentoRepository;
 import br.com.pizzariapdv.repository.PedidoRepository;
+import br.com.pizzariapdv.security.EmpresaAtual;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -24,34 +25,38 @@ public class PagamentoController {
     private final PagamentoRepository pagamentoRepository;
     private final PedidoRepository pedidoRepository;
     private final MesaRepository mesaRepository;
+    private final EmpresaAtual empresaAtual;
 
     public PagamentoController(PagamentoRepository pagamentoRepository,
                                PedidoRepository pedidoRepository,
-                               MesaRepository mesaRepository) {
+                               MesaRepository mesaRepository,
+                               EmpresaAtual empresaAtual) {
         this.pagamentoRepository = pagamentoRepository;
         this.pedidoRepository = pedidoRepository;
         this.mesaRepository = mesaRepository;
+        this.empresaAtual = empresaAtual;
     }
 
+    // A empresa vem do login.
     @GetMapping
     public List<Pagamento> listar(@RequestParam(required = false) Long pedidoId) {
+        Long empresa = empresaAtual.idObrigatorio();
         if (pedidoId != null) {
-            return pagamentoRepository.findByPedidoId(pedidoId);
+            return pagamentoRepository.findByPedidoId(pedidoId).stream()
+                    .filter(p -> p.getPedido() != null
+                            && empresa.equals(p.getPedido().getEmpresaId()))
+                    .toList();
         }
-        return pagamentoRepository.findAll();
+        return pagamentoRepository.findAll().stream()
+                .filter(p -> p.getPedido() != null
+                        && empresa.equals(p.getPedido().getEmpresaId()))
+                .toList();
     }
 
-    /**
-     * POST /api/pagamentos
-     * Registra o pagamento, finaliza o pedido e LIBERA A MESA.
-     *
-     * Corpo:
-     * { "pedidoId": 1, "forma": "DINHEIRO", "valor": 115.80, "valorRecebido": 150.00 }
-     *
-     * O troco e calculado automaticamente: valorRecebido - total do pedido.
-     */
     @PostMapping
     public ResponseEntity<?> registrar(@RequestBody Map<String, Object> corpo) {
+        Long empresa = empresaAtual.idObrigatorio();
+
         Object pedidoIdObj = corpo.get("pedidoId");
         if (pedidoIdObj == null) {
             return ResponseEntity.badRequest().body(Map.of("erro", "Informe o pedidoId."));
@@ -64,7 +69,10 @@ public class PagamentoController {
                     "erro", "Forma invalida. Use DINHEIRO, PIX, DEBITO, CREDITO ou VOUCHER."));
         }
 
-        Pedido pedido = pedidoRepository.findById(pedidoId).orElse(null);
+        // So aceita pedido da propria empresa.
+        Pedido pedido = pedidoRepository.findById(pedidoId)
+                .filter(p -> empresa.equals(p.getEmpresaId()))
+                .orElse(null);
         if (pedido == null) {
             return ResponseEntity.badRequest().body(Map.of("erro", "Pedido nao encontrado: " + pedidoId));
         }
@@ -99,7 +107,6 @@ public class PagamentoController {
         pedido.setFinalizadoEm(LocalDateTime.now());
         Pedido salvo = pedidoRepository.save(pedido);
 
-        // CORRECAO: libera a mesa ao finalizar o pagamento.
         if (salvo.getMesaId() != null) {
             mesaRepository.findById(salvo.getMesaId()).ifPresent(mesa -> {
                 mesa.setStatus("LIVRE");

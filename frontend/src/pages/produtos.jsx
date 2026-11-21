@@ -2,8 +2,6 @@ import { useEffect, useState } from "react";
 import api, { mensagemErro } from "../services/api";
 import "../styles/cadastros.css";
 
-const EMPRESA = 1;
-
 function dinheiro(v) {
   return (
     "R$ " +
@@ -36,8 +34,8 @@ export default function Produtos() {
   async function carregar() {
     try {
       const [p, c] = await Promise.all([
-        api.get("/produtos", { params: { empresaId: EMPRESA } }),
-        api.get("/categorias", { params: { empresaId: EMPRESA } }),
+        api.get("/produtos"),
+        api.get("/categorias"),
       ]);
       const listaCategorias = asLista(c.data);
       setProdutos(asLista(p.data));
@@ -97,7 +95,6 @@ export default function Produtos() {
 
     setOcupado(true);
     const corpo = {
-      empresaId: EMPRESA,
       categoriaId: categoriaId ? Number(categoriaId) : null,
       nome,
       preco: Number(preco),

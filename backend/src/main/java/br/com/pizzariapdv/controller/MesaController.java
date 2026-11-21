@@ -2,6 +2,7 @@ package br.com.pizzariapdv.controller;
 
 import br.com.pizzariapdv.model.Mesa;
 import br.com.pizzariapdv.repository.MesaRepository;
+import br.com.pizzariapdv.security.EmpresaAtual;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -16,29 +17,28 @@ public class MesaController {
     private static final Set<String> STATUS_VALIDOS = Set.of("LIVRE", "OCUPADA", "RESERVADA");
 
     private final MesaRepository repository;
+    private final EmpresaAtual empresaAtual;
 
-    public MesaController(MesaRepository repository) {
+    public MesaController(MesaRepository repository, EmpresaAtual empresaAtual) {
         this.repository = repository;
+        this.empresaAtual = empresaAtual;
     }
 
-    // GET /api/mesas
-    // GET /api/mesas?empresaId=1
-    // GET /api/mesas?empresaId=1&status=LIVRE
+    // A empresa vem do login; o status continua opcional.
     @GetMapping
-    public List<Mesa> listar(@RequestParam(required = false) Long empresaId,
-                             @RequestParam(required = false) String status) {
-        if (empresaId != null && status != null) {
-            return repository.findByEmpresaIdAndStatus(empresaId, status.toUpperCase());
+    public List<Mesa> listar(@RequestParam(required = false) String status) {
+        Long empresa = empresaAtual.idObrigatorio();
+        if (status != null) {
+            return repository.findByEmpresaIdAndStatus(empresa, status.toUpperCase());
         }
-        if (empresaId != null) {
-            return repository.findByEmpresaId(empresaId);
-        }
-        return repository.findAll();
+        return repository.findByEmpresaId(empresa);
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<Mesa> buscar(@PathVariable Long id) {
+        Long empresa = empresaAtual.idObrigatorio();
         return repository.findById(id)
+                .filter(m -> empresa.equals(m.getEmpresaId()))
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -48,9 +48,10 @@ public class MesaController {
         if (!statusValido(mesa.getStatus())) {
             return ResponseEntity.badRequest().body(Map.of("erro", "Status inválido. Use LIVRE, OCUPADA ou RESERVADA."));
         }
-        // Numero de mesa é único por empresa (regra do banco).
-        boolean duplicada = repository.findByEmpresaIdAndNumero(mesa.getEmpresaId(), mesa.getNumero())
-                .stream().anyMatch(m -> true);
+        Long empresa = empresaAtual.idObrigatorio();
+        mesa.setEmpresaId(empresa);
+
+        boolean duplicada = !repository.findByEmpresaIdAndNumero(empresa, mesa.getNumero()).isEmpty();
         if (duplicada) {
             return ResponseEntity.badRequest().body(Map.of("erro", "Já existe uma mesa com esse número nesta empresa."));
         }
@@ -63,13 +64,28 @@ public class MesaController {
         if (!statusValido(dados.getStatus())) {
             return ResponseEntity.badRequest().body(Map.of("erro", "Status inválido. Use LIVRE, OCUPADA ou RESERVADA."));
         }
-        return repository.findById(id).map(mesa -> {
-            mesa.setEmpresaId(dados.getEmpresaId());
-            mesa.setNumero(dados.getNumero());
-            mesa.setCapacidade(dados.getCapacidade());
-            mesa.setStatus(dados.getStatus().toUpperCase());
-            return ResponseEntity.ok(repository.save(mesa));
-        }).orElse(ResponseEntity.notFound().build());
+        Long empresa = empresaAtual.idObrigatorio();
+
+        // Se mudou o numero, confere se nao ficou duplicado.
+        boolean numeroMudou = dados.getNumero() != null && !dados.getNumero().equals(
+                repository.findById(id).map(Mesa::getNumero).orElse(null));
+        if (numeroMudou) {
+            boolean duplicada = repository.findByEmpresaIdAndNumero(empresa, dados.getNumero())
+                    .stream().anyMatch(m -> !m.getId().equals(id));
+            if (duplicada) {
+                return ResponseEntity.badRequest()
+                        .body(Map.of("erro", "Já existe uma mesa com esse número nesta empresa."));
+            }
+        }
+
+        return repository.findById(id)
+                .filter(m -> empresa.equals(m.getEmpresaId()))
+                .map(mesa -> {
+                    mesa.setNumero(dados.getNumero());
+                    mesa.setCapacidade(dados.getCapacidade());
+                    mesa.setStatus(dados.getStatus().toUpperCase());
+                    return ResponseEntity.ok(repository.save(mesa));
+                }).orElse(ResponseEntity.notFound().build());
     }
 
     // Atalho para o PDV: muda só o status da mesa.
@@ -79,19 +95,24 @@ public class MesaController {
         if (!statusValido(novo)) {
             return ResponseEntity.badRequest().body(Map.of("erro", "Status inválido. Use LIVRE, OCUPADA ou RESERVADA."));
         }
-        return repository.findById(id).map(mesa -> {
-            mesa.setStatus(novo.toUpperCase());
-            return ResponseEntity.ok(repository.save(mesa));
-        }).orElse(ResponseEntity.notFound().build());
+        Long empresa = empresaAtual.idObrigatorio();
+        return repository.findById(id)
+                .filter(m -> empresa.equals(m.getEmpresaId()))
+                .map(mesa -> {
+                    mesa.setStatus(novo.toUpperCase());
+                    return ResponseEntity.ok(repository.save(mesa));
+                }).orElse(ResponseEntity.notFound().build());
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> apagar(@PathVariable Long id) {
-        if (!repository.existsById(id)) {
-            return ResponseEntity.notFound().build();
-        }
-        repository.deleteById(id);
-        return ResponseEntity.noContent().build();
+        Long empresa = empresaAtual.idObrigatorio();
+        return repository.findById(id)
+                .filter(m -> empresa.equals(m.getEmpresaId()))
+                .map(mesa -> {
+                    repository.deleteById(id);
+                    return ResponseEntity.noContent().<Void>build();
+                }).orElse(ResponseEntity.notFound().build());
     }
 
     private boolean statusValido(String status) {

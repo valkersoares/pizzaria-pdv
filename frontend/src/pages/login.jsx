@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import api, { salvarLogin, mensagemErro } from "../services/api";
+import api, {
+  salvarLogin,
+  carregarEmpresa,
+  mensagemErro,
+} from "../services/api";
 import "../styles/app.css";
 
 export default function Login() {
@@ -19,11 +23,11 @@ export default function Login() {
 
     try {
       await api.get("/caixa/turno", {
-        params: { empresaId: 1 },
         headers: { Authorization: "Basic " + token },
       });
 
       salvarLogin(email, senha, { email });
+      await carregarEmpresa();
       navegar("/pdv");
     } catch (e) {
       if (e.response && e.response.status === 401) {

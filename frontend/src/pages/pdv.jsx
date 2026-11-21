@@ -2,8 +2,6 @@ import { useEffect, useState } from "react";
 import api, { mensagemErro } from "../services/api";
 import "../styles/pdv.css";
 
-const EMPRESA = 1;
-
 const FORMAS = ["DINHEIRO", "PIX", "DEBITO", "CREDITO", "VOUCHER"];
 
 function dinheiro(v) {
@@ -35,10 +33,10 @@ export default function Pdv() {
   async function carregar() {
     try {
       const [m, c, p, t] = await Promise.all([
-        api.get("/mesas", { params: { empresaId: EMPRESA } }),
-        api.get("/categorias", { params: { empresaId: EMPRESA } }),
-        api.get("/produtos", { params: { empresaId: EMPRESA } }),
-        api.get("/tamanhos", { params: { empresaId: EMPRESA } }),
+        api.get("/mesas"),
+        api.get("/categorias"),
+        api.get("/produtos"),
+        api.get("/tamanhos"),
       ]);
       setMesas(asLista(m.data));
       setCategorias(asLista(c.data));
@@ -115,7 +113,6 @@ export default function Pdv() {
 
     try {
       const corpo = {
-        empresaId: EMPRESA,
         mesaId: mesa.id,
         tipo: "MESA",
         status: "ABERTO",

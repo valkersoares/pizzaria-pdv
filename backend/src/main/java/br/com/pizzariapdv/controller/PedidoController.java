@@ -2,6 +2,7 @@ package br.com.pizzariapdv.controller;
 
 import br.com.pizzariapdv.model.*;
 import br.com.pizzariapdv.repository.*;
+import br.com.pizzariapdv.security.EmpresaAtual;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -25,74 +26,50 @@ public class PedidoController {
     private final TamanhoRepository tamanhoRepository;
     private final AdicionalRepository adicionalRepository;
     private final MesaRepository mesaRepository;
+    private final EmpresaAtual empresaAtual;
 
     public PedidoController(PedidoRepository pedidoRepository,
                             ProdutoRepository produtoRepository,
                             TamanhoRepository tamanhoRepository,
                             AdicionalRepository adicionalRepository,
-                            MesaRepository mesaRepository) {
+                            MesaRepository mesaRepository,
+                            EmpresaAtual empresaAtual) {
         this.pedidoRepository = pedidoRepository;
         this.produtoRepository = produtoRepository;
         this.tamanhoRepository = tamanhoRepository;
         this.adicionalRepository = adicionalRepository;
         this.mesaRepository = mesaRepository;
+        this.empresaAtual = empresaAtual;
     }
 
-    // GET /api/pedidos
-    // GET /api/pedidos?empresaId=1&status=ABERTO
-    // GET /api/pedidos?empresaId=1&tipo=MESA
+    // A empresa vem do login. Status e tipo continuam opcionais.
     @GetMapping
-    public List<Pedido> listar(@RequestParam(required = false) Long empresaId,
-                               @RequestParam(required = false) String status,
+    public List<Pedido> listar(@RequestParam(required = false) String status,
                                @RequestParam(required = false) String tipo) {
-        if (empresaId != null && status != null) {
-            return pedidoRepository.findByEmpresaIdAndStatus(empresaId, status.toUpperCase());
+        Long empresa = empresaAtual.idObrigatorio();
+        if (status != null) {
+            return pedidoRepository.findByEmpresaIdAndStatus(empresa, status.toUpperCase());
         }
-        if (empresaId != null && tipo != null) {
-            return pedidoRepository.findByEmpresaIdAndTipo(empresaId, tipo.toUpperCase());
+        if (tipo != null) {
+            return pedidoRepository.findByEmpresaIdAndTipo(empresa, tipo.toUpperCase());
         }
-        if (empresaId != null) {
-            return pedidoRepository.findByEmpresaId(empresaId);
-        }
-        return pedidoRepository.findAll();
+        return pedidoRepository.findByEmpresaId(empresa);
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<Pedido> buscar(@PathVariable Long id) {
+        Long empresa = empresaAtual.idObrigatorio();
         return pedidoRepository.findById(id)
+                .filter(p -> empresa.equals(p.getEmpresaId()))
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    /**
-     * POST /api/pedidos
-     * Cria a comanda já com os itens (opção A), calculando todos os valores.
-     *
-     * Corpo:
-     * {
-     *   "empresaId": 1,
-     *   "tipo": "MESA",
-     *   "mesaId": 3,
-     *   "clienteId": 1,
-     *   "taxaEntrega": 0,
-     *   "desconto": 0,
-     *   "observacao": "sem cebola",
-     *   "itens": [
-     *     {
-     *       "produtoId": 1,
-     *       "tamanhoId": 3,
-     *       "quantidade": 2,
-     *       "sabores": [ {"saborId": 1, "fracao": 0.5}, {"saborId": 2, "fracao": 0.5} ],
-     *       "adicionais": [ {"adicionalId": 1, "quantidade": 1} ]
-     *     }
-     *   ]
-     * }
-     */
     @PostMapping
     public ResponseEntity<?> criar(@RequestBody Pedido pedido) {
-        if (pedido.getEmpresaId() == null) {
-            return ResponseEntity.badRequest().body(Map.of("erro", "Informe o empresaId."));
-        }
+        Long empresa = empresaAtual.idObrigatorio();
+        pedido.setEmpresaId(empresa);
+
         String tipo = pedido.getTipo() == null ? "" : pedido.getTipo().toUpperCase();
         if (!TIPOS.contains(tipo)) {
             return ResponseEntity.badRequest().body(Map.of("erro", "Tipo invalido. Use DELIVERY, BALCAO ou MESA."));
@@ -103,8 +80,18 @@ public class PedidoController {
             return ResponseEntity.badRequest().body(Map.of("erro", "O pedido precisa de pelo menos um item."));
         }
 
+        // Confere se a mesa e da empresa do usuario (se houver mesa).
+        if ("MESA".equals(tipo) && pedido.getMesaId() != null) {
+            boolean mesaDaEmpresa = mesaRepository.findById(pedido.getMesaId())
+                    .filter(m -> empresa.equals(m.getEmpresaId()))
+                    .isPresent();
+            if (!mesaDaEmpresa) {
+                return ResponseEntity.badRequest().body(Map.of("erro", "Mesa nao encontrada nesta empresa."));
+            }
+        }
+
         for (ItemPedido item : pedido.getItens()) {
-            String erro = calcularItem(item);
+            String erro = calcularItem(item, empresa);
             if (erro != null) {
                 return ResponseEntity.badRequest().body(Map.of("erro", erro));
             }
@@ -115,7 +102,6 @@ public class PedidoController {
 
         Pedido salvo = pedidoRepository.save(pedido);
 
-        // Mesa pedida passa a OCUPADA automaticamente.
         if ("MESA".equals(tipo) && salvo.getMesaId() != null) {
             mesaRepository.findById(salvo.getMesaId()).ifPresent(mesa -> {
                 mesa.setStatus("OCUPADA");
@@ -128,16 +114,19 @@ public class PedidoController {
     // POST /api/pedidos/{id}/itens — adiciona mais um item a uma comanda aberta
     @PostMapping("/{id}/itens")
     public ResponseEntity<?> adicionarItem(@PathVariable Long id, @RequestBody ItemPedido item) {
-        return pedidoRepository.findById(id).map(pedido -> {
-            String erro = calcularItem(item);
-            if (erro != null) {
-                return ResponseEntity.badRequest().body(Map.of("erro", erro));
-            }
-            pedido.getItens().add(item);
-            item.setPedido(pedido);
-            pedido.recalcularTotais();
-            return ResponseEntity.ok(pedidoRepository.save(pedido));
-        }).orElse(ResponseEntity.notFound().build());
+        Long empresa = empresaAtual.idObrigatorio();
+        return pedidoRepository.findById(id)
+                .filter(p -> empresa.equals(p.getEmpresaId()))
+                .map(pedido -> {
+                    String erro = calcularItem(item, empresa);
+                    if (erro != null) {
+                        return ResponseEntity.badRequest().body(Map.of("erro", erro));
+                    }
+                    pedido.getItens().add(item);
+                    item.setPedido(pedido);
+                    pedido.recalcularTotais();
+                    return ResponseEntity.ok(pedidoRepository.save(pedido));
+                }).orElse(ResponseEntity.notFound().build());
     }
 
     // PATCH /api/pedidos/{id}/status  { "status": "EM_PREPARO" }
@@ -148,44 +137,52 @@ public class PedidoController {
             return ResponseEntity.badRequest().body(Map.of(
                     "erro", "Status invalido. Use ABERTO, EM_PREPARO, PRONTO, EM_ENTREGA, FINALIZADO ou CANCELADO."));
         }
-        return pedidoRepository.findById(id).map(pedido -> {
-            pedido.setStatus(novo.toUpperCase());
-            if ("FINALIZADO".equalsIgnoreCase(novo)) {
-                pedido.setFinalizadoEm(LocalDateTime.now());
-                // Libera a mesa
-                if (pedido.getMesaId() != null) {
-                    mesaRepository.findById(pedido.getMesaId()).ifPresent(mesa -> {
-                        mesa.setStatus("LIVRE");
-                        mesaRepository.save(mesa);
-                    });
-                }
-            }
-            return ResponseEntity.ok(pedidoRepository.save(pedido));
-        }).orElse(ResponseEntity.notFound().build());
+        Long empresa = empresaAtual.idObrigatorio();
+        return pedidoRepository.findById(id)
+                .filter(p -> empresa.equals(p.getEmpresaId()))
+                .map(pedido -> {
+                    pedido.setStatus(novo.toUpperCase());
+                    if ("FINALIZADO".equalsIgnoreCase(novo)) {
+                        pedido.setFinalizadoEm(LocalDateTime.now());
+                        if (pedido.getMesaId() != null) {
+                            mesaRepository.findById(pedido.getMesaId()).ifPresent(mesa -> {
+                                mesa.setStatus("LIVRE");
+                                mesaRepository.save(mesa);
+                            });
+                        }
+                    }
+                    return ResponseEntity.ok(pedidoRepository.save(pedido));
+                }).orElse(ResponseEntity.notFound().build());
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<?> cancelar(@PathVariable Long id) {
-        return pedidoRepository.findById(id).map(pedido -> {
-            pedido.setStatus("CANCELADO");
-            if (pedido.getMesaId() != null) {
-                mesaRepository.findById(pedido.getMesaId()).ifPresent(mesa -> {
-                    mesa.setStatus("LIVRE");
-                    mesaRepository.save(mesa);
-                });
-            }
-            return ResponseEntity.ok(pedidoRepository.save(pedido));
-        }).orElse(ResponseEntity.notFound().build());
+        Long empresa = empresaAtual.idObrigatorio();
+        return pedidoRepository.findById(id)
+                .filter(p -> empresa.equals(p.getEmpresaId()))
+                .map(pedido -> {
+                    pedido.setStatus("CANCELADO");
+                    if (pedido.getMesaId() != null) {
+                        mesaRepository.findById(pedido.getMesaId()).ifPresent(mesa -> {
+                            mesa.setStatus("LIVRE");
+                            mesaRepository.save(mesa);
+                        });
+                    }
+                    return ResponseEntity.ok(pedidoRepository.save(pedido));
+                }).orElse(ResponseEntity.notFound().build());
     }
 
     // ---------------------------------------------------------------
     // Calculo do item: preco base x multiplicador + adicionais, x qtd
+    // Agora confere se produto, tamanho e adicional sao da empresa.
     // ---------------------------------------------------------------
-    private String calcularItem(ItemPedido item) {
+    private String calcularItem(ItemPedido item, Long empresa) {
         if (item.getProdutoId() == null) {
             return "Cada item precisa de um produtoId.";
         }
-        Produto produto = produtoRepository.findById(item.getProdutoId()).orElse(null);
+        Produto produto = produtoRepository.findById(item.getProdutoId())
+                .filter(p -> empresa.equals(p.getEmpresaId()))
+                .orElse(null);
         if (produto == null) {
             return "Produto nao encontrado: " + item.getProdutoId();
         }

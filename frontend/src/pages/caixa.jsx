@@ -2,9 +2,6 @@ import { useEffect, useState } from "react";
 import api, { mensagemErro } from "../services/api";
 import "../styles/caixa.css";
 
-const EMPRESA = 1;
-const USUARIO = 1;
-
 function dinheiro(v) {
   return (
     "R$ " +
@@ -32,9 +29,7 @@ export default function Caixa() {
 
   async function carregarTurno() {
     try {
-      const r = await api.get("/caixa/turno", {
-        params: { empresaId: EMPRESA },
-      });
+      const r = await api.get("/caixa/turno");
       setTurno(r.data.turnoAberto ? r.data : null);
     } catch (e) {
       setErro(mensagemErro(e));
@@ -49,8 +44,6 @@ export default function Caixa() {
     setOcupado(true);
     try {
       await api.post("/caixa/abrir", {
-        empresaId: EMPRESA,
-        usuarioId: USUARIO,
         valor: Number(valorAbertura || 0),
         descricao: descricao || "Abertura de caixa",
       });
@@ -74,8 +67,6 @@ export default function Caixa() {
     setOcupado(true);
     try {
       await api.post("/caixa/" + tipo, {
-        empresaId: EMPRESA,
-        usuarioId: USUARIO,
         valor: Number(valorMov),
         descricao:
           descricao ||
@@ -104,8 +95,6 @@ export default function Caixa() {
     setOcupado(true);
     try {
       const r = await api.post("/caixa/fechar", {
-        empresaId: EMPRESA,
-        usuarioId: USUARIO,
         valorInformado: valorInformado ? Number(valorInformado) : null,
         descricao: descricao || "Fechamento de caixa",
       });
@@ -128,7 +117,6 @@ export default function Caixa() {
       {erro && <div className="aviso aviso-erro">{erro}</div>}
       {aviso && <div className="aviso aviso-ok">{aviso}</div>}
 
-      {/* ---------- SITUACAO DO TURNO ---------- */}
       <div className="cartao">
         <h3 className="cad-sub">Situação do turno</h3>
         {turno ? (
@@ -154,7 +142,6 @@ export default function Caixa() {
         )}
       </div>
 
-      {/* ---------- ABERTURA ---------- */}
       {!turno && (
         <form className="cartao" onSubmit={abrir}>
           <h3 className="cad-sub">Abrir caixa</h3>
@@ -189,7 +176,6 @@ export default function Caixa() {
         </form>
       )}
 
-      {/* ---------- MOVIMENTACOES ---------- */}
       {turno && (
         <>
           <div className="cartao">
@@ -254,7 +240,6 @@ export default function Caixa() {
         </>
       )}
 
-      {/* ---------- CONFERENCIA ---------- */}
       {conferencia && (
         <div className="cartao">
           <h3 className="cad-sub">Conferência do turno</h3>

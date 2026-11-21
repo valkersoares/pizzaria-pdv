@@ -36,13 +36,13 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-            // Sem sessao: cada requisicao manda usuario e senha (HTTP Basic).
             .csrf(csrf -> csrf.disable())
             .cors(Customizer.withDefaults())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 // Aberto: health check e login
-                    .requestMatchers("/api/health", "/api/login").permitAll()
+                .requestMatchers("/api/health", "/api/login", "/api/usuarios/**").permitAll()
+
                 // Cardapio: leitura para todos os perfis logados
                 .requestMatchers(HttpMethod.GET,
                         "/api/categorias/**", "/api/produtos/**", "/api/sabores/**",
@@ -59,11 +59,15 @@ public class SecurityConfig {
                         .hasAnyRole("ADMIN", "GERENTE", "ATENDENTE", "COZINHA")
                 .requestMatchers(HttpMethod.PATCH, "/api/pedidos/*/status")
                         .hasAnyRole("ADMIN", "GERENTE", "ATENDENTE", "COZINHA")
-                       
+
+                // Caixa e relatorios
+                .requestMatchers("/api/caixa/**", "/api/relatorios/**")
+                        .hasAnyRole("ADMIN", "GERENTE", "ATENDENTE")
+
                 // Empresas e entregadores: ADMIN e GERENTE
-                 .requestMatchers("/api/empresas/**", "/api/entregadores/**")
-                         .hasAnyRole("ADMIN", "GERENTE")
-         
+                .requestMatchers("/api/empresas/**", "/api/entregadores/**")
+                        .hasAnyRole("ADMIN", "GERENTE")
+
                 // Qualquer outra escrita exige ADMIN ou GERENTE
                 .anyRequest().hasAnyRole("ADMIN", "GERENTE")
             )

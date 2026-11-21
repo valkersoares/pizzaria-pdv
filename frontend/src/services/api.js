@@ -14,6 +14,7 @@ export function salvarLogin(usuario, senha, dados) {
 export function limparLogin() {
   localStorage.removeItem(CHAVE);
   localStorage.removeItem("pizzaria_usuario");
+  localStorage.removeItem("pizzaria_empresa");
 }
 
 export function estaLogado() {
@@ -25,6 +26,35 @@ export function usuarioLogado() {
     return JSON.parse(localStorage.getItem("pizzaria_usuario") || "{}");
   } catch {
     return {};
+  }
+}
+
+/** Devolve a empresa do usuario logado (id e nome). */
+export function empresaLogada() {
+  try {
+    return JSON.parse(localStorage.getItem("pizzaria_empresa") || "{}");
+  } catch {
+    return {};
+  }
+}
+
+/** Devolve o id da empresa logada, ou null. */
+export function empresaId() {
+  const e = empresaLogada();
+  return e && e.id ? e.id : null;
+}
+
+/**
+ * Busca a empresa do usuario no backend e guarda no navegador.
+ * Chamado logo depois do login.
+ */
+export async function carregarEmpresa() {
+  try {
+    const r = await api.get("/empresas/atual");
+    localStorage.setItem("pizzaria_empresa", JSON.stringify(r.data || {}));
+    return r.data;
+  } catch {
+    return null;
   }
 }
 
