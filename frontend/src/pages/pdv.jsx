@@ -394,6 +394,13 @@ export default function Pdv() {
             <div className="pdv-senha">
               <span className="pdv-senha-rotulo">Senha</span>
               <strong className="pdv-senha-numero">{senha}</strong>
+              <button
+                className="botao botao-verde"
+                style={{ marginTop: 12 }}
+                onClick={() => trocarModo("BALCAO")}
+              >
+                + Novo pedido
+              </button>
             </div>
           )}
 

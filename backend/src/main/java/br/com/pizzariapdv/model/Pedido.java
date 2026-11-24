@@ -21,6 +21,10 @@ public class Pedido {
     @Column(name = "cliente_id")
     private Long clienteId;
 
+    // Nome do cliente digitado na hora (balcao), sem cadastro
+    @Column(name = "cliente_nome", length = 120)
+    private String clienteNome;
+
     @Column(name = "mesa_id")
     private Long mesaId;
 
@@ -93,6 +97,9 @@ public class Pedido {
 
     public Long getClienteId() { return clienteId; }
     public void setClienteId(Long clienteId) { this.clienteId = clienteId; }
+
+    public String getClienteNome() { return clienteNome; }
+    public void setClienteNome(String clienteNome) { this.clienteNome = clienteNome; }
 
     public Long getMesaId() { return mesaId; }
     public void setMesaId(Long mesaId) { this.mesaId = mesaId; }

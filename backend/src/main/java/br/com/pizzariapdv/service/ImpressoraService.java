@@ -113,6 +113,11 @@ public class ImpressoraService {
         if (pedido.getMesaId() != null) {
             t.append("Mesa: ").append(pedido.getMesaId()).append("\n");
         }
+     // Nome digitado na hora (balcao), sem cadastro
+        if (pedido.getClienteNome() != null && !pedido.getClienteNome().isBlank()) {
+            t.append("Cliente: ").append(pedido.getClienteNome()).append("\n");
+        }
+
         if (pedido.getClienteId() != null) {
             Cliente c = clienteRepository.findById(pedido.getClienteId()).orElse(null);
             if (c != null && c.getNome() != null) {
