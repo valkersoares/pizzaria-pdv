@@ -116,3 +116,83 @@
   font-size: 20px;
   color: var(--verde);
 }
+/* ---------- PLACAR DO DIA ---------- */
+.cx-placar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.cx-placar-item {
+  background: var(--fundo-2);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cx-placar-item span {
+  font-size: 12px;
+  color: var(--texto-claro);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.cx-placar-item strong {
+  font-size: 24px;
+  color: var(--verde);
+}
+
+.cx-certo {
+  color: #6ee7a0 !important;
+}
+
+.cx-errado {
+  color: #ff8a80 !important;
+}
+/* ---------- MODAL DE ESTORNO ---------- */
+.cx-modal-fundo {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+.cx-modal {
+  background: var(--cartao);
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  padding: 22px;
+  width: 420px;
+  max-width: 92vw;
+  max-height: 86vh;
+  overflow-y: auto;
+}
+
+.cx-modal h3 {
+  margin: 0 0 10px;
+  color: #fff;
+  font-size: 18px;
+}
+
+.cx-modal-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.cx-rotulo {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--texto-claro);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  margin: 0 0 10px;
+}

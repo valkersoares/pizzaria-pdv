@@ -1,92 +1,111 @@
 /* ==========================================================
-   PDV — TELA DA COMANDA
+   PDV — TELA DA COMANDA (TEMA ESCURO)
    ========================================================== */
 
 .pdv-mesas {
   margin-bottom: 18px;
 }
 
-.pdv-grade-mesas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.pdv-mesa {
-  border: 2px solid var(--cinza-borda);
-  background: #fff;
-  border-radius: 10px;
-  padding: 12px 16px;
-  min-width: 110px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  align-items: center;
-  transition: all 0.15s;
-}
-
-.pdv-mesa strong {
-  font-size: 15px;
-}
-
-.pdv-mesa span {
-  font-size: 11px;
-  color: var(--texto-claro);
-  letter-spacing: 0.4px;
-}
-
-.pdv-mesa:hover {
-  border-color: var(--vermelho);
-}
-
-.pdv-mesa.ocupada {
-  background: #fff4e5;
-  border-color: var(--amarelo);
-}
-
-.pdv-mesa.ocupada span {
-  color: #b26a00;
-  font-weight: 600;
-}
-
-.pdv-mesa.escolhida {
-  background: var(--vermelho);
-  border-color: var(--vermelho-escuro);
-  color: #fff;
-}
-
-.pdv-mesa.escolhida span {
-  color: #ffdede;
-}
-
-/* ---------- SELETOR MESA / BALCAO ---------- */
+/* ---------- SELETOR MESA / BALCAO / DELIVERY ---------- */
 .pdv-modo {
-  display: flex;
-  gap: 8px;
+  display: inline-flex;
+  gap: 6px;
   margin-bottom: 18px;
-  padding: 8px;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--cartao);
+  border: 1px solid var(--borda);
 }
 
 .pdv-modo-botao {
-  flex: 1;
-  border: 2px solid var(--cinza-borda);
-  background: #fff;
+  border: none;
+  background: transparent;
   border-radius: 9px;
-  padding: 12px 16px;
+  padding: 11px 28px;
   font-size: 15px;
   font-weight: 600;
-  color: var(--texto);
+  color: var(--texto-claro);
   transition: all 0.15s;
 }
 
 .pdv-modo-botao:hover {
-  border-color: var(--vermelho);
+  color: #fff;
 }
 
 .pdv-modo-botao.escolhido {
   background: var(--vermelho);
-  border-color: var(--vermelho-escuro);
   color: #fff;
+  box-shadow: 0 3px 12px rgba(229, 57, 53, 0.4);
+}
+
+/* ---------- GRADE DE MESAS ---------- */
+.pdv-grade-mesas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.pdv-mesa {
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  padding: 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+  text-align: left;
+  transition: all 0.15s;
+  cursor: pointer;
+  background: rgba(34, 197, 94, 0.12);
+  border-color: rgba(34, 197, 94, 0.5);
+  color: var(--texto);
+}
+
+.pdv-mesa strong {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.pdv-mesa span {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: #6ee7a0;
+}
+
+.pdv-mesa.ocupada {
+  border-color: rgba(245, 158, 11, 0.5);
+  background: rgba(245, 158, 11, 0.12);
+}
+.pdv-mesa.ocupada span {
+  color: #fbbf24;
+}
+
+.pdv-mesa.escolhida {
+  background: var(--vermelho);
+  border-color: var(--vermelho);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(229, 57, 53, 0.45);
+}
+.pdv-mesa.escolhida span {
+  color: #ffdede;
+}
+
+.pdv-mesa:hover {
+  transform: translateY(-2px);
+}
+
+/* Consumo em dinheiro dentro do card da mesa */
+.pdv-mesa-consumo {
+  margin-top: 6px;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  color: #6ee7a0 !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  opacity: 1 !important;
 }
 
 /* ---------- SENHA DO BALCAO ---------- */
@@ -97,7 +116,7 @@
   gap: 4px;
   padding: 18px;
   margin-bottom: 16px;
-  background: #e8f5e9;
+  background: rgba(34, 197, 94, 0.12);
   border: 2px solid var(--verde);
   border-radius: 12px;
 }
@@ -107,7 +126,7 @@
   font-weight: 600;
   letter-spacing: 2px;
   text-transform: uppercase;
-  color: #1b5e20;
+  color: #6ee7a0;
 }
 
 .pdv-senha-numero {
@@ -120,96 +139,149 @@
 /* ---------- CORPO EM DUAS COLUNAS ---------- */
 .pdv-corpo {
   display: grid;
-  grid-template-columns: 1fr 420px;
+  grid-template-columns: 1fr 430px;
   gap: 18px;
   align-items: start;
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 1100px) {
   .pdv-corpo {
     grid-template-columns: 1fr;
   }
 }
 
 /* ---------- CATALOGO ---------- */
+.pdv-busca {
+  width: 100%;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--fundo-2);
+  color: var(--texto);
+  font-size: 17px;
+  font-family: inherit;
+}
+
+.pdv-busca::placeholder {
+  color: #5c7188;
+}
+
 .pdv-categorias {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 16px;
+  margin-bottom: 20px;
 }
 
 .pdv-cat {
-  border: 1px solid var(--cinza-borda);
-  background: #fff;
-  border-radius: 20px;
-  padding: 8px 16px;
-  font-size: 14px;
+  border: 1px solid var(--borda);
+  background: var(--cartao-2);
+  border-radius: 22px;
+  padding: 10px 22px;
+  font-size: 16px;
+  font-weight: 600;
   color: var(--texto);
+  transition: all 0.15s;
 }
 
 .pdv-cat:hover {
   border-color: var(--vermelho);
+  color: #fff;
 }
 
 .pdv-cat.escolhida {
   background: var(--vermelho);
   border-color: var(--vermelho);
   color: #fff;
-  font-weight: 600;
 }
 
+/* Grade com coluna fixa: todos os cards do mesmo tamanho */
 .pdv-lista-produtos {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+  align-items: stretch;
 }
 
 .pdv-produto {
-  border: 1px solid var(--cinza-borda);
-  border-radius: 9px;
-  padding: 12px 14px;
   display: flex;
+  flex-direction: column;
   justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: 14px;
+  min-height: 132px;
+  padding: 16px;
+  background: var(--cartao-2);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  transition: all 0.15s;
+}
+
+.pdv-produto:hover {
+  border-color: var(--vermelho);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
 }
 
 .pdv-produto-info {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 6px;
 }
 
 .pdv-produto-info strong {
-  font-size: 15px;
+  font-size: 17px;
+  line-height: 1.3;
+  color: #fff;
+  /* Nome comprido nao empurra o card */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .pdv-preco {
-  font-size: 14px;
+  font-size: 21px;
+  font-weight: 700;
   color: var(--verde);
-  font-weight: 600;
 }
 
+/* Acao sempre no pe do card, alinhada */
 .pdv-produto-acao {
   display: flex;
-  gap: 8px;
   align-items: center;
+  gap: 8px;
+  margin-top: auto;
 }
 
 .pdv-produto-acao select {
-  padding: 8px 10px;
-  border: 1px solid var(--cinza-borda);
-  border-radius: 7px;
-  font-size: 14px;
+  flex: 1;
+  min-width: 0;
+  padding: 11px 10px;
+  border: 1px solid var(--borda);
+  border-radius: 9px;
+  font-size: 15px;
   font-family: inherit;
+  background: var(--fundo-2);
+  color: var(--texto);
+}
+
+.pdv-produto-acao .botao {
+  flex-shrink: 0;
+  padding: 11px 18px;
+  font-size: 15px;
+  white-space: nowrap;
 }
 
 /* ---------- COMANDA ---------- */
 .pdv-comanda {
   position: sticky;
-  top: 18px;
+  top: 88px;
+}
+
+.pdv-numero {
+  color: var(--texto-claro);
+  font-size: 13px;
 }
 
 .pdv-num {
@@ -220,53 +292,149 @@
 }
 
 .pdv-qtd {
-  border: 1px solid var(--cinza-borda);
-  background: #fff;
-  border-radius: 6px;
-  width: 26px;
-  height: 26px;
-  font-size: 15px;
+  border: 1px solid var(--borda);
+  background: var(--cartao-2);
+  border-radius: 7px;
+  width: 30px;
+  height: 30px;
+  font-size: 16px;
   line-height: 1;
   color: var(--texto);
 }
 
 .pdv-qtd:hover {
-  background: #f0f1f4;
+  background: var(--borda);
+  border-color: var(--vermelho);
 }
 
 .pdv-remover {
   border: none;
   background: transparent;
-  color: #b3261e;
+  color: #ff8a80;
   font-size: 15px;
   padding: 2px 6px;
 }
 
 .pdv-remover:hover {
-  background: #fdecea;
+  background: rgba(229, 57, 53, 0.15);
   border-radius: 6px;
+}
+
+.pdv-obs-item {
+  width: 100%;
+  margin-top: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  background: var(--fundo-2);
+  color: var(--texto);
+  font-size: 12px;
+  font-family: inherit;
+}
+
+.pdv-marcador {
+  color: var(--verde) !important;
+}
+
+.pdv-linha-totais {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.pdv-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--texto-claro);
+  margin: 10px 0;
+  cursor: pointer;
+}
+
+.pdv-resumo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 0;
+  font-size: 13px;
+  color: var(--texto-claro);
+}
+
+.pdv-resumo span {
+  display: flex;
+  justify-content: space-between;
+}
+
+.pdv-resumo strong {
+  color: var(--texto);
 }
 
 .pdv-total {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  padding: 14px 0;
+  align-items: baseline;
+  padding: 16px 0;
   margin-top: 8px;
-  border-top: 2px solid var(--cinza-borda);
-  font-size: 17px;
+  border-top: 1px solid var(--borda);
+  font-size: 16px;
 }
 
 .pdv-total strong {
-  font-size: 22px;
+  font-size: 26px;
   color: var(--verde);
+}
+
+/* ---------- ACOES DO PEDIDO ---------- */
+.pdv-acoes-pedido {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* ---------- FECHAMENTO DENTRO DO PAINEL ---------- */
+.pdv-fechar {
+  margin-top: 16px;
+  padding: 16px;
+  background: var(--fundo-2);
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+}
+
+.pdv-fechar-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0 0 14px;
+  font-size: 15px;
+  color: var(--texto-claro);
+}
+
+.pdv-fechar-total strong {
+  font-size: 24px;
+  color: var(--verde);
+}
+
+/* ---------- TRANSFERIR MESA ---------- */
+.pdv-transferir {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--borda);
+}
+
+.pdv-transferir-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 /* ---------- CUPOM ---------- */
 .pdv-impressao {
   margin-top: 18px;
   padding-top: 16px;
-  border-top: 1px solid var(--cinza-borda);
+  border-top: 1px solid var(--borda);
 }
 
 .pdv-botoes-cupom {
@@ -277,23 +445,24 @@
 
 .pdv-cupom {
   margin-top: 14px;
-  background: #f7f8fa;
-  border: 1px dashed var(--cinza-borda);
+  background: #0b1219;
+  border: 1px dashed var(--borda);
   border-radius: 8px;
   padding: 14px;
   font-family: "Courier New", monospace;
   font-size: 12px;
   line-height: 1.45;
-  color: var(--texto);
+  color: #b9cbd9;
   white-space: pre;
   overflow-x: auto;
   max-height: 340px;
 }
 
+/* ---------- PAGAMENTO ---------- */
 .pdv-pagamento {
   margin-top: 20px;
   padding-top: 16px;
-  border-top: 1px solid var(--cinza-borda);
+  border-top: 1px solid var(--borda);
 }
 
 .pdv-rotulo {
@@ -301,7 +470,7 @@
   font-weight: 600;
   color: var(--texto-claro);
   text-transform: uppercase;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.6px;
   margin: 0 0 10px;
 }
 
@@ -309,6 +478,11 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
+}
+
+.pdv-formas .botao {
+  padding: 13px 10px;
+  font-size: 14px;
 }
 
 .pdv-dica {
@@ -321,4 +495,1204 @@
 .pdv-comanda small {
   color: var(--texto-claro);
   font-size: 12px;
+}
+
+/* ---------- MODAIS (adicionais e cancelar) ---------- */
+.pdv-modal-fundo {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+.pdv-modal {
+  background: var(--cartao);
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  padding: 22px;
+  width: 420px;
+  max-width: 92vw;
+  max-height: 86vh;
+  overflow-y: auto;
+}
+
+.pdv-modal h3 {
+  margin: 0 0 10px;
+  color: #fff;
+  font-size: 18px;
+}
+
+.pdv-modal-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+/* ---------- GRADE DE MESAS OCUPANDO A TELA ---------- */
+.pdv-grade-cheia {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.pdv-mesa-grande {
+  position: relative;
+  border: 1px solid rgba(34, 197, 94, 0.5);
+  background: rgba(34, 197, 94, 0.12);
+  border-radius: 12px;
+  padding: 16px;
+  min-height: 118px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+  text-align: left;
+  color: var(--texto);
+  transition: all 0.15s;
+}
+
+.pdv-mesa-grande:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+}
+
+.pdv-mesa-grande.ocupada {
+  border-color: rgba(229, 57, 53, 0.5);
+  background: rgba(229, 57, 53, 0.14);
+}
+
+.pdv-mesa-titulo {
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.pdv-mesa-linha {
+  font-size: 14px;
+  color: #6ee7a0;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.pdv-mesa-grande.ocupada .pdv-mesa-linha {
+  color: #ff9a95;
+}
+
+.pdv-mesa-valor {
+  margin-top: 6px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.pdv-mesa-tempo {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 12px;
+  font-weight: 600;
+  color: #ffd6d3;
+}
+
+/* ---------- JANELA CENTRAL DA MESA ---------- */
+.pdv-janela-fundo {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 90;
+  padding: 24px;
+}
+
+.pdv-janela {
+  display: grid;
+  grid-template-columns: 1fr 400px;
+  gap: 18px;
+  width: 100%;
+  max-width: 1400px;
+  height: 88vh;
+  background: var(--fundo);
+  border: 1px solid var(--borda);
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7);
+}
+
+.pdv-janela-cardapio {
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+.pdv-janela-titulo {
+  margin: 0 0 14px;
+  color: #fff;
+  font-size: 20px;
+}
+
+.pdv-janela-comanda {
+  background: var(--cartao);
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+@media (max-width: 1100px) {
+  .pdv-janela {
+    grid-template-columns: 1fr;
+    height: 94vh;
+  }
+}
+
+/* ---------- TOPO DA COMANDA ---------- */
+.pdv-comanda-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.pdv-comanda-topo h3 {
+  margin: 0;
+  font-size: 18px;
+  color: #fff;
+}
+
+.pdv-fechar-x {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  border: 1px solid var(--borda);
+  background: var(--cartao-2);
+  color: var(--texto);
+  font-size: 16px;
+  line-height: 1;
+}
+
+.pdv-fechar-x:hover {
+  background: var(--vermelho);
+  color: #fff;
+  border-color: var(--vermelho);
+}
+
+.pdv-itens {
+  max-height: 240px;
+  overflow-y: auto;
+}
+/* ---------- TAMANHO MAIOR NO PDV ---------- */
+.pdv-mesa-grande {
+  min-height: 140px;
+  padding: 20px;
+}
+
+.pdv-mesa-titulo {
+  font-size: 26px;
+}
+
+.pdv-mesa-linha {
+  font-size: 16px;
+}
+
+.pdv-mesa-valor {
+  font-size: 22px;
+}
+
+.pdv-mesa-tempo {
+  font-size: 14px;
+  padding: 5px 12px;
+}
+
+.pdv-produto-info strong {
+  font-size: 19px;
+}
+
+.pdv-preco {
+  font-size: 20px;
+}
+
+.pdv-produto-acao select,
+.pdv-produto-acao .botao {
+  font-size: 16px;
+  padding: 11px 16px;
+}
+
+.pdv-total strong {
+  font-size: 32px;
+}
+
+.pdv-senha-numero {
+  font-size: 78px;
+}
+/* ---------- ABAS DO BALCAO ---------- */
+.pdv-abas {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.pdv-aba {
+  position: relative;
+  border: 1px solid var(--borda);
+  background: var(--cartao);
+  color: var(--texto-claro);
+  border-radius: 11px;
+  padding: 13px 26px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.pdv-aba:hover {
+  color: #fff;
+  border-color: var(--vermelho);
+}
+
+.pdv-aba.ativa {
+  background: var(--vermelho);
+  border-color: var(--vermelho);
+  color: #fff;
+}
+
+.pdv-aba-num {
+  display: inline-block;
+  margin-left: 10px;
+  min-width: 26px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  background: #fff;
+  color: var(--vermelho);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* ---------- FILA DE RETIRADA ---------- */
+.pdv-fila-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.pdv-fila-resumo {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--texto-claro);
+}
+
+.pdv-fila-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pdv-fila-item {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 16px 20px;
+  background: var(--fundo-2);
+  border: 2px solid rgba(34, 197, 94, 0.45);
+  border-radius: 14px;
+}
+
+.pdv-fila-item.atrasado {
+  border-color: rgba(229, 57, 53, 0.6);
+  background: rgba(229, 57, 53, 0.08);
+}
+
+.pdv-fila-senha {
+  font-size: 52px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--verde);
+  min-width: 110px;
+  text-align: center;
+}
+
+.pdv-fila-item.atrasado .pdv-fila-senha {
+  color: var(--vermelho);
+}
+
+.pdv-fila-dados {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pdv-fila-dados strong {
+  font-size: 20px;
+  color: #fff;
+}
+
+.pdv-fila-dados span {
+  font-size: 16px;
+  color: var(--texto-claro);
+}
+
+.pdv-fila-tempo {
+  font-size: 17px;
+  font-weight: 700;
+  color: #6ee7a0;
+  min-width: 80px;
+  text-align: right;
+}
+
+.pdv-fila-tempo.atrasado {
+  color: #ff8a80;
+}
+/* ==========================================================
+   BALCAO — CARDAPIO EM GRADE + CARRINHO VERMELHO
+   ========================================================== */
+
+.pdv-corpo {
+  grid-template-columns: 1fr 460px;
+  gap: 20px;
+}
+
+/* ---------- PAINEL DO CARRINHO ---------- */
+.pdv-comanda.cartao {
+  padding: 0;
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+.pdv-carrinho-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px 22px;
+  background: var(--vermelho);
+  color: #fff;
+}
+
+.pdv-carrinho-topo h3 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.pdv-carrinho-limpar {
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.pdv-carrinho-limpar:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.pdv-carrinho-corpo {
+  padding: 18px 20px 20px;
+}
+
+/* Linhas de item no estilo do modelo */
+.pdv-carrinho-corpo .tabela td {
+  vertical-align: middle;
+}
+
+.pdv-carrinho-corpo .tabela td:first-child {
+  font-size: 17px;
+  font-weight: 600;
+  color: #fff;
+}
+
+/* Totais em bloco proprio */
+.pdv-resumo {
+  padding: 14px 0 4px;
+  border-top: 1px solid var(--borda);
+  margin-top: 14px;
+  font-size: 16px;
+}
+
+.pdv-resumo span {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 0;
+}
+
+.pdv-total {
+  padding: 16px 0;
+  border-top: 1px solid var(--borda);
+  border-bottom: 1px solid var(--borda);
+}
+
+.pdv-total span {
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--texto);
+}
+
+.pdv-total strong {
+  font-size: 34px;
+  color: var(--verde);
+}
+
+/* Botao de enviar grande, como "Finalizar Pedido" */
+.pdv-comanda .botao-largo {
+  padding: 20px;
+  font-size: 20px;
+  font-weight: 700;
+  border-radius: 12px;
+}
+
+/* Formas de pagamento maiores */
+.pdv-formas .botao {
+  padding: 16px 10px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* ---------- GRADE DO CARDAPIO ---------- */
+.pdv-lista-produtos {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.pdv-produto {
+  min-height: 150px;
+  padding: 18px;
+  border-radius: 14px;
+}
+
+.pdv-produto-info strong {
+  font-size: 18px;
+}
+
+.pdv-preco {
+  font-size: 23px;
+}
+
+.pdv-produto-acao .botao {
+  padding: 13px 20px;
+  font-size: 16px;
+  border-radius: 10px;
+}
+
+.pdv-produto-acao select {
+  padding: 12px 10px;
+  font-size: 15px;
+}
+/* ==========================================================
+   CATEGORIAS COM ICONE E COR (estilo do modelo)
+   ========================================================== */
+
+.pdv-categorias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.pdv-cat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 170px;
+  padding: 14px 20px;
+  border: 2px solid var(--borda);
+  border-radius: 12px;
+  background: var(--cartao-2);
+  color: var(--texto);
+  font-size: 17px;
+  font-weight: 700;
+  transition: all 0.15s;
+}
+
+.pdv-cat-icone {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.pdv-cat:hover {
+  border-color: var(--vermelho);
+  color: #fff;
+}
+
+.pdv-cat.escolhida {
+  background: var(--vermelho);
+  border-color: var(--vermelho);
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(229, 57, 53, 0.35);
+}
+
+/* Cores por categoria (aplicadas no icone) */
+.pdv-cat-pizza .pdv-cat-icone {
+  color: #ffb020;
+}
+.pdv-cat-bebida .pdv-cat-icone {
+  color: #3b82f6;
+}
+.pdv-cat-porcao .pdv-cat-icone {
+  color: #f59e0b;
+}
+.pdv-cat-sobremesa .pdv-cat-icone {
+  color: #ec4899;
+}
+.pdv-cat-doce .pdv-cat-icone {
+  color: #a855f7;
+}
+.pdv-cat-combo .pdv-cat-icone {
+  color: #22c55e;
+}
+.pdv-cat.escolhida .pdv-cat-icone {
+  color: #fff;
+}
+
+/* Busca com icone */
+.pdv-busca-caixa {
+  position: relative;
+  flex: 1;
+  min-width: 240px;
+}
+
+.pdv-busca-caixa .pdv-busca-icone {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 17px;
+  color: var(--texto-claro);
+  pointer-events: none;
+}
+
+.pdv-busca-caixa .pdv-busca {
+  padding-left: 46px;
+  margin-bottom: 0;
+}
+/* ---------- CATEGORIAS COM ICONE E COR ---------- */
+.pdv-categorias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.pdv-cat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 165px;
+  padding: 13px 20px;
+  border: 2px solid var(--borda);
+  border-radius: 12px;
+  background: var(--cartao-2);
+  color: var(--texto);
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.pdv-cat-icone {
+  font-size: 23px;
+  line-height: 1;
+}
+
+.pdv-cat:hover {
+  border-color: var(--vermelho);
+  color: #fff;
+}
+
+.pdv-cat.escolhida {
+  background: var(--vermelho);
+  border-color: var(--vermelho);
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(229, 57, 53, 0.35);
+}
+
+.pdv-cat-pizza .pdv-cat-icone {
+  color: #ffb020;
+}
+.pdv-cat-bebida .pdv-cat-icone {
+  color: #3b82f6;
+}
+.pdv-cat-porcao .pdv-cat-icone {
+  color: #f59e0b;
+}
+.pdv-cat-sobremesa .pdv-cat-icone {
+  color: #ec4899;
+}
+.pdv-cat-doce .pdv-cat-icone {
+  color: #a855f7;
+}
+.pdv-cat-combo .pdv-cat-icone {
+  color: #22c55e;
+}
+.pdv-cat.escolhida .pdv-cat-icone {
+  color: #fff;
+}
+
+/* ---------- BUSCA COM LUPA ---------- */
+.pdv-busca-caixa {
+  position: relative;
+  margin-bottom: 16px;
+}
+
+.pdv-busca-caixa .pdv-busca-icone {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 17px;
+  color: var(--texto-claro);
+  pointer-events: none;
+}
+
+.pdv-busca-caixa .pdv-busca {
+  width: 100%;
+  padding-left: 46px;
+  margin-bottom: 0;
+}
+/* ---------- CARD DE PRODUTO (estilo do modelo) ---------- */
+.pdv-produto {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 128px;
+  padding: 16px 18px;
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  background: var(--cartao-2);
+  transition: all 0.15s;
+}
+
+.pdv-produto:hover {
+  border-color: var(--vermelho);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+}
+
+.pdv-produto-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pdv-produto-nome {
+  flex: 1;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--texto);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.pdv-produto-mais {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 50%;
+  background: var(--vermelho);
+  color: #fff;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+
+.pdv-produto-mais:hover {
+  background: #c62828;
+  transform: scale(1.08);
+}
+
+.pdv-produto .pdv-preco {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--verde);
+  margin-top: auto;
+}
+
+.pdv-produto-tamanho {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--cartao);
+  color: var(--texto);
+  font-size: 14px;
+  font-weight: 600;
+}
+/* ---------- MODAL DE ADICIONAIS ---------- */
+.modal-fundo {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+}
+
+.modal-caixa {
+  width: 520px;
+  max-width: 92vw;
+  max-height: 86vh;
+  overflow-y: auto;
+  background: var(--cartao);
+  border: 1px solid var(--borda);
+  border-radius: 16px;
+  padding: 24px;
+}
+
+.modal-caixa h3 {
+  margin: 0 0 18px;
+  font-size: 22px;
+}
+
+.modal-rotulo {
+  margin: 16px 0 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--texto-claro);
+  text-transform: uppercase;
+}
+
+.modal-tamanhos {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.modal-tamanho {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 18px;
+  border: 2px solid var(--borda);
+  border-radius: 10px;
+  background: var(--cartao-2);
+  color: var(--texto);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.modal-tamanho small {
+  font-size: 12px;
+  color: var(--texto-claro);
+}
+
+.modal-tamanho.escolhido {
+  background: var(--vermelho);
+  border-color: var(--vermelho);
+  color: #fff;
+}
+
+.modal-tamanho.escolhido small {
+  color: #fff;
+}
+
+.modal-lista {
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--borda);
+  cursor: pointer;
+}
+
+.modal-item input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--vermelho);
+}
+
+.modal-item span {
+  flex: 1;
+}
+
+.modal-item strong {
+  color: var(--verde);
+}
+
+.modal-botoes {
+  display: flex;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.modal-botoes .botao {
+  flex: 1;
+}
+.modal-fundo {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+}
+
+.modal-caixa {
+  width: 520px;
+  max-width: 92vw;
+  max-height: 86vh;
+  overflow-y: auto;
+  background: var(--cartao);
+  border: 1px solid var(--borda);
+  border-radius: 16px;
+  padding: 24px;
+}
+
+.modal-caixa h3 {
+  margin: 0 0 18px;
+  font-size: 22px;
+}
+
+.modal-rotulo {
+  margin: 16px 0 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--texto-claro);
+  text-transform: uppercase;
+}
+
+.modal-tamanhos {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.modal-tamanho {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 18px;
+  border: 2px solid var(--borda);
+  border-radius: 10px;
+  background: var(--cartao-2);
+  color: var(--texto);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.modal-tamanho small {
+  font-size: 12px;
+  color: var(--texto-claro);
+}
+
+.modal-tamanho.escolhido {
+  background: var(--vermelho);
+  border-color: var(--vermelho);
+  color: #fff;
+}
+
+.modal-tamanho.escolhido small {
+  color: #fff;
+}
+
+.modal-lista {
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--borda);
+  cursor: pointer;
+}
+
+.modal-item input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--vermelho);
+}
+
+.modal-item span {
+  flex: 1;
+}
+
+.modal-item strong {
+  color: var(--verde);
+}
+
+.modal-botoes {
+  display: flex;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.modal-botoes .botao {
+  flex: 1;
+}
+/* ---------- LISTA DE ITENS DA COMANDA ---------- */
+.pdv-comanda-itens {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pdv-comanda-vazio {
+  text-align: center;
+  color: var(--texto-claro);
+  padding: 30px 0;
+}
+
+.pdv-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  background: var(--cartao-2);
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+}
+
+.pdv-item-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pdv-item-nome {
+  font-size: 15px;
+  line-height: 1.25;
+}
+
+.pdv-item-det {
+  font-size: 12px;
+  color: var(--texto-claro);
+  line-height: 1.3;
+}
+
+.pdv-item-x {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--texto-claro);
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.pdv-item-x:hover {
+  background: var(--vermelho);
+  border-color: var(--vermelho);
+  color: #fff;
+}
+
+.pdv-item-qtd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pdv-item-qtd button {
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  background: var(--cartao);
+  color: var(--texto);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pdv-item-qtd button:hover {
+  border-color: var(--vermelho);
+  color: var(--vermelho);
+}
+
+.pdv-item-total {
+  color: var(--verde);
+  font-size: 16px;
+}
+
+.pdv-comanda-corpo {
+  border-top: 1px solid var(--borda);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pdv-linha-dupla {
+  display: flex;
+  gap: 12px;
+}
+
+.pdv-linha-dupla .pdv-campo {
+  flex: 1;
+}
+
+.pdv-total-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 6px;
+  border-top: 1px solid var(--borda);
+}
+
+.pdv-total-valor {
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--verde);
+}
+
+.pdv-finalizar {
+  font-size: 16px;
+  padding: 14px;
+  font-weight: 700;
+}
+/* ---------- CORRECAO FINAL DO CARD DE PRODUTO ---------- */
+.pdv-produto select,
+.pdv-produto .pdv-produto-tamanho,
+.pdv-produto-acao {
+  display: none !important;
+}
+
+.pdv-produto {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  min-height: 128px !important;
+  padding: 16px 18px !important;
+  border: 1px solid var(--borda) !important;
+  border-radius: 14px !important;
+  background: var(--cartao-2) !important;
+}
+
+.pdv-produto-topo {
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+}
+
+.pdv-produto-nome {
+  flex: 1 !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+}
+
+.pdv-produto-mais {
+  flex-shrink: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 38px !important;
+  height: 38px !important;
+  border: none !important;
+  border-radius: 50% !important;
+  background: var(--vermelho) !important;
+  color: #fff !important;
+  font-size: 24px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+}
+
+.pdv-produto .pdv-preco {
+  margin-top: auto !important;
+  font-size: 22px !important;
+  font-weight: 800 !important;
+  color: var(--verde) !important;
+}
+.modal-fundo {
+  z-index: 9999 !important;
+}
+/* ---------- CAMPOS DO PAINEL ---------- */
+.pdv-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pdv-campo span {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--texto-claro);
+}
+
+.pdv-campo input,
+.pdv-campo select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--cartao-2);
+  color: var(--texto);
+  font-size: 15px;
+  font-family: inherit;
+}
+
+.pdv-campo input:focus,
+.pdv-campo select:focus {
+  outline: none;
+  border-color: var(--vermelho);
+}
+
+.pdv-servico {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--texto-claro);
+  cursor: pointer;
+}
+
+.pdv-servico input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--vermelho);
+}
+.pdv-acoes {
+  display: flex;
+  gap: 10px;
+}
+
+.pdv-acoes .botao {
+  flex: 1;
+  font-size: 14px;
+  padding: 12px 8px;
+}
+
+.pdv-item-botoes {
+  display: flex;
+  gap: 6px;
 }

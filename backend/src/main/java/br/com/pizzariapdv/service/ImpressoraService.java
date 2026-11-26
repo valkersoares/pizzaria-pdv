@@ -21,20 +21,6 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-/**
- * Monta o cupom em texto e envia para a impressora termica.
- *
- * Modos suportados (configurados pela tela de impressora):
- *   USB    -> envia pela impressora do Windows (spooler)
- *   REDE   -> envia por socket TCP na porta 9100 (padrao ESC/POS)
- *   ARQUIVO-> grava o cupom em .txt na pasta cupons/
- *
- * Se a impressora nao responder, o cupom vira arquivo em vez de
- * derrubar a venda.
- *
- * A configuracao vem da classe ImpressoraConfig, que guarda a escolha
- * feita na tela em config/impressora.json.
- */
 @Service
 public class ImpressoraService {
 
@@ -42,14 +28,13 @@ public class ImpressoraService {
 
     private static final int LARGURA = 48;
 
-    // Comandos ESC/POS
-    private static final byte[] ESC_INIT       = {0x1B, 0x40};
-    private static final byte[] NEGRITO_ON     = {0x1B, 0x45, 0x01};
-    private static final byte[] NEGRITO_OFF    = {0x1B, 0x45, 0x00};
-    private static final byte[] CENTRALIZA     = {0x1B, 0x61, 0x01};
-    private static final byte[] ESQUERDA       = {0x1B, 0x61, 0x00};
-    private static final byte[] CORTAR          = {0x1D, 0x56, 0x42, 0x00};
-    private static final byte[] AVANCAR        = {0x0A, 0x0A, 0x0A, 0x0A};
+    private static final byte[] ESC_INIT    = {0x1B, 0x40};
+    private static final byte[] NEGRITO_ON  = {0x1B, 0x45, 0x01};
+    private static final byte[] NEGRITO_OFF = {0x1B, 0x45, 0x00};
+    private static final byte[] CENTRALIZA  = {0x1B, 0x61, 0x01};
+    private static final byte[] ESQUERDA    = {0x1B, 0x61, 0x00};
+    private static final byte[] CORTAR      = {0x1D, 0x56, 0x42, 0x00};
+    private static final byte[] AVANCAR     = {0x0A, 0x0A, 0x0A, 0x0A};
 
     private final PedidoRepository pedidoRepository;
     private final ProdutoRepository produtoRepository;
@@ -79,10 +64,9 @@ public class ImpressoraService {
     }
 
     // =================================================================
-    // MONTAGEM DO CUPOM
+    // CUPOM DO CLIENTE
     // =================================================================
 
-    /** Monta o cupom do pedido em texto simples (sem comandos ESC/POS). */
     public String montarCupom(Long pedidoId) {
         Pedido pedido = pedidoRepository.findById(pedidoId)
                 .orElseThrow(() -> new IllegalArgumentException("Pedido nao encontrado: " + pedidoId));
@@ -98,7 +82,7 @@ public class ImpressoraService {
         }
 
         t.append(centro(empresa)).append("\n");
-        t.append(centro("PIZZARIA PDV PRO")).append("\n");
+        t.append(centro("SISTEMA PDV")).append("\n");
         t.append(repetir('=', LARGURA)).append("\n");
 
         String quando = LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
@@ -107,17 +91,16 @@ public class ImpressoraService {
          .append(quando).append("\n");
 
         String tipo = pedido.getTipo() == null ? "MESA" : pedido.getTipo();
-        String tipoBonito = "BALCAO".equalsIgnoreCase(tipo) ? "Balcao" : "Mesa";
+        String tipoBonito = "BALCAO".equalsIgnoreCase(tipo) ? "Balcao"
+                : "DELIVERY".equalsIgnoreCase(tipo) ? "Delivery" : "Mesa";
         t.append("Tipo: ").append(tipoBonito).append("\n");
 
         if (pedido.getMesaId() != null) {
             t.append("Mesa: ").append(pedido.getMesaId()).append("\n");
         }
-     // Nome digitado na hora (balcao), sem cadastro
         if (pedido.getClienteNome() != null && !pedido.getClienteNome().isBlank()) {
             t.append("Cliente: ").append(pedido.getClienteNome()).append("\n");
         }
-
         if (pedido.getClienteId() != null) {
             Cliente c = clienteRepository.findById(pedido.getClienteId()).orElse(null);
             if (c != null && c.getNome() != null) {
@@ -126,7 +109,6 @@ public class ImpressoraService {
         }
         t.append(repetir('-', LARGURA)).append("\n");
 
-        // itens
         List<ItemPedido> itens = pedido.getItens();
         if (itens != null) {
             for (ItemPedido item : itens) {
@@ -144,12 +126,18 @@ public class ImpressoraService {
 
                 int qtd = item.getQuantidade() == null ? 1 : item.getQuantidade();
                 String valor = dinheiro(item.getTotal());
-
                 String esquerda = qtd + "x " + nome + tamanho;
+
                 t.append(esquerda)
                  .append(espacosAte(esquerda.length(), LARGURA - valor.length()))
                  .append(valor).append("\n");
 
+                if (item.getAdicionais() != null) {
+                    for (ItemAdicional ia : item.getAdicionais()) {
+                        Adicional ad = adicionalRepository.findById(ia.getAdicionalId()).orElse(null);
+                        if (ad != null) t.append("   + ").append(ad.getNome()).append("\n");
+                    }
+                }
                 if (item.getObservacao() != null && !item.getObservacao().isBlank()) {
                     t.append("   Obs: ").append(item.getObservacao()).append("\n");
                 }
@@ -195,28 +183,88 @@ public class ImpressoraService {
     }
 
     // =================================================================
+    // VIA DA COZINHA
+    // =================================================================
+
+    /** Via da cozinha: so o que precisa ser preparado, sem valores. */
+    public String montarCupomCozinha(Long pedidoId) {
+        Pedido pedido = pedidoRepository.findById(pedidoId)
+                .orElseThrow(() -> new IllegalArgumentException("Pedido nao encontrado: " + pedidoId));
+
+        StringBuilder t = new StringBuilder();
+        t.append(centro("COZINHA")).append("\n");
+        t.append(repetir('=', LARGURA)).append("\n");
+
+        String quando = LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM HH:mm"));
+        t.append("PEDIDO N. ").append(pedido.getId())
+         .append(espacosAte(("PEDIDO N. " + pedido.getId()).length(), LARGURA - quando.length() - 1))
+         .append(quando).append("\n");
+
+        if (pedido.getMesaId() != null) {
+            t.append("MESA: ").append(pedido.getMesaId()).append("\n");
+        }
+        String tipo = pedido.getTipo() == null ? "MESA" : pedido.getTipo();
+        if ("BALCAO".equalsIgnoreCase(tipo)) t.append("BALCAO\n");
+        if ("DELIVERY".equalsIgnoreCase(tipo)) t.append("DELIVERY\n");
+        if (pedido.getClienteNome() != null && !pedido.getClienteNome().isBlank()) {
+            t.append("Cliente: ").append(pedido.getClienteNome()).append("\n");
+        }
+        t.append(repetir('-', LARGURA)).append("\n");
+
+        if (pedido.getItens() != null) {
+            for (ItemPedido item : pedido.getItens()) {
+                String nome = "Item";
+                if (item.getProdutoId() != null) {
+                    Produto p = produtoRepository.findById(item.getProdutoId()).orElse(null);
+                    if (p != null && p.getNome() != null) nome = p.getNome();
+                }
+                String tamanho = "";
+                if (item.getTamanhoId() != null) {
+                    Tamanho tam = tamanhoRepository.findById(item.getTamanhoId()).orElse(null);
+                    if (tam != null && tam.getNome() != null) tamanho = " (" + tam.getNome() + ")";
+                }
+                int qtd = item.getQuantidade() == null ? 1 : item.getQuantidade();
+
+                t.append(qtd).append("x ").append(nome).append(tamanho).append("\n");
+
+                if (item.getAdicionais() != null) {
+                    for (ItemAdicional ia : item.getAdicionais()) {
+                        Adicional ad = adicionalRepository.findById(ia.getAdicionalId()).orElse(null);
+                        if (ad != null) t.append("   + ").append(ad.getNome()).append("\n");
+                    }
+                }
+                if (item.getObservacao() != null && !item.getObservacao().isBlank()) {
+                    t.append("   OBS: ").append(item.getObservacao()).append("\n");
+                }
+                t.append("\n");
+            }
+        }
+
+        t.append(repetir('-', LARGURA)).append("\n");
+        t.append(centro("PREPARAR")).append("\n");
+        t.append("\n\n\n");
+        return t.toString();
+    }
+
+    // =================================================================
     // IMPRESSAO
     // =================================================================
 
-    /** Imprime o cupom do pedido conforme a configuracao salva. */
     public String imprimir(Long pedidoId) {
         String cupom = montarCupom(pedidoId);
-        String modo = config.getModo() == null ? "arquivo" : config.getModo().toUpperCase();
+        return enviar(cupom);
+    }
 
-        switch (modo) {
-            case "USB":
-                return imprimirWindows(cupom);
-            case "REDE":
-                return imprimirRede(cupom);
-            default:
-                return salvarArquivo(cupom);
-        }
+    /** Monta a via da cozinha e envia para a impressora. */
+    public String imprimirCozinha(Long pedidoId) {
+        String texto = montarCupomCozinha(pedidoId);
+        return enviar(texto);
     }
 
     /** Cupom de teste, sem precisar de pedido. */
     public String imprimirTeste() {
         StringBuilder t = new StringBuilder();
-        t.append(centro("PIZZARIA PDV PRO")).append("\n");
+        t.append(centro("SISTEMA PDV")).append("\n");
         t.append(repetir('=', LARGURA)).append("\n");
         t.append(centro("TESTE DE IMPRESSAO")).append("\n");
         t.append(repetir('-', LARGURA)).append("\n");
@@ -231,16 +279,19 @@ public class ImpressoraService {
         t.append(repetir('=', LARGURA)).append("\n");
         t.append("\n\n\n");
 
-        String cupom = t.toString();
-        String modo = config.getModo() == null ? "arquivo" : config.getModo().toUpperCase();
+        return enviar(t.toString());
+    }
 
+    /** Envia um texto pronto conforme a configuracao salva. */
+    public String enviar(String texto) {
+        String modo = config.getModo() == null ? "ARQUIVO" : config.getModo().toUpperCase();
         switch (modo) {
             case "USB":
-                return imprimirWindows(cupom);
+                return imprimirWindows(texto);
             case "REDE":
-                return imprimirRede(cupom);
+                return imprimirRede(texto);
             default:
-                return salvarArquivo(cupom);
+                return salvarArquivo(texto);
         }
     }
 
@@ -269,7 +320,6 @@ public class ImpressoraService {
         try {
             javax.print.DocPrintJob job = escolhida.createPrintJob();
             byte[] dados = montarBytes(cupom);
-
             javax.print.attribute.PrintRequestAttributeSet atributos =
                     new javax.print.attribute.HashPrintRequestAttributeSet();
             javax.print.Doc doc = new javax.print.SimpleDoc(
@@ -354,7 +404,6 @@ public class ImpressoraService {
         return b.toString();
     }
 
-    // -----------------------------------------------------------------
     private String centro(String texto) {
         if (texto == null) return "";
         if (texto.length() >= LARGURA) return texto;
@@ -374,7 +423,6 @@ public class ImpressoraService {
         return b.toString();
     }
 
-    /** Espacos para empurrar o proximo texto ate a coluna indicada. */
     private String espacosAte(int tamanhoAtual, int coluna) {
         int n = coluna - tamanhoAtual;
         return n > 0 ? espacos(n) : " ";

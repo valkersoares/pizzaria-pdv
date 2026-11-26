@@ -5,6 +5,7 @@ import Protegida from "./pages/protegida";
 import Pdv from "./pages/pdv";
 import Mesas from "./pages/mesas";
 import Produtos from "./pages/produtos";
+import Categorias from "./pages/categorias";
 import Caixa from "./pages/caixa";
 import Relatorios from "./pages/relatorios";
 import Impressora from "./pages/impressora";
@@ -29,6 +30,7 @@ export default function App() {
           <Route path="/pdv" element={<Pdv />} />
           <Route path="/mesas" element={<Mesas />} />
           <Route path="/produtos" element={<Produtos />} />
+          <Route path="/categorias" element={<Categorias />} />
           <Route path="/caixa" element={<Caixa />} />
           <Route path="/relatorios" element={<Relatorios />} />
           <Route path="/impressora" element={<Impressora />} />

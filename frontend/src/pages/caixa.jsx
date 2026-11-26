@@ -11,21 +11,43 @@ function dinheiro(v) {
   );
 }
 
+function hora(v) {
+  if (!v) return "—";
+  return String(v).replace("T", " ").slice(11, 16);
+}
+
+const MOTIVOS_ESTORNO = [
+  "Cliente desistiu",
+  "Pedido errado",
+  "Cobrança indevida",
+  "Outro",
+];
+
 export default function Caixa() {
   const [turno, setTurno] = useState(null);
+  const [resumo, setResumo] = useState(null);
+  const [fechadas, setFechadas] = useState([]);
+  const [movimentos, setMovimentos] = useState([]);
+
   const [valorAbertura, setValorAbertura] = useState("200");
   const [valorMov, setValorMov] = useState("");
   const [descricao, setDescricao] = useState("");
   const [valorInformado, setValorInformado] = useState("");
   const [conferencia, setConferencia] = useState(null);
+  const [estornando, setEstornando] = useState(null);
 
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
   const [ocupado, setOcupado] = useState(false);
 
   useEffect(() => {
-    carregarTurno();
+    carregarTudo();
   }, []);
+
+  async function carregarTudo() {
+    await carregarTurno();
+    await carregarMovimento();
+  }
 
   async function carregarTurno() {
     try {
@@ -33,6 +55,21 @@ export default function Caixa() {
       setTurno(r.data.turnoAberto ? r.data : null);
     } catch (e) {
       setErro(mensagemErro(e));
+    }
+  }
+
+  async function carregarMovimento() {
+    try {
+      const [dia, fech, mov] = await Promise.all([
+        api.get("/resumo/dia"),
+        api.get("/resumo/fechadas"),
+        api.get("/caixa"),
+      ]);
+      setResumo(dia.data);
+      setFechadas(Array.isArray(fech.data) ? fech.data : []);
+      setMovimentos(Array.isArray(mov.data) ? mov.data : []);
+    } catch (e) {
+      // se o resumo falhar, a tela do caixa continua funcionando
     }
   }
 
@@ -49,7 +86,7 @@ export default function Caixa() {
       });
       setAviso("Caixa aberto com " + dinheiro(valorAbertura));
       setDescricao("");
-      await carregarTurno();
+      await carregarTudo();
     } catch (e) {
       setErro(mensagemErro(e));
     } finally {
@@ -80,6 +117,7 @@ export default function Caixa() {
       );
       setValorMov("");
       setDescricao("");
+      await carregarTudo();
     } catch (e) {
       setErro(mensagemErro(e));
     } finally {
@@ -102,13 +140,55 @@ export default function Caixa() {
       setAviso("Turno fechado.");
       setValorInformado("");
       setDescricao("");
-      await carregarTurno();
+      await carregarTudo();
     } catch (e) {
       setErro(mensagemErro(e));
     } finally {
       setOcupado(false);
     }
   }
+
+  async function estornar(motivo) {
+    const alvo = estornando;
+    if (!alvo) return;
+    setEstornando(null);
+    setErro("");
+    setAviso("");
+    setOcupado(true);
+    try {
+      const r = await api.post("/pagamentos/" + alvo.id + "/estornar", {
+        motivo,
+      });
+      const nomes = r.data && r.data.itensDevolvidosAoEstoque;
+      setAviso(
+        "Venda nº " +
+          alvo.id +
+          " estornada." +
+          (nomes && nomes.length > 0
+            ? " Devolvido ao estoque: " + nomes.join(", ")
+            : ""),
+      );
+      await carregarTudo();
+    } catch (e) {
+      setErro(mensagemErro(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  const dinheiroRecebido =
+    resumo && resumo.porForma ? resumo.porForma.DINHEIRO : 0;
+  const sangrias = movimentos
+    .filter((m) => m.tipo === "SANGRIA")
+    .reduce((s, m) => s + Number(m.valor || 0), 0);
+  const suprimentos = movimentos
+    .filter((m) => m.tipo === "SUPRIMENTO")
+    .reduce((s, m) => s + Number(m.valor || 0), 0);
+  const esperado =
+    Number(turno ? turno.valorAbertura : 0) +
+    Number(dinheiroRecebido || 0) +
+    suprimentos -
+    sangrias;
 
   return (
     <div>
@@ -117,6 +197,81 @@ export default function Caixa() {
       {erro && <div className="aviso aviso-erro">{erro}</div>}
       {aviso && <div className="aviso aviso-ok">{aviso}</div>}
 
+      {/* ---------------- RESUMO DO DIA ---------------- */}
+      {resumo && (
+        <div className="cartao">
+          <h3 className="cad-sub">Movimento de hoje</h3>
+          <div className="cx-placar">
+            <div className="cx-placar-item">
+              <span>Vendido hoje</span>
+              <strong>{dinheiro(resumo.totalVendido)}</strong>
+            </div>
+            <div className="cx-placar-item">
+              <span>Vendas</span>
+              <strong>{resumo.quantidadeVendas}</strong>
+            </div>
+            <div className="cx-placar-item">
+              <span>Em aberto no salão</span>
+              <strong>{dinheiro(resumo.totalEmAberto)}</strong>
+            </div>
+            <div className="cx-placar-item">
+              <span>Mesas ocupadas</span>
+              <strong>{resumo.mesasOcupadas}</strong>
+            </div>
+          </div>
+
+          <table className="tabela">
+            <tbody>
+              <tr>
+                <td>Salão</td>
+                <td className="cad-dinheiro">{dinheiro(resumo.totalMesa)}</td>
+              </tr>
+              <tr>
+                <td>Balcão</td>
+                <td className="cad-dinheiro">{dinheiro(resumo.totalBalcao)}</td>
+              </tr>
+              <tr>
+                <td>Delivery</td>
+                <td className="cad-dinheiro">
+                  {dinheiro(resumo.totalDelivery)}
+                </td>
+              </tr>
+              <tr>
+                <td>Dinheiro</td>
+                <td className="cad-dinheiro">
+                  {dinheiro(resumo.porForma ? resumo.porForma.DINHEIRO : 0)}
+                </td>
+              </tr>
+              <tr>
+                <td>PIX</td>
+                <td className="cad-dinheiro">
+                  {dinheiro(resumo.porForma ? resumo.porForma.PIX : 0)}
+                </td>
+              </tr>
+              <tr>
+                <td>Débito</td>
+                <td className="cad-dinheiro">
+                  {dinheiro(resumo.porForma ? resumo.porForma.DEBITO : 0)}
+                </td>
+              </tr>
+              <tr>
+                <td>Crédito</td>
+                <td className="cad-dinheiro">
+                  {dinheiro(resumo.porForma ? resumo.porForma.CREDITO : 0)}
+                </td>
+              </tr>
+              <tr>
+                <td>Voucher</td>
+                <td className="cad-dinheiro">
+                  {dinheiro(resumo.porForma ? resumo.porForma.VOUCHER : 0)}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* ---------------- SITUACAO DO TURNO ---------------- */}
       <div className="cartao">
         <h3 className="cad-sub">Situação do turno</h3>
         {turno ? (
@@ -179,6 +334,40 @@ export default function Caixa() {
       {turno && (
         <>
           <div className="cartao">
+            <h3 className="cad-sub">Gaveta agora</h3>
+            <table className="tabela">
+              <tbody>
+                <tr>
+                  <td>Abertura</td>
+                  <td className="cad-dinheiro">
+                    {dinheiro(turno.valorAbertura)}
+                  </td>
+                </tr>
+                <tr>
+                  <td>Vendas em dinheiro</td>
+                  <td className="cad-dinheiro">{dinheiro(dinheiroRecebido)}</td>
+                </tr>
+                <tr>
+                  <td>Suprimentos (+)</td>
+                  <td className="cad-dinheiro">{dinheiro(suprimentos)}</td>
+                </tr>
+                <tr>
+                  <td>Sangrias (−)</td>
+                  <td className="cad-dinheiro">{dinheiro(sangrias)}</td>
+                </tr>
+                <tr>
+                  <td>
+                    <strong>Deveria ter na gaveta</strong>
+                  </td>
+                  <td>
+                    <strong>{dinheiro(esperado)}</strong>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div className="cartao">
             <h3 className="cad-sub">Sangria e suprimento</h3>
             <div className="cad-linha">
               <div className="campo">
@@ -231,6 +420,18 @@ export default function Caixa() {
                 />
               </div>
             </div>
+            {valorInformado && (
+              <p
+                className={
+                  "cx-pequeno " +
+                  (Number(valorInformado) === esperado
+                    ? "cx-certo"
+                    : "cx-errado")
+                }
+              >
+                Diferença: {dinheiro(Number(valorInformado) - esperado)}
+              </p>
+            )}
             <div className="rodape-form">
               <button className="botao" type="submit" disabled={ocupado}>
                 Fechar turno
@@ -240,6 +441,7 @@ export default function Caixa() {
         </>
       )}
 
+      {/* ---------------- CONFERENCIA ---------------- */}
       {conferencia && (
         <div className="cartao">
           <h3 className="cad-sub">Conferência do turno</h3>
@@ -304,6 +506,92 @@ export default function Caixa() {
           <p className="cx-pequeno">
             Pagamentos contados no turno: {conferencia.quantidadePagamentos}
           </p>
+        </div>
+      )}
+
+      {/* ---------------- COMANDAS FECHADAS ---------------- */}
+      <div className="cartao">
+        <h3 className="cad-sub">Comandas fechadas hoje ({fechadas.length})</h3>
+        <table className="tabela">
+          <thead>
+            <tr>
+              <th>Pedido</th>
+              <th>Hora</th>
+              <th>Origem</th>
+              <th>Itens</th>
+              <th>Pagamento</th>
+              <th>Total</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {fechadas.length === 0 && (
+              <tr>
+                <td colSpan="7" className="vazio">
+                  Nenhuma comanda fechada hoje.
+                </td>
+              </tr>
+            )}
+            {fechadas.map((p) => (
+              <tr key={p.id}>
+                <td>
+                  <strong>nº {p.id}</strong>
+                </td>
+                <td>{hora(p.finalizadoEm || p.criadoEm)}</td>
+                <td>
+                  {p.tipo === "BALCAO"
+                    ? "Balcão"
+                    : p.tipo === "DELIVERY"
+                      ? "Delivery"
+                      : "Mesa " + (p.mesaId || "—")}
+                </td>
+                <td>{p.itens}</td>
+                <td>{(p.formas || []).join(", ") || "—"}</td>
+                <td className="cad-dinheiro">{dinheiro(p.total)}</td>
+                <td>
+                  <button
+                    className="botao botao-perigo"
+                    onClick={() => setEstornando(p)}
+                    disabled={ocupado}
+                  >
+                    Estornar
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* ---------------- MODAL DE ESTORNO ---------------- */}
+      {estornando && (
+        <div className="cx-modal-fundo" onClick={() => setEstornando(null)}>
+          <div className="cx-modal" onClick={(e) => e.stopPropagation()}>
+            <h3>Estornar venda nº {estornando.id}</h3>
+            <p className="cx-pequeno">
+              Total {dinheiro(estornando.total)} — a venda será cancelada, a
+              mesa liberada e os itens voltam ao estoque.
+            </p>
+            <p className="cx-rotulo">Motivo do estorno</p>
+            <div className="cx-modal-lista">
+              {MOTIVOS_ESTORNO.map((m) => (
+                <button
+                  key={m}
+                  className="botao botao-claro botao-largo"
+                  onClick={() => estornar(m)}
+                  disabled={ocupado}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+            <button
+              className="botao botao-claro botao-largo"
+              onClick={() => setEstornando(null)}
+            >
+              Cancelar
+            </button>
+          </div>
         </div>
       )}
     </div>

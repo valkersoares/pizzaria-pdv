@@ -95,3 +95,35 @@
   color: var(--verde);
   font-weight: 600;
 }
+.cad-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--texto-claro);
+  cursor: pointer;
+}
+
+.cad-dica {
+  font-size: 12px;
+  color: var(--texto-claro);
+  margin: -6px 0 14px;
+}
+
+.linha-alerta td {
+  background: rgba(229, 57, 53, 0.08);
+}
+
+.cad-falta {
+  color: #ff8a80;
+  font-weight: 600;
+}
+
+.cad-marca {
+  color: var(--texto-claro);
+  font-size: 12px;
+}
+
+.vazio-celula {
+  color: var(--texto-claro);
+}

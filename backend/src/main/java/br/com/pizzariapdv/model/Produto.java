@@ -32,6 +32,12 @@ public class Produto {
     @Column(name = "controla_estoque", nullable = false)
     private Boolean controlaEstoque = false;
 
+    @Column(nullable = false, precision = 10, scale = 3)
+    private BigDecimal estoque = BigDecimal.ZERO;
+
+    @Column(name = "estoque_minimo", nullable = false, precision = 10, scale = 3)
+    private BigDecimal estoqueMinimo = BigDecimal.ZERO;
+
     @Column(nullable = false)
     private Boolean ativo = true;
 
@@ -44,6 +50,8 @@ public class Produto {
         if (ativo == null) ativo = true;
         if (custo == null) custo = BigDecimal.ZERO;
         if (controlaEstoque == null) controlaEstoque = false;
+        if (estoque == null) estoque = BigDecimal.ZERO;
+        if (estoqueMinimo == null) estoqueMinimo = BigDecimal.ZERO;
     }
 
     public Long getId() { return id; }
@@ -69,6 +77,12 @@ public class Produto {
 
     public Boolean getControlaEstoque() { return controlaEstoque; }
     public void setControlaEstoque(Boolean controlaEstoque) { this.controlaEstoque = controlaEstoque; }
+
+    public BigDecimal getEstoque() { return estoque; }
+    public void setEstoque(BigDecimal estoque) { this.estoque = estoque; }
+
+    public BigDecimal getEstoqueMinimo() { return estoqueMinimo; }
+    public void setEstoqueMinimo(BigDecimal estoqueMinimo) { this.estoqueMinimo = estoqueMinimo; }
 
     public Boolean getAtivo() { return ativo; }
     public void setAtivo(Boolean ativo) { this.ativo = ativo; }

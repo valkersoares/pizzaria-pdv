@@ -1,6 +1,5 @@
 package br.com.pizzariapdv.model;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,17 +20,21 @@ public class Categoria {
 
     private String descricao;
 
+    // Categorias marcadas aqui (ex.: Pizzas Salgadas) pedem tamanho no PDV
+    @Column(name = "tem_tamanho", nullable = false)
+    private Boolean temTamanho = false;
+
     @Column(nullable = false)
     private Boolean ativo = true;
 
     // Relacionamento opcional: usamos apenas o empresaId para manter o CRUD simples.
-    // Se quiser navegar objeto a objeto, troque por @ManyToOne.
     @Transient
     private List<Produto> produtos = new ArrayList<>();
 
     @PrePersist
     public void prePersist() {
         if (ativo == null) ativo = true;
+        if (temTamanho == null) temTamanho = false;
     }
 
     public Long getId() { return id; }
@@ -45,6 +48,9 @@ public class Categoria {
 
     public String getDescricao() { return descricao; }
     public void setDescricao(String descricao) { this.descricao = descricao; }
+
+    public Boolean getTemTamanho() { return temTamanho; }
+    public void setTemTamanho(Boolean temTamanho) { this.temTamanho = temTamanho; }
 
     public Boolean getAtivo() { return ativo; }
     public void setAtivo(Boolean ativo) { this.ativo = ativo; }

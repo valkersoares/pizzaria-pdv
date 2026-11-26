@@ -4,8 +4,14 @@ import "../styles/cadastros.css";
 
 const STATUS = ["LIVRE", "OCUPADA", "RESERVADA"];
 
+function dinheiro(v) {
+  const n = Number(v || 0);
+  return "R$ " + n.toFixed(2).replace(".", ",");
+}
+
 export default function Mesas() {
   const [mesas, setMesas] = useState([]);
+  const [pedidos, setPedidos] = useState([]);
   const [numero, setNumero] = useState("");
   const [capacidade, setCapacidade] = useState("4");
   const [status, setStatus] = useState("LIVRE");
@@ -21,8 +27,12 @@ export default function Mesas() {
 
   async function carregar() {
     try {
-      const r = await api.get("/mesas");
-      setMesas(asLista(r.data));
+      const [m, p] = await Promise.all([
+        api.get("/mesas"),
+        api.get("/pedidos", { params: { status: "ABERTO" } }),
+      ]);
+      setMesas(asLista(m.data));
+      setPedidos(asLista(p.data));
     } catch (e) {
       setErro(mensagemErro(e));
     }
@@ -32,6 +42,17 @@ export default function Mesas() {
     if (Array.isArray(d)) return d;
     if (d && Array.isArray(d.content)) return d.content;
     return [];
+  }
+
+  // Junta todos os pedidos abertos de cada mesa (pode haver mais de um)
+  function consumoDaMesa(mesa) {
+    return pedidos
+      .filter((p) => Number(p.mesaId) === Number(mesa.id))
+      .reduce((soma, p) => soma + Number(p.total || 0), 0);
+  }
+
+  function pedidosDaMesa(mesa) {
+    return pedidos.filter((p) => Number(p.mesaId) === Number(mesa.id));
   }
 
   function limparFormulario() {
@@ -178,6 +199,7 @@ export default function Mesas() {
             <tr>
               <th>Número</th>
               <th>Capacidade</th>
+              <th>Consumo</th>
               <th>Status</th>
               <th>Ações</th>
             </tr>
@@ -185,50 +207,68 @@ export default function Mesas() {
           <tbody>
             {mesas.length === 0 && (
               <tr>
-                <td colSpan="4" className="vazio">
+                <td colSpan="5" className="vazio">
                   Nenhuma mesa cadastrada.
                 </td>
               </tr>
             )}
-            {mesas.map((m) => (
-              <tr key={m.id}>
-                <td>
-                  <strong>{m.numero}</strong>
-                </td>
-                <td>{m.capacidade} lugares</td>
-                <td>
-                  <select
-                    value={m.status}
-                    onChange={(e) => mudarStatus(m, e.target.value)}
-                    className={
-                      "cad-status " + (m.status === "OCUPADA" ? "ocupada" : "")
-                    }
-                  >
-                    {STATUS.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
-                </td>
-                <td>
-                  <div className="cad-acoes">
-                    <button
-                      className="botao botao-claro"
-                      onClick={() => editar(m)}
+            {mesas.map((m) => {
+              const consumo = consumoDaMesa(m);
+              const abertos = pedidosDaMesa(m).length;
+              return (
+                <tr key={m.id}>
+                  <td>
+                    <strong>{m.numero}</strong>
+                  </td>
+                  <td>{m.capacidade} lugares</td>
+                  <td>
+                    {consumo > 0 ? (
+                      <span className="mesa-consumo">
+                        {dinheiro(consumo)}
+                        <small>
+                          {" "}
+                          {abertos} pedido{abertos > 1 ? "s" : ""} em aberto
+                        </small>
+                      </span>
+                    ) : (
+                      <span className="vazio-celula">—</span>
+                    )}
+                  </td>
+                  <td>
+                    <select
+                      value={m.status}
+                      onChange={(e) => mudarStatus(m, e.target.value)}
+                      className={
+                        "cad-status " +
+                        (m.status === "OCUPADA" ? "ocupada" : "")
+                      }
                     >
-                      Editar
-                    </button>
-                    <button
-                      className="botao botao-perigo"
-                      onClick={() => excluir(m)}
-                    >
-                      Excluir
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
+                      {STATUS.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td>
+                    <div className="cad-acoes">
+                      <button
+                        className="botao botao-claro"
+                        onClick={() => editar(m)}
+                      >
+                        Editar
+                      </button>
+                      <button
+                        className="botao botao-perigo"
+                        onClick={() => excluir(m)}
+                      >
+                        Excluir
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
