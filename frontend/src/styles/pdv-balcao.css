@@ -1,0 +1,1052 @@
+/* ==========================================
+   PIZZARIA PDV PRO
+   PDV BALCÃO PREMIUM
+   ========================================== */
+.pdv-balcao-premium {
+  --premium-fundo: #101114;
+  --premium-painel: #181a1e;
+  --premium-card: #202227;
+  --premium-borda: #30333a;
+  --premium-vermelho: #dc2626;
+  --premium-vermelho-hover: #b91c1c;
+  --premium-verde: #16a34a;
+  --premium-texto: #f8fafc;
+  --premium-texto-secundario: #9ca3af;
+  --premium-preco: #fbbf24;
+  --premium-radius: 12px;
+  --premium-espacamento: 16px;
+}
+/* Teste temporário de isolamento do balcão */
+/* ==========================================
+   01 - CABEÇALHO OPERACIONAL PREMIUM
+   ========================================== */
+.pdv-balcao-premium .premium-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding: 16px 20px;
+  margin-bottom: 18px;
+  background: var(--premium-painel);
+  border: 1px solid var(--premium-borda);
+  border-radius: var(--premium-radius);
+}
+/* IDENTIDADE DO PDV */
+.pdv-balcao-premium .premium-header-identidade {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pdv-balcao-premium .premium-header-icone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  background: rgba(220, 38, 38, 0.12);
+  border: 1px solid rgba(220, 38, 38, 0.3);
+  border-radius: 12px;
+  font-size: 24px;
+}
+.pdv-balcao-premium .premium-header-titulos h1 {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: var(--premium-texto);
+}
+.pdv-balcao-premium .premium-header-titulos span {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--premium-texto-secundario);
+}
+/* SELETOR DE ATENDIMENTO */
+.pdv-balcao-premium .pdv-modo {
+  display: flex;
+  gap: 5px;
+  margin: 0;
+  padding: 5px;
+  background: var(--premium-fundo);
+  border: 1px solid var(--premium-borda);
+  border-radius: 10px;
+}
+.pdv-balcao-premium .pdv-modo-botao {
+  padding: 12px 22px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--premium-texto-secundario);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.pdv-balcao-premium .pdv-modo-botao:hover {
+  background: var(--premium-card);
+  color: var(--premium-texto);
+}
+.pdv-balcao-premium .pdv-modo-botao.escolhido {
+  background: var(--premium-vermelho);
+  color: #ffffff;
+  box-shadow: 0 3px 12px rgba(220, 38, 38, 0.25);
+}
+/* INDICADOR DE ATENDIMENTO */
+.pdv-balcao-premium .premium-header-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: rgba(22, 163, 74, 0.08);
+  border: 1px solid rgba(22, 163, 74, 0.25);
+  border-radius: 8px;
+  color: #4ade80;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pdv-balcao-premium .premium-status-ponto {
+  width: 8px;
+  height: 8px;
+  background: #22c55e;
+  border-radius: 50%;
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.4);
+}
+/* RESPONSIVIDADE DO CABEÇALHO */
+@media (max-width: 1100px) {
+  .pdv-balcao-premium .premium-header {
+    gap: 14px;
+  }
+  .pdv-balcao-premium .pdv-modo-botao {
+    padding: 10px 16px;
+  }
+}
+@media (max-width: 768px) {
+  .pdv-balcao-premium .premium-header {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 14px;
+  }
+  .pdv-balcao-premium .pdv-modo {
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .pdv-balcao-premium .pdv-modo-botao {
+    flex: 1;
+    padding: 10px 6px;
+    font-size: 12px;
+  }
+  .pdv-balcao-premium .premium-header-status {
+    justify-content: center;
+  }
+}
+/* ==========================================
+   02 - BARRA DE PESQUISA PREMIUM
+   ========================================== */
+.pdv-balcao-premium .pdv-busca-caixa {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  margin-bottom: 18px;
+}
+/* CAMPO DE PESQUISA */
+.pdv-balcao-premium .pdv-busca-caixa .pdv-busca {
+  width: 100%;
+  height: 56px;
+  padding: 0 54px 0 50px;
+  margin: 0;
+  box-sizing: border-box;
+  background: var(--premium-painel);
+  border: 1px solid var(--premium-borda);
+  border-radius: 10px;
+  color: var(--premium-texto);
+  font-size: 15px;
+  font-weight: 500;
+  outline: none;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background 0.2s ease;
+}
+/* TEXTO DE ORIENTAÇÃO */
+.pdv-balcao-premium .pdv-busca::placeholder {
+  color: var(--premium-texto-secundario);
+  font-weight: 400;
+}
+/* CAMPO SELECIONADO */
+.pdv-balcao-premium .pdv-busca:focus {
+  background: var(--premium-card);
+  border-color: var(--premium-vermelho);
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+}
+/* ICONE DE PESQUISA */
+.pdv-balcao-premium .pdv-busca-caixa .pdv-busca-icone {
+  position: absolute;
+  top: 50%;
+  left: 17px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translateY(-50%);
+  color: var(--premium-texto-secundario);
+  pointer-events: none;
+}
+.pdv-balcao-premium .pdv-busca-caixa:focus-within .pdv-busca-icone {
+  color: var(--premium-vermelho);
+}
+/* BOTÃO LIMPAR PESQUISA */
+.pdv-balcao-premium .premium-busca-limpar {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  background: var(--premium-card);
+  border: 1px solid var(--premium-borda);
+  border-radius: 8px;
+  color: var(--premium-texto-secundario);
+  font-size: 24px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.pdv-balcao-premium .premium-busca-limpar:hover {
+  background: var(--premium-vermelho);
+  border-color: var(--premium-vermelho);
+  color: #ffffff;
+}
+.pdv-balcao-premium .premium-busca-limpar:focus-visible {
+  outline: 2px solid var(--premium-vermelho);
+  outline-offset: 2px;
+}
+/* RESPONSIVIDADE */
+@media (max-width: 768px) {
+  .pdv-balcao-premium .pdv-busca-caixa .pdv-busca {
+    height: 50px;
+    font-size: 14px;
+  }
+}
+/* ==========================================
+   03 - CATEGORIAS PREMIUM
+   ========================================== */
+.pdv-balcao-premium .pdv-categorias {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  margin: 0 0 22px;
+  padding: 4px 0 12px;
+  box-sizing: border-box;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--premium-borda) transparent;
+}
+/* BOTÃO DA CATEGORIA */
+.pdv-balcao-premium .pdv-cat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 10px;
+  min-width: 120px;
+  min-height: 54px;
+  padding: 12px 18px;
+  background: var(--premium-painel);
+  border: 1px solid var(--premium-borda);
+  border-radius: 10px;
+  color: var(--premium-texto-secundario);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+/* ÍCONES DAS CATEGORIAS */
+.pdv-balcao-premium .pdv-cat-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 22px;
+  line-height: 1;
+}
+/* EFEITO AO PASSAR O MOUSE */
+.pdv-balcao-premium .pdv-cat:hover {
+  background: var(--premium-card);
+  border-color: var(--premium-vermelho);
+  color: var(--premium-texto);
+}
+/* CATEGORIA SELECIONADA */
+.pdv-balcao-premium .pdv-cat.escolhida {
+  background: var(--premium-vermelho);
+  border-color: var(--premium-vermelho);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25);
+}
+.pdv-balcao-premium .pdv-cat:focus-visible {
+  outline: 2px solid var(--premium-vermelho);
+  outline-offset: 2px;
+}
+/* ==========================================
+   CORES INDIVIDUAIS DAS CATEGORIAS
+   ========================================== */
+/* PIZZAS */
+.pdv-balcao-premium .pdv-cat-pizza .pdv-cat-icone {
+  color: #fbbf24;
+}
+/* BEBIDAS */
+.pdv-balcao-premium .pdv-cat-bebida .pdv-cat-icone {
+  color: #60a5fa;
+}
+/* PORÇÕES */
+.pdv-balcao-premium .pdv-cat-porcao .pdv-cat-icone {
+  color: #fb923c;
+}
+/* SOBREMESAS */
+.pdv-balcao-premium .pdv-cat-sobremesa .pdv-cat-icone {
+  color: #f472b6;
+}
+/* PIZZAS DOCES */
+.pdv-balcao-premium .pdv-cat-doce .pdv-cat-icone {
+  color: #c084fc;
+}
+/* COMBOS */
+.pdv-balcao-premium .pdv-cat-combo .pdv-cat-icone {
+  color: #4ade80;
+}
+/* ÍCONE DA CATEGORIA SELECIONADA */
+.pdv-balcao-premium .pdv-cat.escolhida .pdv-cat-icone {
+  color: #ffffff;
+}
+/* ==========================================
+   BARRA DE ROLAGEM
+   ========================================== */
+.pdv-balcao-premium .pdv-categorias::-webkit-scrollbar {
+  height: 5px;
+}
+.pdv-balcao-premium .pdv-categorias::-webkit-scrollbar-track {
+  background: transparent;
+}
+.pdv-balcao-premium .pdv-categorias::-webkit-scrollbar-thumb {
+  background: var(--premium-borda);
+  border-radius: 10px;
+}
+.pdv-balcao-premium .pdv-categorias::-webkit-scrollbar-thumb:hover {
+  background: var(--premium-texto-secundario);
+}
+/* ==========================================
+   RESPONSIVIDADE DAS CATEGORIAS
+   ========================================== */
+@media (max-width: 1100px) {
+  .pdv-balcao-premium .pdv-cat {
+    min-width: 110px;
+    padding: 12px 14px;
+  }
+}
+@media (max-width: 768px) {
+  .pdv-balcao-premium .pdv-categorias {
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .pdv-balcao-premium .pdv-cat {
+    min-width: 100px;
+    min-height: 48px;
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+  .pdv-balcao-premium .pdv-cat-icone {
+    font-size: 19px;
+  }
+}
+/* ==========================================
+   04 - CARDS DE PRODUTOS PREMIUM
+   ========================================== */
+/* GRADE DE PRODUTOS */
+.pdv-balcao-premium .pdv-catalogo {
+  min-width: 0;
+}
+.pdv-balcao-premium .pdv-lista-produtos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+/* CARD PRINCIPAL */
+.pdv-balcao-premium .premium-produto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 200px;
+  padding: 14px;
+  gap: 12px;
+  box-sizing: border-box;
+  background: var(--premium-card);
+  border: 1px solid var(--premium-borda);
+  border-radius: 12px;
+  transition:
+    border-color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.pdv-balcao-premium .premium-produto:hover {
+  border-color: var(--premium-vermelho);
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+}
+/* ÁREA VISUAL DO PRODUTO */
+.pdv-balcao-premium .premium-produto-visual {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 95px;
+  background: var(--premium-painel);
+  border: 1px solid var(--premium-borda);
+  border-radius: 8px;
+}
+.pdv-balcao-premium .premium-produto-icone {
+  font-size: 46px;
+  line-height: 1;
+}
+/* CÓDIGO DO PRODUTO */
+.pdv-balcao-premium .premium-produto-codigo {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 4px 7px;
+  background: var(--premium-card);
+  border-radius: 5px;
+  color: var(--premium-texto-secundario);
+  font-size: 10px;
+  font-weight: 600;
+}
+/* INFORMAÇÕES */
+.pdv-balcao-premium .premium-produto-info {
+  flex: 1;
+  min-width: 0;
+}
+.pdv-balcao-premium .premium-produto-nome {
+  margin: 0;
+  color: var(--premium-texto);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+/* RODAPÉ */
+.pdv-balcao-premium .premium-produto-rodape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+}
+/* PREÇO */
+.pdv-balcao-premium .premium-produto-preco {
+  color: var(--premium-preco);
+  font-size: 20px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+/* BOTÃO ADICIONAR */
+.pdv-balcao-premium .premium-produto-adicionar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: var(--premium-vermelho);
+  border: none;
+  border-radius: 10px;
+  color: #ffffff;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+.pdv-balcao-premium .premium-produto-adicionar:hover {
+  background: var(--premium-vermelho-hover);
+}
+.pdv-balcao-premium .premium-produto-adicionar:active {
+  transform: scale(0.92);
+}
+.pdv-balcao-premium .premium-produto-adicionar:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+/* RESPONSIVIDADE */
+@media (max-width: 1100px) {
+  .pdv-balcao-premium .pdv-lista-produtos {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  }
+}
+@media (max-width: 768px) {
+  .pdv-balcao-premium .pdv-lista-produtos {
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+    gap: 10px;
+  }
+  .pdv-balcao-premium .premium-produto {
+    min-height: 175px;
+    padding: 10px;
+  }
+  .pdv-balcao-premium .premium-produto-visual {
+    height: 75px;
+  }
+  .pdv-balcao-premium .premium-produto-icone {
+    font-size: 36px;
+  }
+  .pdv-balcao-premium .premium-produto-preco {
+    font-size: 17px;
+  }
+}
+/* ==========================================
+   05 - CARRINHO PREMIUM
+   ========================================== */
+/* PAINEL PRINCIPAL */
+.pdv-balcao-premium .pdv-comanda.cartao {
+  background: var(--premium-painel);
+  border: 1px solid var(--premium-borda);
+  border-radius: 12px;
+  padding: 0;
+  overflow: hidden;
+  min-width: 0;
+}
+/* CABEÇALHO DO CARRINHO */
+.pdv-balcao-premium .pdv-carrinho-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 18px 14px;
+  background: var(--premium-card);
+  border-bottom: 1px solid var(--premium-borda);
+}
+/* IDENTIDADE */
+.pdv-balcao-premium .premium-carrinho-identidade {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+.pdv-balcao-premium .premium-carrinho-icone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  background: rgba(220, 38, 38, 0.12);
+  border-radius: 9px;
+  font-size: 20px;
+}
+.pdv-balcao-premium .premium-carrinho-identidade h3 {
+  margin: 0;
+  color: var(--premium-texto);
+  font-size: 16px;
+  font-weight: 700;
+}
+.pdv-balcao-premium .premium-carrinho-identidade small {
+  display: block;
+  margin-top: 4px;
+  color: var(--premium-texto-secundario);
+  font-size: 11px;
+}
+/* CONTADOR DE ITENS */
+.pdv-balcao-premium .premium-carrinho-contador {
+  padding: 6px 9px;
+  background: rgba(220, 38, 38, 0.12);
+  border: 1px solid rgba(220, 38, 38, 0.25);
+  border-radius: 6px;
+  color: #f87171;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+/* BOTÃO LIMPAR PEDIDO */
+.pdv-balcao-premium .pdv-carrinho-limpar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  background: rgba(220, 38, 38, 0.12);
+  border: 1px solid rgba(220, 38, 38, 0.25);
+  border-radius: 8px;
+  color: #f87171;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+.pdv-balcao-premium .pdv-carrinho-limpar:hover {
+  background: var(--premium-vermelho);
+  color: #ffffff;
+}
+/* CORPO DO CARRINHO */
+.pdv-balcao-premium .pdv-carrinho-corpo {
+  padding: 14px;
+}
+.pdv-balcao-premium .pdv-carrinho-corpo .pdv-comanda {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+/* LISTA DE PRODUTOS */
+.pdv-balcao-premium .pdv-comanda-itens {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px 4px 12px;
+  min-height: 140px;
+  max-height: 320px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--premium-borda) transparent;
+}
+/* CARRINHO VAZIO */
+.pdv-balcao-premium .pdv-comanda-vazio {
+  padding: 30px 12px;
+  text-align: center;
+  color: var(--premium-texto-secundario);
+  font-size: 13px;
+}
+/* ITEM DO PEDIDO */
+.pdv-balcao-premium .pdv-item {
+  padding: 12px;
+  background: var(--premium-card);
+  border: 1px solid var(--premium-borda);
+  border-radius: 10px;
+  transition: border-color 0.2s ease;
+}
+.pdv-balcao-premium .pdv-item:hover {
+  border-color: #52525b;
+}
+/* NOME DO PRODUTO */
+.pdv-balcao-premium .pdv-item-nome {
+  color: var(--premium-texto);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+/* TAMANHOS E ADICIONAIS */
+.pdv-balcao-premium .pdv-item-det {
+  display: block;
+  margin-top: 5px;
+  color: var(--premium-texto-secundario);
+  font-size: 12px;
+}
+/* RODAPÉ DO ITEM */
+.pdv-balcao-premium .pdv-item-pe {
+  margin-top: 10px;
+}
+/* CONTROLES DE QUANTIDADE */
+.pdv-balcao-premium .pdv-item-qtd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pdv-balcao-premium .pdv-item-qtd button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: var(--premium-painel);
+  border: 1px solid var(--premium-borda);
+  border-radius: 7px;
+  color: var(--premium-texto);
+  font-size: 18px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.pdv-balcao-premium .pdv-item-qtd button:hover {
+  background: var(--premium-vermelho);
+  border-color: var(--premium-vermelho);
+}
+.pdv-balcao-premium .pdv-item-qtd b {
+  min-width: 18px;
+  text-align: center;
+  color: var(--premium-texto);
+  font-size: 14px;
+}
+/* VALOR DO ITEM */
+.pdv-balcao-premium .pdv-item-total {
+  color: var(--premium-preco);
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+/* REMOVER PRODUTO */
+.pdv-balcao-premium .pdv-item-x {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: rgba(220, 38, 38, 0.08);
+  border: 1px solid rgba(220, 38, 38, 0.2);
+  border-radius: 6px;
+  color: #f87171;
+  cursor: pointer;
+}
+.pdv-balcao-premium .pdv-item-x:hover {
+  background: var(--premium-vermelho);
+  color: #ffffff;
+}
+/* CAMPOS DO PEDIDO */
+.pdv-balcao-premium .pdv-campo span {
+  color: var(--premium-texto-secundario);
+  font-size: 12px;
+  font-weight: 500;
+}
+.pdv-balcao-premium .pdv-campo input {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  box-sizing: border-box;
+  background: var(--premium-fundo);
+  border: 1px solid var(--premium-borda);
+  border-radius: 8px;
+  color: var(--premium-texto);
+  font-size: 13px;
+  outline: none;
+}
+.pdv-balcao-premium .pdv-campo input:focus {
+  border-color: var(--premium-vermelho);
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
+}
+/* ==========================================
+   06 - RESUMO FINANCEIRO PREMIUM
+   ========================================== */
+.pdv-balcao-premium .premium-resumo-financeiro {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 16px;
+  padding: 16px;
+  background: var(--premium-fundo);
+  border: 1px solid var(--premium-borda);
+  border-radius: 12px;
+}
+/* TÍTULO DO RESUMO */
+.pdv-balcao-premium .premium-resumo-titulo {
+  color: var(--premium-texto-secundario);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+/* ÁREA DO TOTAL */
+.pdv-balcao-premium .premium-total-area {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 0;
+  border-top: 1px solid var(--premium-borda);
+  border-bottom: 1px solid var(--premium-borda);
+}
+.pdv-balcao-premium .premium-total-label {
+  color: var(--premium-texto-secundario);
+  font-size: 12px;
+  font-weight: 600;
+}
+.pdv-balcao-premium .premium-total-valor {
+  color: #22c55e;
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+/* BOTÃO FINALIZAR PEDIDO */
+.pdv-balcao-premium .premium-finalizar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 58px;
+  padding: 12px;
+  background: var(--premium-verde);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+/* EFEITO DO BOTÃO */
+.pdv-balcao-premium .premium-finalizar:hover:not(:disabled) {
+  background: #15803d;
+  box-shadow: 0 4px 16px rgba(22, 163, 74, 0.25);
+}
+.pdv-balcao-premium .premium-finalizar:active:not(:disabled) {
+  transform: scale(0.98);
+}
+/* ÍCONE DE CONFIRMAÇÃO */
+.pdv-balcao-premium .premium-finalizar-icone {
+  font-size: 22px;
+  font-weight: 800;
+}
+/* INDICADOR DO ATALHO */
+.pdv-balcao-premium .premium-finalizar kbd {
+  margin-left: auto;
+  padding: 5px 7px;
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 5px;
+  color: #ffffff;
+  font-size: 11px;
+}
+/* BOTÃO DESABILITADO */
+.pdv-balcao-premium .premium-finalizar:disabled {
+  background: #27272a;
+  border-color: var(--premium-borda);
+  color: #71717a;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.pdv-balcao-premium .premium-finalizar:disabled kbd {
+  color: #71717a;
+}
+/* ACESSIBILIDADE */
+.pdv-balcao-premium .premium-finalizar:focus-visible {
+  outline: 2px solid #4ade80;
+  outline-offset: 3px;
+}
+/* ==========================================
+   07 - DETALHAMENTO FINANCEIRO PREMIUM
+   ========================================== */
+.pdv-balcao-premium .premium-resumo-valores {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 0;
+}
+/* LINHAS FINANCEIRAS */
+.pdv-balcao-premium .premium-resumo-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--premium-texto-secundario);
+  font-size: 14px;
+}
+.pdv-balcao-premium .premium-resumo-linha strong {
+  color: var(--premium-texto);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+/* DESCONTO */
+.pdv-balcao-premium .premium-resumo-desconto strong {
+  color: #f87171;
+}
+/* TOTAL A PAGAR */
+.pdv-balcao-premium .premium-total-area {
+  gap: 10px;
+  padding: 14px 0;
+}
+.pdv-balcao-premium .premium-total-valor {
+  font-variant-numeric: tabular-nums;
+}
+/* NÚMEROS ALINHADOS */
+.pdv-balcao-premium .premium-resumo-linha strong {
+  font-variant-numeric: tabular-nums;
+}
+/* RESPONSIVIDADE */
+@media (max-width: 768px) {
+  .pdv-balcao-premium .premium-resumo-linha {
+    font-size: 13px;
+  }
+  .pdv-balcao-premium .premium-total-valor {
+    font-size: 30px;
+  }
+}
+/* ==========================================
+   08 - IDENTIDADE VISUAL PREMIUM
+   ========================================== */
+/* FUNDO PRINCIPAL */
+.pdv-balcao-premium {
+  background: var(--premium-fundo);
+  border-radius: 12px;
+}
+/* ESTRUTURA DO PDV */
+.pdv-balcao-premium .pdv-corpo {
+  gap: 20px;
+  align-items: start;
+}
+/* PAINEL DO CARDÁPIO */
+.pdv-balcao-premium .pdv-catalogo.cartao {
+  background: var(--premium-painel);
+  border: 1px solid var(--premium-borda);
+  border-radius: 12px;
+  padding: 20px;
+  min-width: 0;
+  min-height: 420px;
+  box-shadow: none;
+}
+/* TÍTULO DO CARDÁPIO */
+.pdv-balcao-premium .pdv-catalogo h2 {
+  color: var(--premium-texto);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  margin: 0 0 20px;
+}
+/* ABAS DE ATENDIMENTO */
+.pdv-balcao-premium .pdv-abas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+/* BOTÕES DAS ABAS */
+.pdv-balcao-premium .pdv-abas button {
+  min-height: 46px;
+  min-width: 120px;
+  padding: 12px 20px;
+  background: var(--premium-painel);
+  border: 1px solid var(--premium-borda);
+  border-radius: 8px;
+  color: var(--premium-texto-secundario);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+.pdv-balcao-premium .pdv-abas button:hover {
+  border-color: var(--premium-vermelho);
+  color: var(--premium-texto);
+}
+/* ABA SELECIONADA */
+.pdv-balcao-premium .pdv-abas button.ativa,
+.pdv-balcao-premium .pdv-abas button.escolhida,
+.pdv-balcao-premium .pdv-abas button.active {
+  background: var(--premium-vermelho);
+  border-color: var(--premium-vermelho);
+  color: #ffffff;
+}
+/* BOTÕES SECUNDÁRIOS DO CARRINHO */
+.pdv-balcao-premium .pdv-comanda .botao:not(.botao-verde) {
+  background: var(--premium-card);
+  border-color: var(--premium-borda);
+  color: var(--premium-texto);
+  border-radius: 9px;
+}
+/* SELEÇÃO DE TEXTO */
+.pdv-balcao-premium ::selection {
+  background: var(--premium-vermelho);
+  color: #ffffff;
+}
+/* BARRAS DE ROLAGEM */
+.pdv-balcao-premium ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.pdv-balcao-premium ::-webkit-scrollbar-track {
+  background: transparent;
+}
+.pdv-balcao-premium ::-webkit-scrollbar-thumb {
+  background: #3f3f46;
+  border-radius: 10px;
+}
+/* RESPONSIVIDADE */
+@media (max-width: 768px) {
+  .pdv-balcao-premium .pdv-catalogo.cartao {
+    padding: 14px;
+    min-height: 0;
+  }
+  .pdv-balcao-premium .pdv-corpo {
+    gap: 12px;
+  }
+  .pdv-balcao-premium .pdv-abas button {
+    flex: 1;
+    min-width: 0;
+  }
+}
+/* Ajuste final de distribuição e legibilidade */
+.pdv-balcao-premium .pdv-corpo {
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 390px) !important;
+  align-items: start;
+}
+.pdv-balcao-premium .pdv-lista-produtos {
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)) !important;
+}
+.pdv-balcao-premium .premium-produto {
+  min-width: 0;
+}
+.pdv-balcao-premium .pdv-catalogo {
+  min-width: 0;
+}
+.pdv-balcao-premium .pdv-carrinho-limpar:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+@media (max-width: 1100px) {
+  .pdv-balcao-premium .pdv-corpo {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+@media (max-width: 600px) {
+  .pdv-balcao-premium .pdv-lista-produtos {
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)) !important;
+  }
+}
+
+/* Ajuste de distribuição do balcão */
+.pdv-balcao-premium .pdv-corpo {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+}
+.pdv-balcao-premium .pdv-carrinho-corpo .pdv-comanda {
+  height: auto !important;
+  max-height: none !important;
+  min-height: 0 !important;
+  display: flex;
+  flex-direction: column;
+  overflow: visible !important;
+}
+.pdv-balcao-premium .pdv-comanda-itens {
+  flex: 0 0 auto !important;
+  min-height: 140px !important;
+  max-height: 320px !important;
+  height: auto !important;
+  overflow-y: auto !important;
+}
+.pdv-balcao-premium .pdv-comanda-itens .pdv-item {
+  flex-shrink: 0;
+}
+.pdv-balcao-premium .pdv-comanda-corpo {
+  flex-shrink: 0;
+  padding: 10px 0 0;
+}
+.pdv-balcao-premium .pdv-catalogo.cartao {
+  width: 100%;
+  box-sizing: border-box;
+}

@@ -1,0 +1,557 @@
+/* ==================================================
+   PIZZARIA PDV PRO
+   GERENCIAMENTO DE MESAS
+================================================== */
+
+.mesas-gerenciamento {
+  --mesa-painel: #181a1e;
+  --mesa-card: #202227;
+  --mesa-borda: #30333a;
+  --mesa-texto: #f8fafc;
+  --mesa-secundario: #9ca3af;
+  --mesa-verde: #22c55e;
+  --mesa-vermelho: #ef4444;
+  --mesa-amarelo: #fbbf24;
+
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+
+  width: 100%;
+  min-width: 0;
+
+  color: var(--mesa-texto);
+}
+
+.mesas-gerenciamento *,
+.mesas-gerenciamento *::before,
+.mesas-gerenciamento *::after {
+  box-sizing: border-box;
+}
+
+/* ==================================================
+   CABECALHO
+================================================== */
+
+.mesas-gerenciamento-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.mesas-gerenciamento-header .app-titulo {
+  margin: 0;
+  font-size: 25px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+.mesas-gerenciamento-subtitulo {
+  margin: 7px 0 0;
+  font-size: 13px;
+  color: var(--mesa-secundario);
+}
+
+.mesas-gerenciamento-header .botao {
+  min-height: 42px;
+  white-space: nowrap;
+}
+
+/* ==================================================
+   INDICADORES OPERACIONAIS
+================================================== */
+
+.mesas-indicadores {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.mesas-gerenciamento .mesas-indicador {
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+
+  min-width: 0;
+  min-height: 118px;
+
+  margin: 0;
+  padding: 18px;
+
+  background: var(--mesa-painel);
+  border: 1px solid var(--mesa-borda);
+  border-radius: 12px;
+
+  overflow: hidden;
+
+  transition:
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.mesas-indicador:hover {
+  border-color: #50545e;
+  transform: translateY(-2px);
+}
+
+.mesas-indicador::before {
+  content: "";
+
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+
+  height: 3px;
+
+  background: #64748b;
+}
+
+.mesas-indicador:nth-child(2)::before {
+  background: var(--mesa-verde);
+}
+
+.mesas-indicador:nth-child(3)::before {
+  background: var(--mesa-vermelho);
+}
+
+.mesas-indicador:nth-child(4)::before {
+  background: var(--mesa-amarelo);
+}
+
+.mesas-indicador:nth-child(5)::before {
+  background: #3b82f6;
+}
+
+.mesas-indicador:nth-child(6)::before {
+  background: var(--mesa-verde);
+}
+
+.mesas-indicador > span {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--mesa-secundario);
+}
+
+.mesas-indicador > strong {
+  font-size: clamp(20px, 2vw, 29px);
+  font-weight: 800;
+  letter-spacing: -0.7px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.mesas-indicador:last-child > strong {
+  font-size: clamp(17px, 1.5vw, 25px);
+}
+
+.mesas-valor-verde {
+  color: var(--mesa-verde);
+}
+
+.mesas-valor-vermelho {
+  color: var(--mesa-vermelho);
+}
+
+.mesas-valor-amarelo {
+  color: var(--mesa-amarelo);
+}
+
+/* ==================================================
+   CARTOES E FORMULARIOS
+================================================== */
+
+.mesas-gerenciamento > .cartao {
+  margin: 0;
+  padding: 22px;
+
+  background: var(--mesa-painel);
+  border: 1px solid var(--mesa-borda);
+  border-radius: 12px;
+
+  min-width: 0;
+}
+
+.mesas-gerenciamento .cad-sub {
+  margin: 0 0 20px;
+
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--mesa-texto);
+}
+
+.mesas-gerenciamento .cad-linha {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.mesas-gerenciamento .campo {
+  min-width: 0;
+}
+
+.mesas-gerenciamento .campo label {
+  display: block;
+  margin-bottom: 8px;
+
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mesa-secundario);
+}
+
+.mesas-gerenciamento .campo input,
+.mesas-gerenciamento .campo select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+
+  padding: 10px 12px;
+
+  background: #101114;
+  border: 1px solid var(--mesa-borda);
+  border-radius: 8px;
+
+  font-size: 14px;
+  color: var(--mesa-texto);
+
+  outline: none;
+}
+
+.mesas-gerenciamento .campo input:focus,
+.mesas-gerenciamento .campo select:focus {
+  border-color: #64748b;
+}
+
+.mesas-gerenciamento .rodape-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  margin-top: 20px;
+}
+
+/* ==================================================
+   FILTROS
+================================================== */
+
+.mesas-gerenciamento .mesas-filtros {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  max-width: 620px;
+  margin-bottom: 22px;
+}
+
+/* ==================================================
+   TABELA
+================================================== */
+
+.mesas-tabela-container {
+  width: 100%;
+  overflow-x: auto;
+
+  border: 1px solid var(--mesa-borda);
+  border-radius: 10px;
+
+  scrollbar-width: thin;
+  scrollbar-color: #454952 transparent;
+}
+
+.mesas-tabela-container .tabela {
+  width: 100%;
+  min-width: 740px;
+
+  margin: 0;
+
+  border-collapse: collapse;
+}
+
+.mesas-tabela-container .tabela th {
+  padding: 15px 16px;
+
+  background: #202227;
+  border-bottom: 1px solid var(--mesa-borda);
+
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  text-align: left;
+
+  color: var(--mesa-secundario);
+}
+
+.mesas-tabela-container .tabela td {
+  padding: 17px 16px;
+
+  border-bottom: 1px solid var(--mesa-borda);
+
+  font-size: 13px;
+  vertical-align: middle;
+  color: var(--mesa-texto);
+}
+
+.mesas-tabela-container .tabela tr:last-child td {
+  border-bottom: none;
+}
+
+.mesas-tabela-container .tabela tbody tr:hover {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.mesas-tabela-container .tabela .vazio {
+  padding: 38px 16px;
+  text-align: center;
+  color: var(--mesa-secundario);
+}
+
+.mesas-gerenciamento .vazio-celula {
+  color: #64748b;
+}
+
+/* ==================================================
+   COMANDAS
+================================================== */
+
+.mesas-comandas {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.mesas-comandas strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: #fca5a5;
+}
+
+.mesas-comandas small {
+  max-width: 220px;
+
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--mesa-secundario);
+
+  overflow-wrap: anywhere;
+}
+
+/* ==================================================
+   CONSUMO
+================================================== */
+
+.mesas-gerenciamento .mesa-consumo {
+  display: inline-flex;
+  align-items: center;
+
+  padding: 7px 10px;
+
+  background: rgba(34, 197, 94, 0.08);
+  border: 1px solid rgba(34, 197, 94, 0.18);
+  border-radius: 7px;
+
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+
+  white-space: nowrap;
+  color: #4ade80;
+}
+
+/* ==================================================
+   STATUS DAS MESAS
+================================================== */
+
+.mesas-gerenciamento .cad-status {
+  min-width: 125px;
+  min-height: 36px;
+
+  padding: 7px 10px;
+
+  border: 1px solid var(--mesa-borda);
+  border-radius: 7px;
+
+  font-size: 11px;
+  font-weight: 700;
+
+  cursor: pointer;
+}
+
+.mesas-gerenciamento .cad-status.livre {
+  background: #14291e;
+  border-color: #245c38;
+  color: #4ade80;
+}
+
+.mesas-gerenciamento .cad-status.ocupada {
+  background: #321b20;
+  border-color: #713039;
+  color: #f87171;
+}
+
+.mesas-gerenciamento .cad-status.reservada {
+  background: #332b17;
+  border-color: #705a22;
+  color: #fbbf24;
+}
+
+.mesas-gerenciamento .cad-status option {
+  background: #202227;
+  color: var(--mesa-texto);
+}
+
+.mesas-gerenciamento .cad-status:disabled {
+  opacity: 0.85;
+  cursor: not-allowed;
+}
+
+.mesas-status-info {
+  display: block;
+  margin-top: 7px;
+
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--mesa-secundario);
+}
+
+/* ==================================================
+   BOTOES DE ACAO
+================================================== */
+
+.mesas-gerenciamento .cad-acoes {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mesas-gerenciamento .cad-acoes .botao {
+  min-height: 34px;
+
+  padding: 8px 12px;
+
+  font-size: 12px;
+  border-radius: 7px;
+}
+
+.mesas-gerenciamento button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.mesas-gerenciamento button:focus-visible,
+.mesas-gerenciamento select:focus-visible,
+.mesas-gerenciamento input:focus-visible {
+  outline: 2px solid #64748b;
+  outline-offset: 3px;
+}
+
+/* ==================================================
+   RODAPE DA LISTAGEM
+================================================== */
+
+.mesas-listagem-rodape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  margin-top: 18px;
+
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--mesa-secundario);
+}
+
+/* ==================================================
+   RESPONSIVIDADE
+================================================== */
+
+@media (max-width: 1500px) {
+  .mesas-indicadores {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .mesas-indicadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mesas-gerenciamento .cad-linha {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mesas-gerenciamento .mesas-indicador {
+    min-height: 105px;
+  }
+}
+
+@media (max-width: 600px) {
+  .mesas-gerenciamento {
+    gap: 14px;
+  }
+
+  .mesas-gerenciamento-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .mesas-gerenciamento-header .app-titulo {
+    font-size: 21px;
+  }
+
+  .mesas-indicadores {
+    gap: 10px;
+  }
+
+  .mesas-gerenciamento .mesas-indicador {
+    padding: 14px;
+    min-height: 100px;
+  }
+
+  .mesas-gerenciamento > .cartao {
+    padding: 15px;
+  }
+
+  .mesas-gerenciamento .cad-linha,
+  .mesas-gerenciamento .mesas-filtros {
+    grid-template-columns: 1fr;
+  }
+
+  .mesas-gerenciamento .rodape-form .botao {
+    flex: 1;
+  }
+
+  .mesas-listagem-rodape {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 7px;
+  }
+}
+
+@media (max-width: 340px) {
+  .mesas-indicadores {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==================================================
+   ACESSIBILIDADE
+================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .mesas-indicador {
+    transition: none;
+  }
+
+  .mesas-indicador:hover {
+    transform: none;
+  }
+}

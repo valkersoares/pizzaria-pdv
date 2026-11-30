@@ -1,287 +1,722 @@
 package br.com.pizzariapdv.controller;
-
 import br.com.pizzariapdv.model.*;
 import br.com.pizzariapdv.repository.*;
 import br.com.pizzariapdv.security.EmpresaAtual;
+import br.com.pizzariapdv.service.BloqueioFinanceiroService;
+import jakarta.persistence.EntityManager;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
-
+import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-
 @RestController
 @RequestMapping("/api/pedidos")
 public class PedidoController {
-
-    private static final Set<String> TIPOS = Set.of("DELIVERY", "BALCAO", "MESA");
-    private static final Set<String> STATUS = Set.of(
-            "ABERTO", "EM_PREPARO", "PRONTO", "EM_ENTREGA", "FINALIZADO", "CANCELADO");
-
+    private static final Set<String> TIPOS = Set.of(
+            "DELIVERY",
+            "BALCAO",
+            "MESA"
+    );
+    private static final List<String> STATUS_ATIVOS = List.of(
+            "ABERTO",
+            "EM_PREPARO",
+            "PRONTO",
+            "EM_ENTREGA"
+    );
+    private static final BigDecimal VALOR_MAXIMO =
+            new BigDecimal("99999999.99");
     private final PedidoRepository pedidoRepository;
-    private final ItemPedidoRepository itemPedidoRepository;
     private final ProdutoRepository produtoRepository;
     private final TamanhoRepository tamanhoRepository;
     private final AdicionalRepository adicionalRepository;
     private final MesaRepository mesaRepository;
+    private final PagamentoRepository pagamentoRepository;
     private final EmpresaAtual empresaAtual;
-
-    public PedidoController(PedidoRepository pedidoRepository,
-                            ItemPedidoRepository itemPedidoRepository,
-                            ProdutoRepository produtoRepository,
-                            TamanhoRepository tamanhoRepository,
-                            AdicionalRepository adicionalRepository,
-                            MesaRepository mesaRepository,
-                            EmpresaAtual empresaAtual) {
+    private final EntityManager entityManager;
+    private final BloqueioFinanceiroService bloqueioFinanceiroService;
+    public PedidoController(
+            PedidoRepository pedidoRepository,
+            ProdutoRepository produtoRepository,
+            TamanhoRepository tamanhoRepository,
+            AdicionalRepository adicionalRepository,
+            MesaRepository mesaRepository,
+            PagamentoRepository pagamentoRepository,
+            EmpresaAtual empresaAtual,
+            EntityManager entityManager,
+            BloqueioFinanceiroService bloqueioFinanceiroService) {
         this.pedidoRepository = pedidoRepository;
-        this.itemPedidoRepository = itemPedidoRepository;
         this.produtoRepository = produtoRepository;
         this.tamanhoRepository = tamanhoRepository;
         this.adicionalRepository = adicionalRepository;
         this.mesaRepository = mesaRepository;
+        this.pagamentoRepository = pagamentoRepository;
         this.empresaAtual = empresaAtual;
+        this.entityManager = entityManager;
+        this.bloqueioFinanceiroService = bloqueioFinanceiroService;
     }
-
+    // =====================================================
+    // LISTAGEM DE PEDIDOS
+    // =====================================================
     @GetMapping
-    public List<Pedido> listar(@RequestParam(required = false) String status,
-                               @RequestParam(required = false) String tipo,
-                               @RequestParam(required = false) Long mesaId) {
+    @Transactional(readOnly = true)
+    public List<Pedido> listar(
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String tipo,
+            @RequestParam(required = false) Long mesaId) {
         Long empresa = empresaAtual.idObrigatorio();
-        if (mesaId != null && status != null) {
-            return pedidoRepository.findByEmpresaIdAndMesaIdAndStatus(
-                    empresa, mesaId, status.toUpperCase());
-        }
-        if (mesaId != null) {
-            return pedidoRepository.findByEmpresaIdAndMesaId(empresa, mesaId);
-        }
-        if (status != null) {
-            return pedidoRepository.findByEmpresaIdAndStatus(empresa, status.toUpperCase());
-        }
-        if (tipo != null) {
-            return pedidoRepository.findByEmpresaIdAndTipo(empresa, tipo.toUpperCase());
-        }
-        return pedidoRepository.findByEmpresaId(empresa);
+        List<Pedido> pedidos =
+                pedidoRepository.findByEmpresaId(empresa);
+        return pedidos.stream()
+                .filter(p -> status == null
+                        || normalizar(status).equals(p.getStatus()))
+                .filter(p -> tipo == null
+                        || normalizar(tipo).equals(p.getTipo()))
+                .filter(p -> mesaId == null
+                        || mesaId.equals(p.getMesaId()))
+                .toList();
     }
-
+    // =====================================================
+    // BUSCAR PEDIDO
+    // =====================================================
     @GetMapping("/{id}")
-    public ResponseEntity<Pedido> buscar(@PathVariable Long id) {
+    @Transactional(readOnly = true)
+    public ResponseEntity<Pedido> buscar(
+            @PathVariable Long id) {
         Long empresa = empresaAtual.idObrigatorio();
-        return pedidoRepository.findById(id)
-                .filter(p -> empresa.equals(p.getEmpresaId()))
+        return pedidoRepository
+                .findByIdAndEmpresaId(id, empresa)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
-
+    // =====================================================
+    // CRIAR PEDIDO
+    // =====================================================
     @PostMapping
-    public ResponseEntity<?> criar(@RequestBody Pedido pedido) {
+    @Transactional
+    public ResponseEntity<?> criar(
+            @RequestBody Pedido dados) {
         Long empresa = empresaAtual.idObrigatorio();
-        pedido.setEmpresaId(empresa);
-
-        String tipo = pedido.getTipo() == null ? "" : pedido.getTipo().toUpperCase();
+        bloqueioFinanceiroService.bloquear(empresa);
+        String tipo = normalizar(dados.getTipo());
         if (!TIPOS.contains(tipo)) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("erro", "Tipo invalido. Use DELIVERY, BALCAO ou MESA."));
+            throw erro("Tipo de pedido invalido.");
         }
+        if (dados.getItens() == null
+                || dados.getItens().isEmpty()) {
+            throw erro("O pedido precisa possuir itens.");
+        }
+        // Cria uma nova entidade, sem aproveitar campos
+        // financeiros ou identificadores enviados pelo cliente.
+        Pedido pedido = new Pedido();
+        pedido.setEmpresaId(empresa);
         pedido.setTipo(tipo);
-
-        if (pedido.getItens() == null || pedido.getItens().isEmpty()) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("erro", "O pedido precisa de pelo menos um item."));
-        }
-
-        if ("MESA".equals(tipo) && pedido.getMesaId() != null) {
-            boolean mesaDaEmpresa = mesaRepository.findById(pedido.getMesaId())
-                    .filter(m -> empresa.equals(m.getEmpresaId()))
-                    .isPresent();
-            if (!mesaDaEmpresa) {
-                return ResponseEntity.badRequest()
-                        .body(Map.of("erro", "Mesa nao encontrada nesta empresa."));
-            }
-        }
-
-        for (ItemPedido item : pedido.getItens()) {
-            String erro = calcularItem(item, empresa);
-            if (erro != null) return ResponseEntity.badRequest().body(Map.of("erro", erro));
-        }
-
         pedido.setStatus("ABERTO");
+        pedido.setClienteId(dados.getClienteId());
+        pedido.setClienteNome(dados.getClienteNome());
+        pedido.setEntregadorId(dados.getEntregadorId());
+        pedido.setObservacao(dados.getObservacao());
+        pedido.setDesconto(
+                validarValor(dados.getDesconto()));
+        pedido.setTaxaEntrega(
+                validarValor(dados.getTaxaEntrega()));
+        pedido.setCriadoEm(LocalDateTime.now());
+        if ("MESA".equals(tipo)) {
+            if (dados.getMesaId() == null) {
+                throw erro("Informe a mesa do pedido.");
+            }
+            buscarMesa(dados.getMesaId(), empresa);
+            pedido.setMesaId(dados.getMesaId());
+        } else {
+            pedido.setMesaId(null);
+        }
+        List<ItemPedido> itens = new ArrayList<>();
+        for (ItemPedido dadosItem : dados.getItens()) {
+            ItemPedido item =
+                    prepararItem(dadosItem, empresa);
+            itens.add(item);
+        }
+        pedido.setItens(itens);
         pedido.recalcularTotais();
-
-        Pedido salvo = pedidoRepository.save(pedido);
+        validarTotais(pedido);
+        Pedido salvo =
+                pedidoRepository.saveAndFlush(pedido);
         ocuparMesa(salvo);
         return ResponseEntity.ok(salvo);
     }
-
-    /** PUT /api/pedidos/{id} — atualiza desconto, taxa, total e dados do cliente */
+    // =====================================================
+    // ATUALIZAR PEDIDO
+    // =====================================================
+    public record DadosAtualizacao(
+            BigDecimal desconto,
+            BigDecimal taxaEntrega,
+            String clienteNome,
+            Long clienteId,
+            String observacao) {
+    }
     @PutMapping("/{id}")
-    public ResponseEntity<?> atualizar(@PathVariable Long id, @RequestBody Pedido dados) {
+    @Transactional
+    public ResponseEntity<?> atualizar(
+            @PathVariable Long id,
+            @RequestBody DadosAtualizacao dados) {
         Long empresa = empresaAtual.idObrigatorio();
-        return pedidoRepository.findById(id)
-                .filter(p -> empresa.equals(p.getEmpresaId()))
-                .map(pedido -> {
-                    if (dados.getDesconto() != null) pedido.setDesconto(dados.getDesconto());
-                    if (dados.getTaxaEntrega() != null) pedido.setTaxaEntrega(dados.getTaxaEntrega());
-                    if (dados.getClienteNome() != null) pedido.setClienteNome(dados.getClienteNome());
-                    if (dados.getClienteId() != null) pedido.setClienteId(dados.getClienteId());
-                    if (dados.getObservacao() != null) pedido.setObservacao(dados.getObservacao());
-                    pedido.recalcularTotais();
-                    return ResponseEntity.ok(pedidoRepository.save(pedido));
-                }).orElse(ResponseEntity.notFound().build());
+        bloqueioFinanceiroService.bloquear(empresa);
+        Pedido pedido = buscarParaAlteracao(id, empresa);
+        validarPedidoEditavel(pedido);
+        if (dados.desconto() != null) {
+            pedido.setDesconto(
+                    validarValor(dados.desconto()));
+        }
+        if (dados.taxaEntrega() != null) {
+            pedido.setTaxaEntrega(
+                    validarValor(dados.taxaEntrega()));
+        }
+        if (dados.clienteNome() != null) {
+            pedido.setClienteNome(dados.clienteNome());
+        }
+        if (dados.clienteId() != null) {
+            pedido.setClienteId(dados.clienteId());
+        }
+        if (dados.observacao() != null) {
+            pedido.setObservacao(dados.observacao());
+        }
+        pedido.recalcularTotais();
+        validarTotais(pedido);
+        return ResponseEntity.ok(
+                pedidoRepository.save(pedido));
     }
-
+    // =====================================================
+    // ADICIONAR ITEM
+    // =====================================================
     @PostMapping("/{id}/itens")
-    public ResponseEntity<?> adicionarItem(@PathVariable Long id, @RequestBody ItemPedido item) {
+    @Transactional
+    public ResponseEntity<?> adicionarItem(
+            @PathVariable Long id,
+            @RequestBody ItemPedido dados) {
         Long empresa = empresaAtual.idObrigatorio();
-        return pedidoRepository.findById(id)
-                .filter(p -> empresa.equals(p.getEmpresaId()))
-                .map(pedido -> {
-                    if ("FINALIZADO".equals(pedido.getStatus())
-                            || "CANCELADO".equals(pedido.getStatus())) {
-                        return ResponseEntity.badRequest()
-                                .body(Map.of("erro", "Este pedido ja foi encerrado."));
-                    }
-                    String erro = calcularItem(item, empresa);
-                    if (erro != null) return ResponseEntity.badRequest().body(Map.of("erro", erro));
-                    pedido.getItens().add(item);
-                    item.setPedido(pedido);
-                    pedido.recalcularTotais();
-                    return ResponseEntity.ok(pedidoRepository.save(pedido));
-                }).orElse(ResponseEntity.notFound().build());
+        bloqueioFinanceiroService.bloquear(empresa);
+        Pedido pedido = buscarParaAlteracao(id, empresa);
+        validarPedidoEditavel(pedido);
+        ItemPedido item =
+                prepararItem(dados, empresa);
+        item.setPedido(pedido);
+        pedido.getItens().add(item);
+        pedido.recalcularTotais();
+        validarTotais(pedido);
+        return ResponseEntity.ok(
+                pedidoRepository.save(pedido));
     }
-
-    /** DELETE /api/pedidos/{id}/itens/{itemId}?motivo=... — cancela um item */
+    // =====================================================
+    // CANCELAR ITEM
+    // =====================================================
     @DeleteMapping("/{id}/itens/{itemId}")
-    public ResponseEntity<?> cancelarItem(@PathVariable Long id,
-                                          @PathVariable Long itemId,
-                                          @RequestParam(required = false) String motivo) {
+    @Transactional
+    public ResponseEntity<?> cancelarItem(
+            @PathVariable Long id,
+            @PathVariable Long itemId,
+            @RequestParam(required = false) String motivo) {
         Long empresa = empresaAtual.idObrigatorio();
-        return pedidoRepository.findById(id)
-                .filter(p -> empresa.equals(p.getEmpresaId()))
-                .map(pedido -> {
-                    ItemPedido alvo = pedido.getItens().stream()
-                            .filter(i -> itemId.equals(i.getId()))
-                            .findFirst().orElse(null);
-                    if (alvo == null) {
-                        return ResponseEntity.notFound().build();
-                    }
-                    String obs = alvo.getObservacao() == null ? "" : alvo.getObservacao() + " ";
-                    alvo.setObservacao(obs + "[CANCELADO: "
-                            + (motivo == null ? "sem motivo" : motivo) + "]");
-
-                    pedido.getItens().remove(alvo);
-                    pedido.recalcularTotais();
-                    return ResponseEntity.ok(pedidoRepository.save(pedido));
-                }).orElse(ResponseEntity.notFound().build());
+        bloqueioFinanceiroService.bloquear(empresa);
+        Pedido pedido = buscarParaAlteracao(id, empresa);
+        validarPedidoEditavel(pedido);
+        ItemPedido item = pedido.getItens()
+                .stream()
+                .filter(i -> itemId.equals(i.getId()))
+                .findFirst()
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Item nao encontrado."));
+        String motivoFinal =
+                motivo == null || motivo.isBlank()
+                        ? "Nao informado"
+                        : motivo.trim();
+        registrarHistorico(
+                pedido,
+                "ITEM CANCELADO"
+                + " | Item: " + item.getId()
+                + " | Produto: " + item.getProdutoId()
+                + " | Quantidade: " + item.getQuantidade()
+                + " | Valor: " + item.getTotal()
+                + " | Motivo: " + motivoFinal);
+        pedido.getItens().remove(item);
+        pedido.recalcularTotais();
+        // Ajusta o desconto caso a retirada de itens
+        // reduza o valor disponivel para desconto.
+        BigDecimal limiteDesconto =
+                pedido.getSubtotal()
+                        .add(pedido.getTaxaEntrega());
+        if (pedido.getDesconto()
+                .compareTo(limiteDesconto) > 0) {
+            pedido.setDesconto(limiteDesconto);
+            pedido.recalcularTotais();
+        }
+        validarTotais(pedido);
+        return ResponseEntity.ok(
+                pedidoRepository.save(pedido));
     }
-
-    /** PATCH /api/pedidos/{id}/mesa  { "mesaId": 5 } — transfere a comanda */
+    // =====================================================
+    // TRANSFERIR MESA
+    // =====================================================
     @PatchMapping("/{id}/mesa")
-    public ResponseEntity<?> transferirMesa(@PathVariable Long id,
-                                            @RequestBody Map<String, Long> corpo) {
+    @Transactional
+    public ResponseEntity<?> transferirMesa(
+            @PathVariable Long id,
+            @RequestBody Map<String, Long> corpo) {
         Long empresa = empresaAtual.idObrigatorio();
+        bloqueioFinanceiroService.bloquear(empresa);
         Long novaMesaId = corpo.get("mesaId");
         if (novaMesaId == null) {
-            return ResponseEntity.badRequest().body(Map.of("erro", "Informe o mesaId."));
+            throw erro("Informe o mesaId.");
         }
-        return pedidoRepository.findById(id)
-                .filter(p -> empresa.equals(p.getEmpresaId()))
-                .map(pedido -> {
-                    Long antiga = pedido.getMesaId();
-                    pedido.setMesaId(novaMesaId);
-                    pedido.setTipo("MESA");
-                    Pedido salvo = pedidoRepository.save(pedido);
-
-                    if (antiga != null) liberarMesa(antiga);
-                    ocuparMesa(salvo);
-                    return ResponseEntity.ok(salvo);
-                }).orElse(ResponseEntity.notFound().build());
+        Pedido pedido = buscarParaAlteracao(id, empresa);
+        validarPedidoEditavel(pedido);
+        buscarMesa(novaMesaId, empresa);
+        Long mesaAnterior = pedido.getMesaId();
+        if (novaMesaId.equals(mesaAnterior)) {
+            return ResponseEntity.ok(pedido);
+        }
+        pedido.setMesaId(novaMesaId);
+        pedido.setTipo("MESA");
+        registrarHistorico(
+                pedido,
+                "TRANSFERENCIA DE MESA"
+                + " | Origem: " + mesaAnterior
+                + " | Destino: " + novaMesaId);
+        Pedido salvo =
+                pedidoRepository.saveAndFlush(pedido);
+        ocuparMesa(salvo);
+        liberarMesaSeDisponivel(
+                mesaAnterior,
+                empresa);
+        return ResponseEntity.ok(salvo);
     }
-
+    // =====================================================
+    // ALTERAR STATUS OPERACIONAL
+    // =====================================================
     @PatchMapping("/{id}/status")
-    public ResponseEntity<?> mudarStatus(@PathVariable Long id,
-                                         @RequestBody Map<String, String> corpo) {
-        String novo = corpo.get("status");
-        if (novo == null || !STATUS.contains(novo.toUpperCase())) {
-            return ResponseEntity.badRequest().body(Map.of("erro",
-                    "Status invalido. Use ABERTO, EM_PREPARO, PRONTO, EM_ENTREGA, FINALIZADO ou CANCELADO."));
-        }
+    @Transactional
+    public ResponseEntity<?> mudarStatus(
+            @PathVariable Long id,
+            @RequestBody Map<String, String> corpo) {
         Long empresa = empresaAtual.idObrigatorio();
-        return pedidoRepository.findById(id)
-                .filter(p -> empresa.equals(p.getEmpresaId()))
-                .map(pedido -> {
-                    String s = novo.toUpperCase();
-                    pedido.setStatus(s);
-                    if ("FINALIZADO".equals(s)) {
-                        pedido.setFinalizadoEm(LocalDateTime.now());
-                        if (pedido.getMesaId() != null) liberarMesa(pedido.getMesaId());
-                    }
-                    if ("CANCELADO".equals(s) && pedido.getMesaId() != null) {
-                        liberarMesa(pedido.getMesaId());
-                    }
-                    return ResponseEntity.ok(pedidoRepository.save(pedido));
-                }).orElse(ResponseEntity.notFound().build());
-    }
-
-    @DeleteMapping("/{id}")
-    public ResponseEntity<?> cancelar(@PathVariable Long id) {
-        return mudarStatus(id, Map.of("status", "CANCELADO"));
-    }
-
-    private void ocuparMesa(Pedido pedido) {
-        if (pedido.getMesaId() == null) return;
-        mesaRepository.findById(pedido.getMesaId()).ifPresent(mesa -> {
-            mesa.setStatus("OCUPADA");
-            mesaRepository.save(mesa);
-        });
-    }
-
-    private void liberarMesa(Long mesaId) {
-        mesaRepository.findById(mesaId).ifPresent(mesa -> {
-            mesa.setStatus("LIVRE");
-            mesaRepository.save(mesa);
-        });
-    }
-
-    private String calcularItem(ItemPedido item, Long empresa) {
-        if (item.getProdutoId() == null) return "Cada item precisa de um produtoId.";
-
-        Produto produto = produtoRepository.findById(item.getProdutoId())
-                .filter(p -> empresa.equals(p.getEmpresaId()))
-                .orElse(null);
-        if (produto == null) return "Produto nao encontrado: " + item.getProdutoId();
-
-        BigDecimal base = produto.getPreco();
-        BigDecimal multiplicador = BigDecimal.ONE;
-        if (item.getTamanhoId() != null) {
-            Tamanho tamanho = tamanhoRepository.findById(item.getTamanhoId()).orElse(null);
-            if (tamanho == null) return "Tamanho nao encontrado: " + item.getTamanhoId();
-            multiplicador = tamanho.getMultiplicador();
+        bloqueioFinanceiroService.bloquear(empresa);
+        String novoStatus =
+                normalizar(corpo.get("status"));
+        Pedido pedido = buscarParaAlteracao(id, empresa);
+        if ("FINALIZADO".equals(novoStatus)) {
+            throw conflito(
+                    "A finalizacao deve ser realizada "
+                    + "pelo modulo de pagamentos.");
         }
-
-        BigDecimal unitario = base.multiply(multiplicador);
-
-        BigDecimal somaAdicionais = BigDecimal.ZERO;
-        if (item.getAdicionais() != null) {
-            for (ItemAdicional ia : item.getAdicionais()) {
-                if (ia.getAdicionalId() == null) return "Cada adicional precisa de um adicionalId.";
-                Adicional ad = adicionalRepository.findById(ia.getAdicionalId()).orElse(null);
-                if (ad == null) return "Adicional nao encontrado: " + ia.getAdicionalId();
-                int q = ia.getQuantidade() == null || ia.getQuantidade() < 1 ? 1 : ia.getQuantidade();
-                ia.setQuantidade(q);
-                ia.setPreco(ad.getPreco());
-                somaAdicionais = somaAdicionais.add(ad.getPreco().multiply(BigDecimal.valueOf(q)));
+        if ("CANCELADO".equals(novoStatus)) {
+            return cancelarPedido(pedido);
+        }
+        if (!STATUS_ATIVOS.contains(novoStatus)) {
+            throw erro("Status operacional invalido.");
+        }
+        validarPedidoEditavel(pedido);
+        if ("EM_ENTREGA".equals(novoStatus)
+                && !"DELIVERY".equals(pedido.getTipo())) {
+            throw erro(
+                    "Somente pedidos delivery "
+                    + "podem entrar em entrega.");
+        }
+        pedido.setStatus(novoStatus);
+        return ResponseEntity.ok(
+                pedidoRepository.save(pedido));
+    }
+    // =====================================================
+    // CONFIRMAR RETIRADA NO BALCAO
+    // =====================================================
+    @PatchMapping("/{id}/entrega")
+    @Transactional
+    public ResponseEntity<?> confirmarEntrega(
+            @PathVariable Long id) {
+        Long empresa = empresaAtual.idObrigatorio();
+        bloqueioFinanceiroService.bloquear(empresa);
+        Pedido pedido = buscarParaAlteracao(id, empresa);
+        if (!"BALCAO".equals(pedido.getTipo())
+                || !"FINALIZADO".equals(pedido.getStatus())) {
+            throw conflito(
+                    "Somente pedidos pagos de balcao "
+                    + "podem ser entregues.");
+        }
+        BigDecimal saldo =
+                pagamentoRepository.somarSaldoDoPedido(
+                        id,
+                        empresa);
+        if (saldo == null
+                || saldo.signum() <= 0
+                || saldo.compareTo(pedido.getTotal()) != 0) {
+            throw conflito(
+                    "O pedido nao possui quitacao valida.");
+        }
+        if (pedido.getEntregueEm() == null) {
+            pedido.setEntregueEm(LocalDateTime.now());
+            pedidoRepository.save(pedido);
+        }
+        return ResponseEntity.ok(Map.of(
+                "pedidoId", pedido.getId(),
+                "status", pedido.getStatus(),
+                "entregueEm", pedido.getEntregueEm()
+        ));
+    }
+    // =====================================================
+    // CANCELAR PEDIDO
+    // =====================================================
+    @DeleteMapping("/{id}")
+    @Transactional
+    public ResponseEntity<?> cancelar(
+            @PathVariable Long id) {
+        Long empresa = empresaAtual.idObrigatorio();
+        bloqueioFinanceiroService.bloquear(empresa);
+        Pedido pedido = buscarParaAlteracao(id, empresa);
+        return cancelarPedido(pedido);
+    }
+    private ResponseEntity<?> cancelarPedido(
+            Pedido pedido) {
+        if ("CANCELADO".equals(pedido.getStatus())) {
+            return ResponseEntity.ok(pedido);
+        }
+        if ("FINALIZADO".equals(pedido.getStatus())
+                || pagamentoRepository.existsByPedidoId(
+                        pedido.getId())) {
+            throw conflito(
+                    "Pedidos com registros financeiros "
+                    + "devem ser cancelados por estorno.");
+        }
+        validarPedidoEditavel(pedido);
+        pedido.setStatus("CANCELADO");
+        registrarHistorico(
+                pedido,
+                "PEDIDO CANCELADO");
+        Pedido salvo =
+                pedidoRepository.saveAndFlush(pedido);
+        liberarMesaSeDisponivel(
+                salvo.getMesaId(),
+                salvo.getEmpresaId());
+        return ResponseEntity.ok(salvo);
+    }
+    // =====================================================
+    // PREPARAR ITEM COM DADOS CONFIAVEIS
+    // =====================================================
+    private ItemPedido prepararItem(
+            ItemPedido dados,
+            Long empresa) {
+        if (dados == null || dados.getProdutoId() == null) {
+            throw erro("Informe o produto do item.");
+        }
+        Produto produto = produtoRepository
+                .findByIdAndEmpresaId(
+                        dados.getProdutoId(),
+                        empresa)
+                .orElseThrow(() ->
+                        erro("Produto nao encontrado."));
+        if (!Boolean.TRUE.equals(produto.getAtivo())) {
+            throw erro(
+                    "Produto inativo: " + produto.getNome());
+        }
+        int quantidade = dados.getQuantidade() == null
+                ? 1
+                : dados.getQuantidade();
+        if (quantidade <= 0) {
+            throw erro("Quantidade do item invalida.");
+        }
+        ItemPedido item = new ItemPedido();
+        item.setProdutoId(produto.getId());
+        item.setQuantidade(quantidade);
+        item.setObservacao(dados.getObservacao());
+        BigDecimal precoBase =
+                validarValor(produto.getPreco());
+        BigDecimal multiplicador = BigDecimal.ONE;
+        // =================================================
+        // TAMANHO
+        // =================================================
+        if (dados.getTamanhoId() != null) {
+            Tamanho tamanho = tamanhoRepository
+                    .findById(dados.getTamanhoId())
+                    .filter(t ->
+                            empresa.equals(t.getEmpresaId()))
+                    .orElseThrow(() ->
+                            erro("Tamanho nao encontrado."));
+            if (!Boolean.TRUE.equals(tamanho.getAtivo())) {
+                throw erro("Tamanho inativo.");
+            }
+            if (tamanho.getMultiplicador() == null
+                    || tamanho.getMultiplicador().signum() <= 0) {
+                throw erro("Multiplicador de tamanho invalido.");
+            }
+            multiplicador = tamanho.getMultiplicador();
+            item.setTamanhoId(tamanho.getId());
+        }
+        // =================================================
+        // SABORES
+        // =================================================
+        List<ItemSabor> sabores = new ArrayList<>();
+        if (dados.getSabores() != null) {
+            for (ItemSabor entrada : dados.getSabores()) {
+                if (entrada == null
+                        || entrada.getSaborId() == null) {
+                    throw erro("Informe o sabor do item.");
+                }
+                Sabor sabor = entityManager.find(
+                        Sabor.class,
+                        entrada.getSaborId());
+                if (sabor == null
+                        || !empresa.equals(sabor.getEmpresaId())
+                        || !Boolean.TRUE.equals(sabor.getAtivo())) {
+                    throw erro(
+                            "Sabor inexistente ou inativo.");
+                }
+                BigDecimal fracao =
+                        entrada.getFracao() == null
+                                ? BigDecimal.ONE
+                                : entrada.getFracao();
+                if (fracao.signum() <= 0
+                        || fracao.compareTo(BigDecimal.ONE) > 0) {
+                    throw erro("Fracao de sabor invalida.");
+                }
+                ItemSabor itemSabor = new ItemSabor();
+                itemSabor.setSaborId(sabor.getId());
+                itemSabor.setFracao(
+                        fracao.setScale(
+                                2,
+                                RoundingMode.HALF_UP));
+                if (itemSabor.getFracao().signum() <= 0) {
+                    throw erro("Fracao de sabor invalida.");
+                }
+                sabores.add(itemSabor);
             }
         }
-
-        unitario = unitario.add(somaAdicionais);
-
-        int qtd = item.getQuantidade() == null || item.getQuantidade() < 1 ? 1 : item.getQuantidade();
-        item.setQuantidade(qtd);
-        item.setPrecoUnitario(unitario.setScale(2, RoundingMode.HALF_UP));
-        item.setTotal(unitario.multiply(BigDecimal.valueOf(qtd)).setScale(2, RoundingMode.HALF_UP));
-        return null;
+        item.setSabores(sabores);
+        // =================================================
+        // ADICIONAIS
+        // =================================================
+        List<ItemAdicional> adicionais =
+                new ArrayList<>();
+        BigDecimal totalAdicionais = BigDecimal.ZERO;
+        if (dados.getAdicionais() != null) {
+            for (ItemAdicional entrada
+                    : dados.getAdicionais()) {
+                if (entrada == null
+                        || entrada.getAdicionalId() == null) {
+                    throw erro("Informe o adicional.");
+                }
+                Adicional adicional = adicionalRepository
+                        .findById(entrada.getAdicionalId())
+                        .filter(a ->
+                                empresa.equals(a.getEmpresaId()))
+                        .orElseThrow(() ->
+                                erro("Adicional nao encontrado."));
+                if (!Boolean.TRUE.equals(adicional.getAtivo())) {
+                    throw erro("Adicional inativo.");
+                }
+                int qtd = entrada.getQuantidade() == null
+                        ? 1
+                        : entrada.getQuantidade();
+                if (qtd <= 0) {
+                    throw erro(
+                            "Quantidade de adicional invalida.");
+                }
+                BigDecimal preco =
+                        validarValor(adicional.getPreco());
+                ItemAdicional itemAdicional =
+                        new ItemAdicional();
+                itemAdicional.setAdicionalId(
+                        adicional.getId());
+                itemAdicional.setQuantidade(qtd);
+                itemAdicional.setPreco(preco);
+                adicionais.add(itemAdicional);
+                totalAdicionais = totalAdicionais.add(
+                        preco.multiply(BigDecimal.valueOf(qtd)));
+            }
+        }
+        item.setAdicionais(adicionais);
+        // =================================================
+        // CALCULO DO PRECO
+        // =================================================
+        BigDecimal unitario = precoBase
+                .multiply(multiplicador)
+                .add(totalAdicionais);
+        item.setPrecoUnitario(
+                validarValor(
+                        unitario.setScale(
+                                2,
+                                RoundingMode.HALF_UP)));
+        item.setTotal(
+                validarValor(
+                        unitario.multiply(
+                                BigDecimal.valueOf(quantidade))
+                                .setScale(
+                                        2,
+                                        RoundingMode.HALF_UP)));
+        return item;
+    }
+    // =====================================================
+    // BLOQUEIO TRANSACIONAL DO PEDIDO
+    // =====================================================
+    private Pedido buscarParaAlteracao(
+            Long id,
+            Long empresa) {
+        return pedidoRepository
+                .buscarParaAtualizacao(id, empresa)
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Pedido nao encontrado."));
+    }
+    // =====================================================
+    // PROTECAO DE PEDIDOS ENCERRADOS
+    // =====================================================
+    private void validarPedidoEditavel(Pedido pedido) {
+        if (!STATUS_ATIVOS.contains(pedido.getStatus())) {
+            throw conflito(
+                    "Este pedido ja foi encerrado.");
+        }
+        if (pagamentoRepository.existsByPedidoId(
+                pedido.getId())) {
+            throw conflito(
+                    "Pedidos com registros financeiros "
+                    + "nao podem ser alterados.");
+        }
+    }
+    // =====================================================
+    // CONTROLE DE MESAS
+    // =====================================================
+    private Mesa buscarMesa(
+            Long mesaId,
+            Long empresa) {
+        return mesaRepository.findById(mesaId)
+                .filter(m ->
+                        empresa.equals(m.getEmpresaId()))
+                .orElseThrow(() ->
+                        erro("Mesa nao encontrada."));
+    }
+    private void ocuparMesa(Pedido pedido) {
+        if (pedido.getMesaId() == null) {
+            return;
+        }
+        Mesa mesa = buscarMesa(
+                pedido.getMesaId(),
+                pedido.getEmpresaId());
+        mesa.setStatus("OCUPADA");
+        mesaRepository.save(mesa);
+    }
+    private void liberarMesaSeDisponivel(
+            Long mesaId,
+            Long empresa) {
+        if (mesaId == null) {
+            return;
+        }
+        boolean possuiPedidosAtivos =
+                pedidoRepository
+                        .existsByEmpresaIdAndMesaIdAndStatusIn(
+                                empresa,
+                                mesaId,
+                                STATUS_ATIVOS);
+        if (possuiPedidosAtivos) {
+            return;
+        }
+        mesaRepository.findById(mesaId)
+                .filter(m ->
+                        empresa.equals(m.getEmpresaId()))
+                .ifPresent(mesa -> {
+                    mesa.setStatus("LIVRE");
+                    mesaRepository.save(mesa);
+                });
+    }
+    // =====================================================
+    // VALIDACAO FINANCEIRA
+    // =====================================================
+    private void validarTotais(Pedido pedido) {
+        validarValor(pedido.getSubtotal());
+        validarValor(pedido.getTaxaEntrega());
+        validarValor(pedido.getDesconto());
+        validarValor(pedido.getTotal());
+        BigDecimal limite =
+                pedido.getSubtotal()
+                        .add(pedido.getTaxaEntrega());
+        if (pedido.getDesconto().compareTo(limite) > 0) {
+            throw erro(
+                    "O desconto nao pode superar "
+                    + "o valor do pedido.");
+        }
+    }
+    private BigDecimal validarValor(BigDecimal valor) {
+        if (valor == null) {
+            return BigDecimal.ZERO.setScale(2);
+        }
+        if (valor.signum() < 0) {
+            throw erro(
+                    "Valores monetarios nao podem ser negativos.");
+        }
+        if (valor.compareTo(VALOR_MAXIMO) > 0) {
+            throw erro("Valor monetario acima do limite.");
+        }
+        try {
+            return valor.setScale(
+                    2,
+                    RoundingMode.UNNECESSARY);
+        } catch (ArithmeticException e) {
+            throw erro(
+                    "Valor monetario com precisao invalida.");
+        }
+    }
+    // =====================================================
+    // HISTORICO OPERACIONAL
+    // =====================================================
+    private void registrarHistorico(
+            Pedido pedido,
+            String mensagem) {
+        String observacao =
+                pedido.getObservacao() == null
+                        ? ""
+                        : pedido.getObservacao();
+        String registro =
+                "[" + LocalDateTime.now()
+                + " | " + mensagem + "]";
+        pedido.setObservacao(
+                observacao.isBlank()
+                        ? registro
+                        : observacao + "\n" + registro);
+    }
+    // =====================================================
+    // UTILITARIOS
+    // =====================================================
+    private String normalizar(String valor) {
+        return valor == null
+                ? ""
+                : valor.trim().toUpperCase(Locale.ROOT);
+    }
+    private ResponseStatusException erro(
+            String mensagem) {
+        return new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                mensagem);
+    }
+    private ResponseStatusException conflito(
+            String mensagem) {
+        return new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                mensagem);
+    }
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Map<String, String>> tratarErro(
+            ResponseStatusException exception) {
+        String mensagem = exception.getReason();
+        if (mensagem == null || mensagem.isBlank()) {
+            mensagem = "Nao foi possivel concluir a operacao.";
+        }
+        return ResponseEntity
+                .status(exception.getStatusCode())
+                .body(Map.of("erro", mensagem));
     }
 }

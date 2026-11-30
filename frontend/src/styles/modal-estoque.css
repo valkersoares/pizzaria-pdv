@@ -1,0 +1,1116 @@
+/* =====================================================
+   PIZZARIA PDV PRO
+   MODAL PROFISSIONAL DE MOVIMENTACAO DE ESTOQUE
+===================================================== */
+
+.meq-fundo {
+  --meq-fundo: #101820;
+  --meq-painel: #19232e;
+  --meq-card: #202c38;
+  --meq-borda: #344252;
+
+  --meq-texto: #f1f5f9;
+  --meq-secundario: #94a3b8;
+
+  --meq-verde: #4ade80;
+  --meq-vermelho: #f87171;
+  --meq-amarelo: #fbbf24;
+  --meq-azul: #60a5fa;
+
+  position: fixed;
+  inset: 0;
+
+  z-index: 10020;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 20px;
+
+  background: rgba(0, 0, 0, 0.76);
+  backdrop-filter: blur(5px);
+
+  color: var(--meq-texto);
+
+  font-family: inherit;
+  font-size: 14px;
+
+  animation: meq-aparecer 0.18s ease;
+}
+
+.meq-fundo *,
+.meq-fundo *::before,
+.meq-fundo *::after {
+  box-sizing: border-box;
+}
+
+/* =====================================================
+   ESTRUTURA DO MODAL
+===================================================== */
+
+.meq-modal {
+  display: flex;
+  flex-direction: column;
+
+  width: 100%;
+  max-width: 720px;
+
+  max-height: 94vh;
+  max-height: 94dvh;
+
+  min-height: 0;
+
+  overflow: hidden;
+
+  background: var(--meq-painel);
+
+  border: 1px solid var(--meq-borda);
+  border-radius: 17px;
+
+  box-shadow: 0 25px 90px rgba(0, 0, 0, 0.55);
+
+  outline: none;
+
+  animation: meq-entrada 0.22s ease;
+}
+
+.meq-modal h2,
+.meq-modal p {
+  margin: 0;
+}
+
+.meq-modal button,
+.meq-modal input,
+.meq-modal select,
+.meq-modal textarea {
+  font-family: inherit;
+}
+
+/* =====================================================
+   CABECALHO
+===================================================== */
+
+.meq-header {
+  display: flex;
+  align-items: center;
+
+  gap: 15px;
+
+  padding: 22px 24px;
+
+  flex-shrink: 0;
+
+  background: linear-gradient(135deg, #24313e, #19232e);
+
+  border-bottom: 1px solid var(--meq-borda);
+}
+
+.meq-header-icone {
+  display: grid;
+  place-items: center;
+
+  width: 58px;
+  height: 58px;
+
+  flex-shrink: 0;
+
+  border: 1px solid transparent;
+  border-radius: 13px;
+}
+
+.meq-header-icone.verde {
+  color: var(--meq-verde);
+
+  background: rgba(34, 197, 94, 0.12);
+
+  border-color: rgba(34, 197, 94, 0.25);
+}
+
+.meq-header-icone.vermelho {
+  color: var(--meq-vermelho);
+
+  background: rgba(239, 68, 68, 0.12);
+
+  border-color: rgba(239, 68, 68, 0.25);
+}
+
+.meq-header-icone.amarelo {
+  color: var(--meq-amarelo);
+
+  background: rgba(251, 191, 36, 0.12);
+
+  border-color: rgba(251, 191, 36, 0.25);
+}
+
+.meq-header-dados {
+  flex: 1;
+  min-width: 0;
+}
+
+.meq-header-dados > span {
+  color: var(--meq-secundario);
+
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 1.5px;
+}
+
+.meq-header-dados h2 {
+  margin-top: 5px;
+
+  color: var(--meq-texto);
+
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.meq-header-dados p {
+  margin-top: 6px;
+
+  color: var(--meq-secundario);
+
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.meq-fechar {
+  display: grid;
+  place-items: center;
+
+  align-self: flex-start;
+
+  width: 37px;
+  height: 37px;
+
+  flex-shrink: 0;
+
+  color: var(--meq-secundario);
+  background: transparent;
+
+  border: 1px solid var(--meq-borda);
+  border-radius: 8px;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+
+.meq-fechar:hover:not(:disabled) {
+  color: #ffffff;
+  background: #344252;
+}
+
+.meq-fechar:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* =====================================================
+   FORMULARIO E CORPO
+===================================================== */
+
+.meq-form {
+  display: flex;
+  flex-direction: column;
+
+  flex: 1;
+
+  min-height: 0;
+  min-width: 0;
+
+  overflow: hidden;
+}
+
+.meq-corpo {
+  display: flex;
+  flex-direction: column;
+
+  gap: 18px;
+
+  flex: 1;
+
+  min-height: 0;
+  min-width: 0;
+
+  padding: 23px 24px;
+
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  overscroll-behavior: contain;
+
+  scrollbar-width: thin;
+  scrollbar-color: #46576a transparent;
+}
+
+.meq-corpo > * {
+  flex-shrink: 0;
+}
+
+.meq-corpo::-webkit-scrollbar {
+  width: 7px;
+}
+
+.meq-corpo::-webkit-scrollbar-thumb {
+  background: #46576a;
+  border-radius: 10px;
+}
+
+/* =====================================================
+   PRODUTO SELECIONADO
+===================================================== */
+
+.meq-produto {
+  display: flex;
+  align-items: center;
+
+  gap: 14px;
+
+  padding: 16px;
+
+  background: var(--meq-fundo);
+
+  border: 1px solid var(--meq-borda);
+  border-radius: 11px;
+}
+
+.meq-produto-icone {
+  display: grid;
+  place-items: center;
+
+  width: 49px;
+  height: 49px;
+
+  flex-shrink: 0;
+
+  color: var(--meq-azul);
+
+  background: rgba(59, 130, 246, 0.12);
+
+  border-radius: 10px;
+}
+
+.meq-produto > div:last-child {
+  display: flex;
+  flex-direction: column;
+
+  gap: 5px;
+
+  min-width: 0;
+}
+
+.meq-produto span {
+  color: var(--meq-secundario);
+
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.meq-produto strong {
+  color: var(--meq-texto);
+
+  font-size: 18px;
+  font-weight: 750;
+
+  overflow-wrap: anywhere;
+}
+
+.meq-produto small {
+  color: var(--meq-secundario);
+
+  font-size: 11px;
+}
+
+/* =====================================================
+   INDICADORES DE SALDO
+===================================================== */
+
+.meq-indicadores {
+  display: grid;
+
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+
+  gap: 12px;
+}
+
+.meq-indicador {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+
+  gap: 12px;
+
+  min-width: 0;
+  min-height: 95px;
+
+  padding: 16px;
+
+  background: var(--meq-card);
+
+  border: 1px solid var(--meq-borda);
+  border-radius: 10px;
+}
+
+.meq-indicador > span {
+  color: var(--meq-secundario);
+
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+.meq-indicador > strong {
+  color: var(--meq-texto);
+
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: -0.6px;
+
+  font-variant-numeric: tabular-nums;
+
+  overflow-wrap: anywhere;
+}
+
+.meq-indicador:nth-child(2) > strong {
+  color: var(--meq-amarelo);
+}
+
+.meq-indicador:nth-child(3) {
+  background: rgba(59, 130, 246, 0.06);
+
+  border-color: rgba(59, 130, 246, 0.25);
+}
+
+.meq-indicador > strong.verde {
+  color: var(--meq-verde);
+}
+
+.meq-indicador > strong.vermelho {
+  color: var(--meq-vermelho);
+}
+
+.meq-indicador > strong.amarelo {
+  color: var(--meq-amarelo);
+}
+
+/* =====================================================
+   SELECAO DE OPERACAO
+===================================================== */
+
+.meq-operacoes {
+  display: grid;
+
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+
+  gap: 10px;
+}
+
+.meq-operacao {
+  --meq-operacao-cor: #94a3b8;
+  --meq-operacao-fundo: rgba(148, 163, 184, 0.08);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 10px;
+
+  min-width: 0;
+  min-height: 58px;
+
+  padding: 13px;
+
+  color: var(--meq-secundario);
+  background: var(--meq-fundo);
+
+  border: 1px solid var(--meq-borda);
+  border-radius: 9px;
+
+  font-size: 13px;
+  font-weight: 700;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    color 0.2s;
+}
+
+.meq-operacao svg {
+  flex-shrink: 0;
+}
+
+.meq-operacao.verde {
+  --meq-operacao-cor: #4ade80;
+  --meq-operacao-fundo: rgba(34, 197, 94, 0.12);
+}
+
+.meq-operacao.vermelho {
+  --meq-operacao-cor: #f87171;
+  --meq-operacao-fundo: rgba(239, 68, 68, 0.12);
+}
+
+.meq-operacao.amarelo {
+  --meq-operacao-cor: #fbbf24;
+  --meq-operacao-fundo: rgba(251, 191, 36, 0.12);
+}
+
+.meq-operacao:hover:not(:disabled),
+.meq-operacao.ativo {
+  color: var(--meq-operacao-cor);
+  background: var(--meq-operacao-fundo);
+
+  border-color: var(--meq-operacao-cor);
+}
+
+.meq-operacao.ativo {
+  box-shadow: inset 0 0 0 1px var(--meq-operacao-cor);
+}
+
+.meq-operacao:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* =====================================================
+   CAMPOS DO FORMULARIO
+===================================================== */
+
+.meq-campos {
+  display: flex;
+  flex-direction: column;
+
+  gap: 17px;
+
+  min-width: 0;
+
+  margin: 0;
+  padding: 0;
+
+  border: none;
+}
+
+.meq-campo {
+  display: flex;
+  flex-direction: column;
+
+  gap: 8px;
+
+  min-width: 0;
+}
+
+.meq-campo > label {
+  color: #cbd5e1;
+
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.meq-campo input,
+.meq-campo select,
+.meq-campo textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+
+  padding: 12px 14px;
+
+  color: var(--meq-texto);
+  background: var(--meq-fundo);
+
+  border: 1px solid var(--meq-borda);
+  border-radius: 8px;
+
+  color-scheme: dark;
+
+  font-size: 14px;
+
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.meq-campo input::placeholder,
+.meq-campo textarea::placeholder {
+  color: #64748b;
+}
+
+.meq-campo input:focus,
+.meq-campo select:focus,
+.meq-campo textarea:focus {
+  outline: none;
+
+  border-color: #3b82f6;
+
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+.meq-campo input:disabled,
+.meq-campo select:disabled,
+.meq-campo textarea:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.meq-campo #meq-quantidade {
+  min-height: 58px;
+
+  font-size: 27px;
+  font-weight: 800;
+
+  font-variant-numeric: tabular-nums;
+}
+
+.meq-campo textarea {
+  min-height: 85px;
+
+  resize: vertical;
+
+  line-height: 1.6;
+}
+
+.meq-campo small {
+  color: var(--meq-secundario);
+
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* =====================================================
+   ALERTAS
+===================================================== */
+
+.meq-alerta {
+  display: flex;
+  align-items: flex-start;
+
+  gap: 11px;
+
+  padding: 13px 15px;
+
+  border: 1px solid transparent;
+  border-radius: 9px;
+
+  font-size: 12px;
+  line-height: 1.65;
+
+  overflow-wrap: anywhere;
+}
+
+.meq-alerta > svg {
+  flex-shrink: 0;
+
+  margin-top: 1px;
+}
+
+.meq-alerta.verde {
+  color: #86efac;
+
+  background: rgba(34, 197, 94, 0.08);
+
+  border-color: rgba(34, 197, 94, 0.25);
+}
+
+.meq-alerta.vermelho {
+  color: #fca5a5;
+
+  background: rgba(239, 68, 68, 0.08);
+
+  border-color: rgba(239, 68, 68, 0.25);
+}
+
+.meq-alerta.amarelo {
+  color: #fde68a;
+
+  background: rgba(251, 191, 36, 0.07);
+
+  border-color: rgba(251, 191, 36, 0.25);
+}
+
+.meq-alerta strong {
+  display: block;
+
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.meq-alerta p {
+  margin-top: 4px;
+
+  font-size: 12px;
+}
+
+/* =====================================================
+   CONFIRMACAO DA MOVIMENTACAO
+===================================================== */
+
+.meq-confirmacao {
+  display: flex;
+  align-items: flex-start;
+
+  gap: 12px;
+
+  padding: 15px;
+
+  background: rgba(59, 130, 246, 0.06);
+
+  border: 1px solid rgba(59, 130, 246, 0.22);
+  border-radius: 9px;
+
+  cursor: pointer;
+}
+
+.meq-confirmacao input {
+  width: 19px;
+  height: 19px;
+
+  flex-shrink: 0;
+
+  margin: 1px 0 0;
+
+  accent-color: #22c55e;
+
+  cursor: pointer;
+}
+
+.meq-confirmacao input:disabled {
+  cursor: not-allowed;
+}
+
+.meq-confirmacao span {
+  color: #cbd5e1;
+
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.meq-confirmacao:has(input:checked) {
+  background: rgba(34, 197, 94, 0.06);
+
+  border-color: rgba(34, 197, 94, 0.35);
+}
+
+/* =====================================================
+   INFORMACAO COMPLEMENTAR
+===================================================== */
+
+.meq-informacao {
+  display: flex;
+  align-items: flex-start;
+
+  gap: 9px;
+
+  padding: 12px;
+
+  color: var(--meq-secundario);
+
+  background: rgba(15, 23, 42, 0.3);
+
+  border-radius: 8px;
+}
+
+.meq-informacao svg {
+  flex-shrink: 0;
+
+  color: var(--meq-azul);
+}
+
+.meq-informacao p {
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+/* =====================================================
+   RODAPE
+===================================================== */
+
+.meq-rodape {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+
+  gap: 12px;
+
+  flex-shrink: 0;
+
+  padding: 18px 24px;
+
+  background: #17212b;
+
+  border-top: 1px solid var(--meq-borda);
+}
+
+.meq-botao-secundario,
+.meq-botao-confirmar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 9px;
+
+  min-height: 46px;
+
+  padding: 12px 20px;
+
+  border: 1px solid transparent;
+  border-radius: 9px;
+
+  font-size: 13px;
+  font-weight: 750;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s,
+    transform 0.2s,
+    opacity 0.2s;
+}
+
+.meq-botao-secundario {
+  min-width: 110px;
+
+  color: #cbd5e1;
+  background: var(--meq-card);
+
+  border-color: var(--meq-borda);
+}
+
+.meq-botao-secundario:hover:not(:disabled) {
+  color: #ffffff;
+  background: #344252;
+}
+
+.meq-botao-confirmar {
+  min-width: 195px;
+}
+
+.meq-botao-confirmar.verde {
+  color: #ffffff;
+  background: #15803d;
+
+  border-color: #16a34a;
+}
+
+.meq-botao-confirmar.verde:hover:not(:disabled) {
+  background: #166534;
+}
+
+.meq-botao-confirmar.vermelho {
+  color: #ffffff;
+  background: #b91c1c;
+
+  border-color: #dc2626;
+}
+
+.meq-botao-confirmar.vermelho:hover:not(:disabled) {
+  background: #991b1b;
+}
+
+.meq-botao-confirmar.amarelo {
+  color: #17212b;
+  background: #fbbf24;
+
+  border-color: #f59e0b;
+}
+
+.meq-botao-confirmar.amarelo:hover:not(:disabled) {
+  background: #f59e0b;
+}
+
+.meq-botao-secundario:disabled,
+.meq-botao-confirmar:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.meq-botao-confirmar:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.meq-botao-confirmar svg {
+  flex-shrink: 0;
+}
+
+/* =====================================================
+   ACESSIBILIDADE
+===================================================== */
+
+.meq-modal button:focus-visible,
+.meq-modal input:focus-visible,
+.meq-modal select:focus-visible,
+.meq-modal textarea:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 3px;
+}
+
+/* =====================================================
+   ANIMACOES
+===================================================== */
+
+@keyframes meq-aparecer {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes meq-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* =====================================================
+   RESPONSIVIDADE — TABLETS
+===================================================== */
+
+@media (max-width: 768px) {
+  .meq-fundo {
+    padding: 15px;
+  }
+
+  .meq-modal {
+    max-width: 650px;
+  }
+
+  .meq-header {
+    padding: 19px;
+  }
+
+  .meq-corpo {
+    padding: 19px;
+    gap: 15px;
+  }
+
+  .meq-rodape {
+    padding: 16px 19px;
+  }
+
+  .meq-indicador {
+    padding: 13px;
+  }
+
+  .meq-indicador > strong {
+    font-size: 24px;
+  }
+}
+
+/* =====================================================
+   RESPONSIVIDADE — CELULARES
+===================================================== */
+
+@media (max-width: 480px) {
+  .meq-fundo {
+    padding: 8px;
+  }
+
+  .meq-modal {
+    max-height: calc(100vh - 16px);
+    max-height: calc(100dvh - 16px);
+
+    border-radius: 12px;
+  }
+
+  .meq-header {
+    align-items: flex-start;
+
+    gap: 11px;
+    padding: 14px;
+  }
+
+  .meq-header-icone {
+    width: 43px;
+    height: 43px;
+  }
+
+  .meq-header-icone svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .meq-header-dados > span {
+    font-size: 9px;
+    letter-spacing: 0.7px;
+  }
+
+  .meq-header-dados h2 {
+    font-size: 19px;
+  }
+
+  .meq-header-dados p {
+    font-size: 11px;
+  }
+
+  .meq-fechar {
+    width: 31px;
+    height: 31px;
+  }
+
+  .meq-fechar svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .meq-corpo {
+    gap: 13px;
+    padding: 13px;
+  }
+
+  .meq-produto {
+    padding: 12px;
+  }
+
+  .meq-produto-icone {
+    width: 41px;
+    height: 41px;
+  }
+
+  .meq-produto strong {
+    font-size: 15px;
+  }
+
+  .meq-indicadores {
+    gap: 7px;
+  }
+
+  .meq-indicador {
+    min-height: 80px;
+    padding: 10px;
+  }
+
+  .meq-indicador > span {
+    font-size: 10px;
+  }
+
+  .meq-indicador > strong {
+    font-size: 19px;
+  }
+
+  .meq-operacoes {
+    gap: 7px;
+  }
+
+  .meq-operacao {
+    flex-direction: column;
+
+    gap: 6px;
+
+    min-height: 65px;
+
+    padding: 10px 5px;
+
+    font-size: 11px;
+  }
+
+  .meq-operacao svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  .meq-campos {
+    gap: 14px;
+  }
+
+  .meq-campo input,
+  .meq-campo select,
+  .meq-campo textarea {
+    font-size: 16px;
+  }
+
+  .meq-campo #meq-quantidade {
+    font-size: 25px;
+  }
+
+  .meq-alerta {
+    padding: 11px;
+    font-size: 11px;
+  }
+
+  .meq-confirmacao {
+    padding: 12px;
+  }
+
+  .meq-rodape {
+    gap: 9px;
+    padding: 12px;
+  }
+
+  .meq-botao-secundario,
+  .meq-botao-confirmar {
+    min-width: 0;
+
+    padding: 12px;
+
+    font-size: 12px;
+  }
+
+  .meq-botao-secundario {
+    flex: 1;
+  }
+
+  .meq-botao-confirmar {
+    flex: 2;
+  }
+}
+
+/* =====================================================
+   TELAS MUITO ESTREITAS
+===================================================== */
+
+@media (max-width: 350px) {
+  .meq-indicadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .meq-indicador:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .meq-rodape {
+    flex-direction: column-reverse;
+  }
+
+  .meq-botao-secundario,
+  .meq-botao-confirmar {
+    width: 100%;
+  }
+}
+
+/* =====================================================
+   REDUCAO DE MOVIMENTO
+===================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .meq-fundo,
+  .meq-modal {
+    animation: none;
+  }
+
+  .meq-fundo *,
+  .meq-fundo *::before,
+  .meq-fundo *::after {
+    transition: none !important;
+  }
+
+  .meq-botao-confirmar:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* =====================================================
+   FIM — MODAL PROFISSIONAL DE ESTOQUE
+===================================================== */

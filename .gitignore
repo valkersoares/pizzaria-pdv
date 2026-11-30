@@ -23,7 +23,7 @@ application-local.properties
 
 # ---------- CUPONS E BACKUPS ----------
 cupons/
-config/
+/config/
 backups/
 *.log
 
@@ -33,3 +33,7 @@ node_modules/
 # ---------- SO ----------
 .DS_Store
 Thumbs.db
+
+# Configuracoes locais da impressora
+/backend/config/
+**/impressora.json

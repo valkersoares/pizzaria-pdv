@@ -1,8 +1,15 @@
-import { useEffect, useState, useMemo } from "react";
-import api, { mensagemErro } from "../services/api";
+import { useEffect, useState, useMemo, useRef } from "react";
+import api, {
+  mensagemErro,
+  pagamentosApi,
+  caixaApi,
+  podeEstornar,
+} from "../services/api";
+import ModalPagamento from "../components/modals/ModalPagamento";
+import ModalEstorno from "../components/modals/ModalEstorno";
 import "../styles/pdv.css";
+import "../styles/pdv-balcao.css";
 
-const FORMAS = ["DINHEIRO", "PIX", "DEBITO", "CREDITO", "VOUCHER"];
 const MOTIVOS_CANCELAMENTO = [
   "Cliente desistiu",
   "Lançado errado",
@@ -29,7 +36,22 @@ function tempoTexto(iso) {
   return Math.floor(m / 60) + "h" + (m % 60);
 }
 
+// Preferências de navegação válidas durante a sessão desta aba.
+function lerNavegacaoPDV(chave, permitidos, padrao) {
+  try {
+    const valor = sessionStorage.getItem(chave);
+    return permitidos.includes(valor) ? valor : padrao;
+  } catch {
+    return padrao;
+  }
+}
+
 export default function Pdv() {
+  // Referências para ações rápidas do PDV
+  const buscaRef = useRef(null);
+  const clienteRef = useRef(null);
+  const descontoRef = useRef(null);
+
   const [mesas, setMesas] = useState([]);
   const [categorias, setCategorias] = useState([]);
   const [produtos, setProdutos] = useState([]);
@@ -38,8 +60,29 @@ export default function Pdv() {
   const [pedidosAbertos, setPedidosAbertos] = useState([]);
   const [filaBalcao, setFilaBalcao] = useState([]);
 
-  const [modo, setModo] = useState("MESA");
-  const [abaBalcao, setAbaBalcao] = useState("ATENDER");
+  const [modo, setModo] = useState(() =>
+    lerNavegacaoPDV(
+      "pizzaria.pdv.modo",
+      ["MESA", "BALCAO", "DELIVERY"],
+      "MESA",
+    ),
+  );
+  const [abaBalcao, setAbaBalcao] = useState(() =>
+    lerNavegacaoPDV(
+      "pizzaria.pdv.abaBalcao",
+      ["ATENDER", "RETIRADA"],
+      "ATENDER",
+    ),
+  );
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem("pizzaria.pdv.modo", modo);
+      sessionStorage.setItem("pizzaria.pdv.abaBalcao", abaBalcao);
+    } catch {
+      // O PDV continua funcionando se o armazenamento estiver indisponível.
+    }
+  }, [modo, abaBalcao]);
 
   const [mesa, setMesa] = useState(null);
   const [painelAberto, setPainelAberto] = useState(false);
@@ -70,7 +113,10 @@ export default function Pdv() {
   const [modalCancelar, setModalCancelar] = useState(null);
 
   const [fechando, setFechando] = useState(false);
-  const [recebido, setRecebido] = useState("");
+  const pagamentoEmCurso = useRef(false);
+  const estornoEmCurso = useRef(false);
+  const [modalEstorno, setModalEstorno] = useState(null);
+  const [numeroEstorno, setNumeroEstorno] = useState("");
 
   useEffect(() => {
     carregar();
@@ -107,11 +153,13 @@ export default function Pdv() {
   // Fila do balcao: pedidos pagos que ainda nao foram entregues
   async function carregarFila() {
     try {
-      const r = await api.get("/resumo/fechadas");
+      const r = await api.get("/resumo/retirada");
       const lista = Array.isArray(r.data) ? r.data : [];
-      setFilaBalcao(lista.filter((p) => p.tipo === "BALCAO"));
-    } catch {
-      // a fila e opcional: se falhar, a tela segue funcionando
+      setFilaBalcao(lista);
+    } catch (e) {
+      setErro(
+        "Não foi possível atualizar a fila de retirada: " + mensagemErro(e),
+      );
     }
   }
 
@@ -146,7 +194,10 @@ export default function Pdv() {
       id: i.id,
       produto: {
         id: i.produtoId,
-        nome: i.produtoNome || "Item " + i.produtoId,
+        nome:
+          i.produtoNome ||
+          produtos.find((p) => Number(p.id) === Number(i.produtoId))?.nome ||
+          "Item " + i.produtoId,
       },
       tamanho: i.tamanhoId
         ? { id: i.tamanhoId, nome: i.tamanhoNome || "" }
@@ -179,7 +230,7 @@ export default function Pdv() {
     setDesconto(0);
     setServico(false);
     setFechando(false);
-    setRecebido("");
+
     setErro("");
     setAviso("");
     setAbaBalcao("ATENDER");
@@ -201,7 +252,7 @@ export default function Pdv() {
     setDesconto(0);
     setServico(false);
     setFechando(false);
-    setRecebido("");
+
     setErro("");
     carregar();
   }
@@ -212,7 +263,7 @@ export default function Pdv() {
     setCupom("");
     setSenha(null);
     setFechando(false);
-    setRecebido("");
+
     setMesa(m);
     setDesconto(0);
     setServico(false);
@@ -278,37 +329,10 @@ export default function Pdv() {
   }
 
   // So pizza (categoria com temTamanho) abre a tela de adicionais
-  function produtoEhPizza(produto) {
-    const cat = categorias.find(
-      (c) =>
-        Number(c.id) === Number(produto.categoriaId ?? produto.categoria?.id),
-    );
-    if (!cat) return false;
-    if (cat.temTamanho === true) return true;
-    return (cat.nome || "").toLowerCase().includes("pizza");
-  }
 
   // So pizza (categoria com temTamanho) abre a tela de adicionais
-  function produtoEhPizza(produto) {
-    const cat = categorias.find(
-      (c) =>
-        Number(c.id) === Number(produto.categoriaId ?? produto.categoria?.id),
-    );
-    if (!cat) return false;
-    if (cat.temTamanho === true) return true;
-    return (cat.nome || "").toLowerCase().includes("pizza");
-  }
 
   // So pizza (categoria com temTamanho) abre a tela de adicionais
-  function produtoEhPizza(produto) {
-    const cat = categorias.find(
-      (c) =>
-        Number(c.id) === Number(produto.categoriaId ?? produto.categoria?.id),
-    );
-    if (!cat) return false;
-    if (cat.temTamanho === true) return true;
-    return (cat.nome || "").toLowerCase().includes("pizza");
-  }
 
   function abrirAdicionais(produto) {
     if (!produtoEhPizza(produto)) {
@@ -424,31 +448,90 @@ export default function Pdv() {
     }
   }
 
-  async function receber(forma) {
-    if (itens.length === 0 && !pedido) return setErro("A comanda está vazia.");
+  async function abrirPagamento() {
+    if (ocupado || pagamentoEmCurso.current || !itens.length) return;
+    if (modo === "MESA" && !mesa) return setErro("Escolha uma mesa.");
+    if (servico)
+      return setErro(
+        "Desmarque a taxa de serviço: ainda não é registrada pelo servidor.",
+      );
+    pagamentoEmCurso.current = true;
+    setOcupado(true);
+    setErro("");
+    try {
+      const turno = await caixaApi.turno();
+      if (turno?.turnoAberto !== true)
+        throw new Error("Abra o caixa antes de receber pagamentos.");
+      setFechando(true);
+    } catch (e) {
+      setErro(mensagemErro(e));
+    } finally {
+      pagamentoEmCurso.current = false;
+      setOcupado(false);
+    }
+  }
+
+  async function receber(pagamentos) {
+    if (pagamentoEmCurso.current || ocupado || !itens.length) {
+      throw new Error("Operação indisponível no momento.");
+    }
+    pagamentoEmCurso.current = true;
     setErro("");
     setOcupado(true);
-
     try {
+      const turno = await caixaApi.turno();
+      if (turno?.turnoAberto !== true) throw new Error("O caixa está fechado.");
       let alvo = pedido;
-
       if (!alvo) {
         const r = await api.post("/pedidos", corpoDoPedido());
         alvo = r.data;
+        setPedido(alvo);
+        setItens(normalizarItens(alvo.itens));
       } else {
-        if (novos.length > 0) await mandarNovos(alvo.id);
-        await api.put("/pedidos/" + alvo.id, corpoDoPedido());
-        const r = await api.get("/pedidos/" + alvo.id);
+        for (const i of novos) {
+          const r = await api.post("/pedidos/" + alvo.id + "/itens", {
+            produtoId: i.produto.id,
+            tamanhoId: i.tamanho?.id ?? null,
+            quantidade: i.quantidade,
+            precoUnitario: i.precoUnitario,
+            total: i.total,
+            observacao: i.observacao || null,
+            adicionais: (i.adicionais || []).map((a) => ({
+              adicionalId: a.id,
+              quantidade: 1,
+            })),
+          });
+          alvo = r.data;
+          setPedido(alvo);
+          setItens((prev) => {
+            const pendentes = prev.filter((x) => !x.jaGravado);
+            return [...normalizarItens(alvo.itens), ...pendentes.slice(1)];
+          });
+        }
+        const r = await api.put("/pedidos/" + alvo.id, corpoDoPedido());
         alvo = r.data;
+        setPedido(alvo);
+        setItens(normalizarItens(alvo.itens));
       }
-
-      const valor = Number(alvo.total || total);
-      const troco =
-        forma === "DINHEIRO" && Number(recebido) > valor
-          ? Number(recebido) - valor
-          : 0;
-
-      await api.post("/pagamentos", { pedidoId: alvo.id, forma, valor, troco });
+      const valor = Number(alvo.total);
+      if (!Number.isFinite(valor) || Math.abs(valor - total) > 0.005) {
+        throw new Error(
+          "O total do servidor difere da comanda. Confira os valores antes de pagar.",
+        );
+      }
+      const soma = pagamentos.reduce(
+        (acc, p) => acc + Math.round(p.valor * 100),
+        0,
+      );
+      if (soma !== Math.round(valor * 100)) {
+        throw new Error("Os pagamentos não correspondem ao total do pedido.");
+      }
+      const resultado =
+        pagamentos.length === 1
+          ? await pagamentosApi.registrar(alvo.id, pagamentos[0])
+          : await pagamentosApi.registrarCombinado(alvo.id, pagamentos);
+      const forma = pagamentos.length === 1 ? pagamentos[0].forma : "COMBINADO";
+      const troco = Number(resultado.troco || 0);
 
       const numero = alvo.id;
 
@@ -463,7 +546,7 @@ export default function Pdv() {
       setDesconto(0);
       setServico(false);
       setFechando(false);
-      setRecebido("");
+
       setSenha(numero);
       setAviso(
         "Pedido nº " +
@@ -483,8 +566,9 @@ export default function Pdv() {
 
       await carregar();
     } catch (e) {
-      setErro(mensagemErro(e));
+      setErro(e.response ? mensagemErro(e) : e.message || mensagemErro(e));
     } finally {
+      pagamentoEmCurso.current = false;
       setOcupado(false);
     }
   }
@@ -493,7 +577,8 @@ export default function Pdv() {
   async function entregar(p) {
     setErro("");
     try {
-      await api.patch("/pedidos/" + p.id + "/status", { status: "FINALIZADO" });
+      await api.patch("/pedidos/" + p.id + "/entrega");
+      setFilaBalcao((lista) => lista.filter((item) => item.id !== p.id));
       setAviso("Pedido nº " + p.id + " entregue.");
       await carregarFila();
     } catch (e) {
@@ -608,7 +693,7 @@ export default function Pdv() {
   }
 
   const listaProdutos = useMemo(() => {
-    let lista = produtos;
+    let lista = produtos.filter((p) => p.ativo !== false);
     if (categoria) {
       lista = lista.filter(
         (p) => Number(p.categoriaId) === Number(categoria.id),
@@ -626,6 +711,7 @@ export default function Pdv() {
             .includes(t),
       );
     }
+
     return lista;
   }, [produtos, categoria, busca]);
 
@@ -635,6 +721,33 @@ export default function Pdv() {
 
   const totalFila = filaBalcao.reduce((s, p) => s + Number(p.total || 0), 0);
   const medidorFila = abaBalcao === "ATENDER" ? filaBalcao.length : 0;
+
+  useEffect(() => {
+    function atalhos(e) {
+      if (
+        (balcao && abaBalcao !== "ATENDER") ||
+        fechando ||
+        modalAdicionais ||
+        modalCancelar ||
+        modalEstorno ||
+        e.repeat ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.metaKey
+      )
+        return;
+      const campos = { F2: buscaRef, F4: clienteRef, F6: descontoRef };
+      if (campos[e.key]) {
+        e.preventDefault();
+        campos[e.key].current?.focus();
+      } else if (e.key === "F10") {
+        e.preventDefault();
+        if (itens.length && !ocupado) abrirPagamento();
+      }
+    }
+    window.addEventListener("keydown", atalhos);
+    return () => window.removeEventListener("keydown", atalhos);
+  });
 
   // Icone e cor por tipo de categoria
   function iconeDaCategoria(nome) {
@@ -683,14 +796,49 @@ export default function Pdv() {
         </div>
 
         <div className="pdv-busca-caixa">
-          <span className="pdv-busca-icone">🔍</span>
+          <span className="pdv-busca-icone">
+            {balcao ? (
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-4-4" />
+              </svg>
+            ) : (
+              "🔍"
+            )}
+          </span>
+
           <input
+            ref={buscaRef}
             className="pdv-busca"
             type="text"
             placeholder="Buscar produto pelo nome ou código..."
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
+            autoComplete="off"
+            aria-label="Buscar produtos"
           />
+
+          {balcao && busca.length > 0 && (
+            <button
+              type="button"
+              className="premium-busca-limpar"
+              onClick={() => setBusca("")}
+              title="Limpar pesquisa"
+              aria-label="Limpar pesquisa"
+            >
+              ×
+            </button>
+          )}
         </div>
 
         <div className="pdv-lista-produtos">
@@ -704,6 +852,8 @@ export default function Pdv() {
               tamanhos={tamanhos}
               usaTamanho={produtoUsaTamanho(p)}
               onAdicionar={abrirAdicionais}
+              premium={balcao}
+              icone={iconeDaCategoria(categoriaDoProduto(p)?.nome).icone}
             />
           ))}
         </div>
@@ -729,38 +879,74 @@ export default function Pdv() {
     setItens((lista) => lista.filter((_, i) => i !== indice));
   }
 
-  function transferirMesa(m) {
-    if (!pedido) return;
-    api
-      .put("/pedidos/" + pedido.id + "/mesa/" + m.id)
-      .then(() => {
-        setAviso("Pedido transferido para a mesa " + m.numero + ".");
-        carregar();
-      })
-      .catch((e) => setErro(mensagemErro(e)));
-  }
-
   function abrirCancelamento(i) {
     setModalCancelar({ indice: i, item: itens[i] });
   }
 
-  async function estornar() {
-    if (!pedido) return;
-    if (!window.confirm("Estornar esta venda? O estoque será devolvido."))
+  async function abrirEstorno(id) {
+    if (
+      !podeEstornar() ||
+      ocupado ||
+      estornoEmCurso.current ||
+      pagamentoEmCurso.current
+    )
       return;
+    const numero = Number(id);
+    if (!Number.isSafeInteger(numero) || numero <= 0) {
+      setErro("Informe um número de pedido válido.");
+      return;
+    }
+    estornoEmCurso.current = true;
     setOcupado(true);
+    setErro("");
+    setAviso("");
     try {
-      await api.post("/pagamentos/estorno/" + pedido.id);
-      setAviso("Venda estornada.");
-      setItens([]);
-      setPedido(null);
-      carregar();
+      const [resposta, turno] = await Promise.all([
+        api.get("/pedidos/" + numero),
+        caixaApi.turno(),
+      ]);
+      if (resposta.data?.status !== "FINALIZADO") {
+        throw new Error("Somente vendas finalizadas podem ser estornadas.");
+      }
+      setModalEstorno({
+        pedido: resposta.data,
+        caixaAberto: turno?.turnoAberto === true,
+      });
     } catch (e) {
       setErro(mensagemErro(e));
     } finally {
+      estornoEmCurso.current = false;
       setOcupado(false);
     }
   }
+
+  async function confirmarEstorno(id, motivo) {
+    if (
+      !podeEstornar() ||
+      estornoEmCurso.current ||
+      pagamentoEmCurso.current ||
+      Number(modalEstorno?.pedido?.id) !== Number(id)
+    ) {
+      throw new Error("Operação indisponível.");
+    }
+    estornoEmCurso.current = true;
+    setOcupado(true);
+    try {
+      await pagamentosApi.estornar(id, motivo);
+      setFilaBalcao((lista) =>
+        lista.filter((p) => Number(p.id) !== Number(id)),
+      );
+      setSenha((atual) => (Number(atual) === Number(id) ? null : atual));
+      setNumeroEstorno("");
+      setAviso("Estorno do pedido nº " + id + " registrado com sucesso.");
+      setModalEstorno(null);
+      await carregar();
+    } finally {
+      estornoEmCurso.current = false;
+      setOcupado(false);
+    }
+  }
+
   function Comanda() {
     return (
       <div className="pdv-comanda">
@@ -797,7 +983,7 @@ export default function Pdv() {
             <div className="pdv-item" key={i}>
               <div className="pdv-item-linha">
                 <strong className="pdv-item-nome">
-                  {Number(it.quantidade || 1)}x {it.nome}
+                  {Number(it.quantidade || 1)}x {it.produto.nome}
                 </strong>
                 <div className="pdv-item-botoes">
                   {pedido && (
@@ -812,7 +998,7 @@ export default function Pdv() {
                   <button
                     className="pdv-item-x"
                     title="Remover item"
-                    onClick={() => removerItem(i)}
+                    onClick={() => pedirCancelamento(i)}
                   >
                     ✕
                   </button>
@@ -831,9 +1017,19 @@ export default function Pdv() {
 
               <div className="pdv-item-linha pdv-item-pe">
                 <span className="pdv-item-qtd">
-                  <button onClick={() => alterarQtd(i, -1)}>−</button>
+                  <button
+                    disabled={it.jaGravado}
+                    onClick={() => alterarQtd(i, -1)}
+                  >
+                    −
+                  </button>
                   <b>{Number(it.quantidade || 1)}</b>
-                  <button onClick={() => alterarQtd(i, 1)}>+</button>
+                  <button
+                    disabled={it.jaGravado}
+                    onClick={() => alterarQtd(i, 1)}
+                  >
+                    +
+                  </button>
                 </span>
                 <strong className="pdv-item-total">{dinheiro(it.total)}</strong>
               </div>
@@ -846,6 +1042,7 @@ export default function Pdv() {
             <label className="pdv-campo">
               <span>Nome do cliente</span>
               <input
+                ref={clienteRef}
                 type="text"
                 placeholder="Ex.: João"
                 value={cliente}
@@ -913,6 +1110,7 @@ export default function Pdv() {
             <label className="pdv-campo">
               <span>Desconto (R$)</span>
               <input
+                ref={descontoRef}
                 type="number"
                 value={desconto}
                 onChange={(e) => setDesconto(e.target.value)}
@@ -944,25 +1142,91 @@ export default function Pdv() {
             </label>
           )}
 
-          <div className="pdv-total-linha">
-            <span>Total</span>
-            <strong className="pdv-total-valor">{dinheiro(total)}</strong>
-          </div>
+          {balcao ? (
+            <div className="premium-resumo-financeiro">
+              <div className="premium-resumo-titulo">RESUMO FINANCEIRO</div>
 
-          <button
-            className="botao botao-verde botao-largo pdv-finalizar"
-            disabled={itens.length === 0 || ocupado}
-            onClick={lancar}
-          >
-            ✅ Finalizar Pedido (F10)
-          </button>
+              <div className="premium-resumo-valores">
+                <div className="premium-resumo-linha">
+                  <span>Subtotal</span>
+                  <strong>{dinheiro(subtotal)}</strong>
+                </div>
 
+                {valorServico > 0 && (
+                  <div className="premium-resumo-linha">
+                    <span>Taxa de serviço</span>
+                    <strong>{dinheiro(valorServico)}</strong>
+                  </div>
+                )}
+
+                {Number(taxaEntrega || 0) > 0 && (
+                  <div className="premium-resumo-linha">
+                    <span>Taxa de entrega</span>
+                    <strong>{dinheiro(Number(taxaEntrega || 0))}</strong>
+                  </div>
+                )}
+
+                <div className="premium-resumo-linha premium-resumo-desconto">
+                  <span>Desconto</span>
+                  <strong>
+                    {Number(desconto || 0) > 0 ? "- " : ""}
+                    {dinheiro(Number(desconto || 0))}
+                  </strong>
+                </div>
+              </div>
+
+              <div className="premium-total-area">
+                <span className="premium-total-label">TOTAL A PAGAR</span>
+
+                <strong className="premium-total-valor">
+                  {dinheiro(total)}
+                </strong>
+              </div>
+              <button
+                type="button"
+                className="premium-finalizar"
+                disabled={itens.length === 0 || ocupado}
+                onClick={abrirPagamento}
+              >
+                <span className="premium-finalizar-icone">✓</span>
+
+                <span>{ocupado ? "Processando..." : "Finalizar pedido"}</span>
+
+                <kbd>F10</kbd>
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="pdv-total-linha">
+                <span>Total</span>
+                <strong className="pdv-total-valor">{dinheiro(total)}</strong>
+              </div>
+
+              <button
+                className="botao botao-verde botao-largo pdv-finalizar"
+                disabled={itens.length === 0 || ocupado}
+                onClick={abrirPagamento}
+              >
+                ✅ Finalizar Pedido (F10)
+              </button>
+            </>
+          )}
+
+          {!pedido && !balcao && (
+            <button
+              className="botao botao-claro botao-largo"
+              disabled={ocupado || !itens.length}
+              onClick={lancar}
+            >
+              Salvar comanda sem receber
+            </button>
+          )}
           {pedido && (
             <>
               <button
                 className="botao botao-verde botao-largo pdv-finalizar"
-                disabled={ocupado}
-                onClick={() => mandarNovos(pedido.id)}
+                disabled={ocupado || !novos.length}
+                onClick={lancar}
               >
                 ➕ Enviar novos itens
               </button>
@@ -1003,14 +1267,6 @@ export default function Pdv() {
                   🧾 Cupom
                 </button>
               </div>
-
-              <button
-                className="botao botao-vermelho botao-largo"
-                disabled={ocupado}
-                onClick={estornar}
-              >
-                ↩ Estornar venda
-              </button>
             </>
           )}
 
@@ -1084,6 +1340,16 @@ export default function Pdv() {
                 >
                   Entregue
                 </button>
+                {podeEstornar() && (
+                  <button
+                    type="button"
+                    className="botao botao-vermelho"
+                    disabled={ocupado}
+                    onClick={() => abrirEstorno(p.id)}
+                  >
+                    Estornar
+                  </button>
+                )}
               </div>
             );
           })}
@@ -1093,25 +1359,75 @@ export default function Pdv() {
   }
 
   return (
-    <div className="pdv">
+    <div className={`pdv${balcao ? " pdv-balcao-premium" : ""}`}>
       {erro && <div className="aviso aviso-erro">{erro}</div>}
       {aviso && <div className="aviso aviso-ok">{aviso}</div>}
 
-      <div className="pdv-modo">
-        {[
-          { k: "MESA", txt: "🍽️ Mesa" },
-          { k: "BALCAO", txt: "🥡 Balcão" },
-          { k: "DELIVERY", txt: "🛵 Delivery" },
-        ].map((o) => (
-          <button
-            key={o.k}
-            className={"pdv-modo-botao" + (modo === o.k ? " escolhido" : "")}
-            onClick={() => trocarModo(o.k)}
-          >
-            {o.txt}
-          </button>
-        ))}
+      <div className={balcao ? "premium-header" : "pdv-header-original"}>
+        {balcao && (
+          <div className="premium-header-identidade">
+            <div className="premium-header-icone">🛒</div>
+
+            <div className="premium-header-titulos">
+              <h1>PDV — Balcão</h1>
+              <span>Ponto de venda</span>
+            </div>
+          </div>
+        )}
+
+        <div className="pdv-modo">
+          {[
+            { k: "MESA", txt: "🍽️ Mesa" },
+            { k: "BALCAO", txt: "🥡 Balcão" },
+            { k: "DELIVERY", txt: "🛵 Delivery" },
+          ].map((o) => (
+            <button
+              key={o.k}
+              className={"pdv-modo-botao" + (modo === o.k ? " escolhido" : "")}
+              onClick={() => trocarModo(o.k)}
+            >
+              {o.txt}
+            </button>
+          ))}
+        </div>
+
+        {balcao && (
+          <div className="premium-header-status">
+            <span className="premium-status-ponto"></span>
+            Atendimento Balcão
+          </div>
+        )}
       </div>
+
+      {podeEstornar() && (
+        <form
+          className="cartao"
+          onSubmit={(e) => {
+            e.preventDefault();
+            abrirEstorno(numeroEstorno);
+          }}
+        >
+          <label className="pdv-campo">
+            <span>Estornar venda finalizada — número do pedido</span>
+            <input
+              type="number"
+              min="1"
+              step="1"
+              required
+              value={numeroEstorno}
+              onChange={(e) => setNumeroEstorno(e.target.value)}
+              disabled={ocupado}
+            />
+          </label>
+          <button
+            type="submit"
+            className="botao botao-vermelho"
+            disabled={ocupado || !numeroEstorno}
+          >
+            Consultar venda para estorno
+          </button>
+        </form>
+      )}
 
       {modo === "MESA" && (
         <div className="pdv-grade-cheia">
@@ -1166,7 +1482,7 @@ export default function Pdv() {
       {balcao && abaBalcao === "RETIRADA" && (
         <div className="cartao">
           <h2 className="app-titulo">Fila de retirada</h2>
-          <FilaRetirada />
+          {FilaRetirada()}
         </div>
       )}
 
@@ -1174,15 +1490,33 @@ export default function Pdv() {
         <div className="pdv-corpo">
           <div className="pdv-catalogo cartao">
             <h2 className="app-titulo">Cardápio</h2>
-            <Cardapio />
+            {Cardapio()}
           </div>
           <div className="pdv-comanda cartao">
             <div className="pdv-carrinho-topo">
-              <h3>Seu Pedido</h3>
+              <div className="premium-carrinho-identidade">
+                <span className="premium-carrinho-icone">🛒</span>
+
+                <div>
+                  <h3>Pedido atual</h3>
+                  <small>Atendimento balcão</small>
+                </div>
+              </div>
+              <span className="premium-carrinho-contador">
+                {itens.reduce(
+                  (soma, item) => soma + Number(item.quantidade || 0),
+                  0,
+                )}{" "}
+                itens
+              </span>{" "}
               <button
                 className="pdv-carrinho-limpar"
                 title="Limpar pedido"
+                disabled={ocupado || !!pedido || !itens.length}
                 onClick={() => {
+                  if (!window.confirm("Limpar os itens deste pedido?")) return;
+                  setDesconto(0);
+                  setServico(false);
                   setItens([]);
                   setPedido(null);
                   setCliente("");
@@ -1193,9 +1527,7 @@ export default function Pdv() {
                 🗑
               </button>
             </div>
-            <div className="pdv-carrinho-corpo">
-              <Comanda />
-            </div>
+            <div className="pdv-carrinho-corpo">{Comanda()}</div>
           </div>
         </div>
       )}
@@ -1204,11 +1536,9 @@ export default function Pdv() {
         <div className="pdv-corpo">
           <div className="pdv-catalogo cartao">
             <h2 className="app-titulo">Cardápio</h2>
-            <Cardapio />
+            {Cardapio()}
           </div>
-          <div className="pdv-comanda cartao">
-            <Comanda />
-          </div>
+          <div className="pdv-comanda cartao">{Comanda()}</div>
         </div>
       )}
 
@@ -1217,11 +1547,9 @@ export default function Pdv() {
           <div className="pdv-janela" onClick={(e) => e.stopPropagation()}>
             <div className="pdv-janela-cardapio">
               <h3 className="pdv-janela-titulo">Cardápio</h3>
-              <Cardapio />
+              {Cardapio()}
             </div>
-            <div className="pdv-janela-comanda">
-              <Comanda />
-            </div>
+            <div className="pdv-janela-comanda">{Comanda()}</div>
           </div>
         </div>
       )}
@@ -1398,6 +1726,36 @@ export default function Pdv() {
         </div>
       )}
 
+      {modalEstorno && (
+        <ModalEstorno
+          key={modalEstorno.pedido.id}
+          pedido={modalEstorno.pedido}
+          caixaAberto={modalEstorno.caixaAberto}
+          aoFechar={() => {
+            if (estornoEmCurso.current) return;
+            setModalEstorno(null);
+            carregar();
+          }}
+          aoConfirmar={confirmarEstorno}
+        />
+      )}
+
+      {fechando && (
+        <ModalPagamento
+          total={Number(total.toFixed(2))}
+          pedidoId={pedido?.id ?? null}
+          modalidade={modo}
+          ocupado={ocupado}
+          erro={erro}
+          aoFechar={() => {
+            if (pagamentoEmCurso.current) return;
+            setFechando(false);
+            setErro("");
+          }}
+          aoConfirmar={receber}
+        />
+      )}
+
       {modalCancelar && (
         <div className="pdv-modal-fundo" onClick={() => setModalCancelar(null)}>
           <div className="pdv-modal" onClick={(e) => e.stopPropagation()}>
@@ -1424,11 +1782,57 @@ export default function Pdv() {
     </div>
   );
 }
-function ProdutoItem({ produto, onAdicionar }) {
+function ProdutoItem({ produto, onAdicionar, premium = false, icone = "📦" }) {
+  if (premium) {
+    return (
+      <div className="premium-produto">
+        <div className="premium-produto-visual">
+          <span className="premium-produto-icone">{icone}</span>
+
+          {produto.codigo && (
+            <span className="premium-produto-codigo">#{produto.codigo}</span>
+          )}
+        </div>
+
+        <div className="premium-produto-info">
+          <h3 className="premium-produto-nome">{produto.nome}</h3>
+        </div>
+
+        <div className="premium-produto-rodape">
+          <strong className="premium-produto-preco">
+            {dinheiro(produto.preco)}
+          </strong>
+
+          <button
+            type="button"
+            className="premium-produto-adicionar"
+            title="Adicionar ao pedido"
+            aria-label={`Adicionar ${produto.nome}`}
+            onClick={() => onAdicionar(produto)}
+          >
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="pdv-produto">
       <div className="pdv-produto-topo">
         <span className="pdv-produto-nome">{produto.nome}</span>
+
         <button
           className="pdv-produto-mais"
           title="Adicionar"

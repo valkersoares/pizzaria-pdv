@@ -3,299 +3,941 @@ package br.com.pizzariapdv.service;
 import br.com.pizzariapdv.model.MovimentacaoCaixa;
 import br.com.pizzariapdv.model.Pagamento;
 import br.com.pizzariapdv.model.Produto;
+
 import br.com.pizzariapdv.repository.MovimentacaoCaixaRepository;
 import br.com.pizzariapdv.repository.PagamentoRepository;
 import br.com.pizzariapdv.repository.ProdutoRepository;
+
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
+
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
-/**
- * Regras do caixa por TURNO.
- */
 @Service
 public class CaixaService {
 
-    private static final String TA = "ABERTURA";
-    private static final String TF = "FECHAMENTO";
+    private static final String ABERTURA = "ABERTURA";
+    private static final String FECHAMENTO = "FECHAMENTO";
     private static final String SANGRIA = "SANGRIA";
     private static final String SUPRIMENTO = "SUPRIMENTO";
+
+    private static final BigDecimal ZERO =
+            BigDecimal.ZERO.setScale(2);
+
+    private static final BigDecimal VALOR_MAXIMO =
+            new BigDecimal("99999999.99");
 
     private final MovimentacaoCaixaRepository movimentacaoRepository;
     private final PagamentoRepository pagamentoRepository;
     private final ProdutoRepository produtoRepository;
+    private final BloqueioFinanceiroService bloqueioFinanceiroService;
 
-    public CaixaService(MovimentacaoCaixaRepository movimentacaoRepository,
-                        PagamentoRepository pagamentoRepository,
-                        ProdutoRepository produtoRepository) {
+    public CaixaService(
+            MovimentacaoCaixaRepository movimentacaoRepository,
+            PagamentoRepository pagamentoRepository,
+            ProdutoRepository produtoRepository,
+            BloqueioFinanceiroService bloqueioFinanceiroService) {
+
         this.movimentacaoRepository = movimentacaoRepository;
         this.pagamentoRepository = pagamentoRepository;
         this.produtoRepository = produtoRepository;
+        this.bloqueioFinanceiroService = bloqueioFinanceiroService;
     }
 
-    // -----------------------------------------------------------------
-    // TURNO ATUAL
-    // -----------------------------------------------------------------
+    // =====================================================
+    // CONSULTAR TURNO ABERTO
+    // =====================================================
 
+    @Transactional(readOnly = true)
     public MovimentacaoCaixa turnoAberto(Long empresaId) {
-        List<MovimentacaoCaixa> ultimas = movimentacaoRepository
-                .findTop20ByEmpresaIdAndTipoOrderByCriadoEmDesc(empresaId, TA);
-        for (MovimentacaoCaixa abertura : ultimas) {
-            LocalDateTime quando = abertura.getCriadoEm();
-            boolean fechadoDepois = movimentacaoRepository
-                    .findByEmpresaIdAndCriadoEmBetween(empresaId, quando, LocalDateTime.now())
-                    .stream()
-                    .anyMatch(m -> TF.equals(m.getTipo()));
-            if (!fechadoDepois) {
-                return abertura;
-            }
-        }
-        return null;
+
+        return movimentacaoRepository
+                .findFirstByEmpresaIdAndTipoInOrderByCriadoEmDescIdDesc(
+                        empresaId,
+                        List.of(ABERTURA, FECHAMENTO))
+                .filter(m -> ABERTURA.equals(m.getTipo()))
+                .orElse(null);
     }
 
-    public MovimentacaoCaixa abrir(Long empresaId, Long usuarioId, BigDecimal valor, String descricao) {
+    // =====================================================
+    // ABERTURA DE CAIXA
+    // =====================================================
+
+    @Transactional
+    public MovimentacaoCaixa abrir(
+            Long empresaId,
+            Long usuarioId,
+            BigDecimal valor,
+            String descricao) {
+
+        bloqueioFinanceiroService.bloquear(empresaId);
+
         if (turnoAberto(empresaId) != null) {
-            throw new IllegalStateException("Ja existe um turno aberto. Feche o caixa antes de abrir outro.");
+
+            throw conflito(
+                    "Ja existe um turno de caixa aberto.");
         }
-        if (valor == null || valor.compareTo(BigDecimal.ZERO) < 0) {
-            valor = BigDecimal.ZERO;
-        }
-        MovimentacaoCaixa m = new MovimentacaoCaixa();
-        m.setEmpresaId(empresaId);
-        m.setUsuarioId(usuarioId);
-        m.setTipo(TA);
-        m.setValor(valor);
-        m.setDescricao(descricao == null ? "Abertura de caixa" : descricao);
-        return movimentacaoRepository.save(m);
+
+        BigDecimal valorAbertura =
+                validarValor(
+                        valor == null ? ZERO : valor,
+                        true);
+
+        return registrarMovimentacao(
+                empresaId,
+                usuarioId,
+                ABERTURA,
+                valorAbertura,
+                descricaoPadrao(
+                        descricao,
+                        "Abertura de caixa"),
+                LocalDateTime.now());
     }
 
-    public MovimentacaoCaixa lancar(Long empresaId, Long usuarioId, String tipo,
-                                    BigDecimal valor, String descricao) {
-        if (turnoAberto(empresaId) == null) {
-            throw new IllegalStateException("Nenhum turno aberto. Abra o caixa primeiro.");
-        }
-        if (valor == null || valor.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Informe um valor maior que zero.");
-        }
-        MovimentacaoCaixa m = new MovimentacaoCaixa();
-        m.setEmpresaId(empresaId);
-        m.setUsuarioId(usuarioId);
-        m.setTipo(tipo);
-        m.setValor(valor);
-        m.setDescricao(descricao);
-        return movimentacaoRepository.save(m);
-    }
+    // =====================================================
+    // LANCAMENTO DE MOVIMENTACAO
+    // =====================================================
 
-    public MovimentacaoCaixa sangria(Long empresaId, Long usuarioId, BigDecimal valor, String descricao) {
-        return lancar(empresaId, usuarioId, SANGRIA, valor,
-                descricao == null ? "Sangria (retirada)" : descricao);
-    }
+    @Transactional
+    public MovimentacaoCaixa lancar(
+            Long empresaId,
+            Long usuarioId,
+            String tipo,
+            BigDecimal valor,
+            String descricao) {
 
-    public MovimentacaoCaixa suprimento(Long empresaId, Long usuarioId, BigDecimal valor, String descricao) {
-        return lancar(empresaId, usuarioId, SUPRIMENTO, valor,
-                descricao == null ? "Suprimento (reforco)" : descricao);
-    }
+        bloqueioFinanceiroService.bloquear(empresaId);
 
-    // -----------------------------------------------------------------
-    // FECHAMENTO
-    // -----------------------------------------------------------------
+        String tipoNormalizado =
+                normalizar(tipo);
 
-    public Map<String, Object> fechar(Long empresaId, Long usuarioId,
-                                      BigDecimal valorInformado, String descricao) {
-        MovimentacaoCaixa abertura = turnoAberto(empresaId);
-        if (abertura == null) {
-            throw new IllegalStateException("Nenhum turno aberto para fechar.");
+        if (!SANGRIA.equals(tipoNormalizado)
+                && !SUPRIMENTO.equals(tipoNormalizado)) {
+
+            throw erro(
+                    "Tipo de movimentacao nao permitido.");
         }
 
-        LocalDateTime inicio = abertura.getCriadoEm();
-        LocalDateTime fim = LocalDateTime.now();
+        MovimentacaoCaixa abertura =
+                exigirTurnoAberto(empresaId);
 
-        List<MovimentacaoCaixa> doTurno = movimentacaoRepository
-                .findByEmpresaIdAndCriadoEmBetween(empresaId, inicio, fim);
+        BigDecimal valorMovimentacao =
+                validarValor(valor, false);
 
-        BigDecimal valorAbertura = nz(abertura.getValor());
-        BigDecimal sangrias = soma(doTurno, SANGRIA);
-        BigDecimal suprimentos = soma(doTurno, SUPRIMENTO);
+        LocalDateTime agora = LocalDateTime.now();
 
-        List<Pagamento> pagamentos = pagamentosDoPeriodo(empresaId, inicio, fim);
+        if (SANGRIA.equals(tipoNormalizado)) {
 
-        BigDecimal vendasTotal = BigDecimal.ZERO;
-        BigDecimal vendasDinheiro = BigDecimal.ZERO;
-        Map<String, BigDecimal> porForma = new LinkedHashMap<>();
-        for (Pagamento p : pagamentos) {
-            BigDecimal v = nz(p.getValor());
-            vendasTotal = vendasTotal.add(v);
-            String forma = p.getForma() == null ? "OUTRO" : p.getForma().toUpperCase();
-            porForma.put(forma, porForma.getOrDefault(forma, BigDecimal.ZERO).add(v));
-            if ("DINHEIRO".equals(forma)) {
-                vendasDinheiro = vendasDinheiro.add(v);
+            BigDecimal saldoDisponivel =
+                    calcularSaldoGaveta(
+                            empresaId,
+                            abertura,
+                            agora);
+
+            if (valorMovimentacao
+                    .compareTo(saldoDisponivel) > 0) {
+
+                throw conflito(
+                        "Saldo insuficiente na gaveta. "
+                        + "Disponivel: R$ "
+                        + saldoDisponivel);
             }
         }
 
-        BigDecimal esperado = valorAbertura
-                .add(vendasDinheiro)
-                .add(suprimentos)
-                .subtract(sangrias)
+        return registrarMovimentacao(
+                empresaId,
+                usuarioId,
+                tipoNormalizado,
+                valorMovimentacao,
+                descricaoPadrao(
+                        descricao,
+                        tipoNormalizado),
+                agora);
+    }
+
+    // =====================================================
+    // SANGRIA
+    // =====================================================
+
+    @Transactional
+    public MovimentacaoCaixa sangria(
+            Long empresaId,
+            Long usuarioId,
+            BigDecimal valor,
+            String descricao) {
+
+        return lancar(
+                empresaId,
+                usuarioId,
+                SANGRIA,
+                valor,
+                descricaoPadrao(
+                        descricao,
+                        "Sangria - retirada de dinheiro"));
+    }
+
+    // =====================================================
+    // SUPRIMENTO
+    // =====================================================
+
+    @Transactional
+    public MovimentacaoCaixa suprimento(
+            Long empresaId,
+            Long usuarioId,
+            BigDecimal valor,
+            String descricao) {
+
+        return lancar(
+                empresaId,
+                usuarioId,
+                SUPRIMENTO,
+                valor,
+                descricaoPadrao(
+                        descricao,
+                        "Suprimento - entrada de dinheiro"));
+    }
+
+    // =====================================================
+    // FECHAMENTO DE CAIXA
+    // =====================================================
+
+    @Transactional
+    public Map<String, Object> fechar(
+            Long empresaId,
+            Long usuarioId,
+            BigDecimal valorInformado,
+            String descricao) {
+
+        bloqueioFinanceiroService.bloquear(empresaId);
+
+        MovimentacaoCaixa abertura =
+                exigirTurnoAberto(empresaId);
+
+        BigDecimal informado =
+                validarValor(valorInformado, true);
+
+        LocalDateTime inicio =
+                abertura.getCriadoEm();
+
+        LocalDateTime fim =
+                LocalDateTime.now();
+
+        List<MovimentacaoCaixa> movimentacoes =
+                movimentacaoRepository.buscarPorPeriodo(
+                        empresaId,
+                        inicio,
+                        fim);
+
+        List<Pagamento> pagamentos =
+                pagamentoRepository.buscarPorPeriodo(
+                        empresaId,
+                        inicio,
+                        fim);
+
+        Map<String, BigDecimal> porForma =
+                totalizarPorForma(pagamentos);
+
+        BigDecimal bruto =
+                somarRecebimentos(pagamentos);
+
+        BigDecimal estornos =
+                somarEstornos(pagamentos);
+
+        BigDecimal liquido =
+                bruto.subtract(estornos);
+
+        BigDecimal dinheiroLiquido =
+                porForma.getOrDefault(
+                        "DINHEIRO",
+                        ZERO);
+
+        BigDecimal dinheiroBruto =
+                somarRecebimentosDinheiro(pagamentos);
+
+        BigDecimal estornosDinheiro =
+                somarEstornosDinheiro(pagamentos);
+
+        BigDecimal sangrias =
+                soma(movimentacoes, SANGRIA);
+
+        BigDecimal suprimentos =
+                soma(movimentacoes, SUPRIMENTO);
+
+        BigDecimal valorAbertura =
+                nz(abertura.getValor());
+
+        BigDecimal esperado =
+                valorAbertura
+                        .add(dinheiroLiquido)
+                        .add(suprimentos)
+                        .subtract(sangrias);
+
+        BigDecimal diferenca =
+                informado.subtract(esperado);
+
+        String situacao =
+                diferenca.signum() == 0
+                        ? "CONFERE"
+                        : diferenca.signum() > 0
+                                ? "SOBRA"
+                                : "FALTA";
+
+        String historico =
+                descricaoPadrao(
+                        descricao,
+                        "Fechamento de caixa")
+                + " | Esperado: " + esperado
+                + " | Informado: " + informado
+                + " | Diferenca: " + diferenca
+                + " | Situacao: " + situacao
+                + " | Recebimentos: " + bruto
+                + " | Estornos: " + estornos;
+
+        MovimentacaoCaixa fechamento =
+                registrarMovimentacao(
+                        empresaId,
+                        usuarioId,
+                        FECHAMENTO,
+                        validarValor(informado, true),
+                        historico,
+                        fim);
+
+        Map<String, Object> resultado =
+                new LinkedHashMap<>();
+
+        resultado.put("idFechamento", fechamento.getId());
+        resultado.put("idAbertura", abertura.getId());
+        resultado.put("turnoInicio", inicio);
+        resultado.put("turnoFim", fim);
+        resultado.put("valorAbertura", valorAbertura);
+
+        resultado.put("vendasTotal", liquido);
+        resultado.put("vendasDinheiro", dinheiroLiquido);
+
+        resultado.put("faturamentoBruto", bruto);
+        resultado.put("faturamentoLiquido", liquido);
+        resultado.put("totalEstornos", estornos);
+
+        resultado.put("recebimentosDinheiro", dinheiroBruto);
+        resultado.put("estornosDinheiro", estornosDinheiro);
+
+        resultado.put("porForma", porForma);
+        resultado.put("sangrias", sangrias);
+        resultado.put("suprimentos", suprimentos);
+
+        resultado.put("esperadoNaGaveta", esperado);
+        resultado.put("valorInformado", informado);
+        resultado.put("diferenca", diferenca);
+        resultado.put("situacao", situacao);
+
+        resultado.put(
+                "quantidadePagamentos",
+                pagamentos.size());
+
+        resultado.put(
+                "quantidadeVendas",
+                contarVendas(pagamentos));
+
+        resultado.put(
+                "quantidadePedidosEstornados",
+                contarPedidosEstornados(pagamentos));
+
+        resultado.put(
+                "mensagem",
+                "Caixa fechado com sucesso.");
+
+        return resultado;
+    }
+
+    // =====================================================
+    // CONSULTAR SALDO DA GAVETA
+    // =====================================================
+
+    @Transactional(readOnly = true)
+    public BigDecimal saldoGaveta(Long empresaId) {
+
+        MovimentacaoCaixa abertura =
+                exigirTurnoAberto(empresaId);
+
+        return calcularSaldoGaveta(
+                empresaId,
+                abertura,
+                LocalDateTime.now());
+    }
+
+    private BigDecimal calcularSaldoGaveta(
+            Long empresaId,
+            MovimentacaoCaixa abertura,
+            LocalDateTime fim) {
+
+        LocalDateTime inicio =
+                abertura.getCriadoEm();
+
+        List<MovimentacaoCaixa> movimentacoes =
+                movimentacaoRepository.buscarPorPeriodo(
+                        empresaId,
+                        inicio,
+                        fim);
+
+        List<Pagamento> pagamentos =
+                pagamentoRepository.buscarPorPeriodo(
+                        empresaId,
+                        inicio,
+                        fim);
+
+        BigDecimal dinheiro =
+                somarRecebimentosDinheiro(pagamentos)
+                        .subtract(
+                                somarEstornosDinheiro(pagamentos));
+
+        return nz(abertura.getValor())
+                .add(dinheiro)
+                .add(soma(movimentacoes, SUPRIMENTO))
+                .subtract(soma(movimentacoes, SANGRIA))
                 .setScale(2, RoundingMode.HALF_UP);
-
-        BigDecimal informado = valorInformado == null ? esperado : valorInformado.setScale(2, RoundingMode.HALF_UP);
-        BigDecimal diferenca = informado.subtract(esperado).setScale(2, RoundingMode.HALF_UP);
-
-        MovimentacaoCaixa fechamento = new MovimentacaoCaixa();
-        fechamento.setEmpresaId(empresaId);
-        fechamento.setUsuarioId(usuarioId);
-        fechamento.setTipo(TF);
-        fechamento.setValor(esperado);
-        fechamento.setDescricao((descricao == null ? "Fechamento de caixa" : descricao)
-                + " | informado: " + informado + " | diferenca: " + diferenca);
-        movimentacaoRepository.save(fechamento);
-
-        Map<String, Object> r = new LinkedHashMap<>();
-        r.put("turnoInicio", inicio);
-        r.put("turnoFim", fim);
-        r.put("valorAbertura", valorAbertura);
-        r.put("vendasTotal", vendasTotal.setScale(2, RoundingMode.HALF_UP));
-        r.put("vendasDinheiro", vendasDinheiro.setScale(2, RoundingMode.HALF_UP));
-        r.put("porForma", porForma);
-        r.put("sangrias", sangrias.setScale(2, RoundingMode.HALF_UP));
-        r.put("suprimentos", suprimentos.setScale(2, RoundingMode.HALF_UP));
-        r.put("esperadoNaGaveta", esperado);
-        r.put("valorInformado", informado);
-        r.put("diferenca", diferenca);
-        r.put("situacao", diferenca.compareTo(BigDecimal.ZERO) == 0 ? "CONFERE"
-                : (diferenca.compareTo(BigDecimal.ZERO) > 0 ? "SOBRA" : "FALTA"));
-        r.put("quantidadePagamentos", pagamentos.size());
-        return r;
     }
 
-    // -----------------------------------------------------------------
-    // RELATORIOS
-    // -----------------------------------------------------------------
+    // =====================================================
+    // RELATORIO FINANCEIRO DIARIO
+    // =====================================================
 
-    public Map<String, Object> relatorioDoDia(Long empresaId, LocalDate data) {
-        LocalDate dia = data == null ? LocalDate.now() : data;
-        LocalDateTime inicio = dia.atStartOfDay();
-        LocalDateTime fim = dia.atTime(LocalTime.MAX);
+    @Transactional(readOnly = true)
+    public Map<String, Object> relatorioDoDia(
+            Long empresaId,
+            LocalDate data) {
 
-        List<MovimentacaoCaixa> movs = movimentacaoRepository
-                .findByEmpresaIdAndCriadoEmBetween(empresaId, inicio, fim);
+        LocalDate dia =
+                data == null
+                        ? LocalDate.now()
+                        : data;
 
-        List<Pagamento> pagamentos = pagamentosDoPeriodo(empresaId, inicio, fim);
+        LocalDateTime inicio =
+                dia.atStartOfDay();
 
-        BigDecimal total = BigDecimal.ZERO;
-        BigDecimal troco = BigDecimal.ZERO;
-        Map<String, BigDecimal> porForma = new LinkedHashMap<>();
-        for (Pagamento p : pagamentos) {
-            total = total.add(nz(p.getValor()));
-            troco = troco.add(nz(p.getTroco()));
-            String forma = p.getForma() == null ? "OUTRO" : p.getForma().toUpperCase();
-            porForma.put(forma, porForma.getOrDefault(forma, BigDecimal.ZERO).add(nz(p.getValor())));
-        }
+        LocalDateTime fim =
+                dia.plusDays(1).atStartOfDay();
 
-        BigDecimal ticket = pagamentos.isEmpty()
-                ? BigDecimal.ZERO
-                : total.divide(BigDecimal.valueOf(pagamentos.size()), 2, RoundingMode.HALF_UP);
+        List<MovimentacaoCaixa> movimentacoes =
+                movimentacaoRepository.buscarPorPeriodo(
+                        empresaId,
+                        inicio,
+                        fim);
 
-        Map<String, Object> r = new LinkedHashMap<>();
-        r.put("data", dia.toString());
-        r.put("faturamento", total.setScale(2, RoundingMode.HALF_UP));
-        r.put("quantidadeVendas", pagamentos.size());
-        r.put("ticketMedio", ticket);
-        r.put("trocoTotal", troco.setScale(2, RoundingMode.HALF_UP));
-        r.put("porFormaPagamento", porForma);
-        r.put("sangrias", soma(movs, SANGRIA).setScale(2, RoundingMode.HALF_UP));
-        r.put("suprimentos", soma(movs, SUPRIMENTO).setScale(2, RoundingMode.HALF_UP));
-        r.put("movimentacoesCaixa", movs.size());
-        return r;
+        List<Pagamento> pagamentos =
+                pagamentoRepository.buscarPorPeriodo(
+                        empresaId,
+                        inicio,
+                        fim);
+
+        BigDecimal bruto =
+                somarRecebimentos(pagamentos);
+
+        BigDecimal estornos =
+                somarEstornos(pagamentos);
+
+        BigDecimal liquido =
+                bruto.subtract(estornos);
+
+        long quantidadeVendas =
+                contarVendas(pagamentos);
+
+        BigDecimal ticketMedio =
+                quantidadeVendas == 0
+                        ? ZERO
+                        : bruto.divide(
+                                BigDecimal.valueOf(
+                                        quantidadeVendas),
+                                2,
+                                RoundingMode.HALF_UP);
+
+        BigDecimal trocoTotal =
+                pagamentos.stream()
+                        .filter(p ->
+                                nz(p.getValor()).signum() > 0)
+                        .map(p -> nz(p.getTroco()))
+                        .reduce(ZERO, BigDecimal::add);
+
+        Map<String, Object> resultado =
+                new LinkedHashMap<>();
+
+        resultado.put("data", dia.toString());
+
+        resultado.put("faturamento", liquido);
+        resultado.put("faturamentoBruto", bruto);
+        resultado.put("faturamentoLiquido", liquido);
+        resultado.put("totalEstornos", estornos);
+
+        resultado.put(
+                "quantidadeVendas",
+                quantidadeVendas);
+
+        resultado.put(
+                "quantidadePagamentos",
+                pagamentos.size());
+
+        resultado.put(
+                "quantidadePedidosEstornados",
+                contarPedidosEstornados(pagamentos));
+
+        resultado.put("ticketMedio", ticketMedio);
+        resultado.put("trocoTotal", trocoTotal);
+
+        resultado.put(
+                "porFormaPagamento",
+                totalizarPorForma(pagamentos));
+
+        resultado.put(
+                "sangrias",
+                soma(movimentacoes, SANGRIA));
+
+        resultado.put(
+                "suprimentos",
+                soma(movimentacoes, SUPRIMENTO));
+
+        resultado.put(
+                "movimentacoesCaixa",
+                movimentacoes.size());
+
+        return resultado;
     }
 
-    /**
-     * Produtos mais vendidos, com NOME do produto e filtro por data.
-     *
-     * @param data  dia a considerar; se vier null, considera todas as vendas.
-     */
-    public List<Map<String, Object>> maisVendidos(Long empresaId, LocalDate data) {
+    // =====================================================
+    // RANKING DE PRODUTOS
+    // =====================================================
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> maisVendidos(
+            Long empresaId,
+            LocalDate data) {
+
         List<Pagamento> pagamentos;
+
         if (data == null) {
-            pagamentos = pagamentoRepository.findAll().stream()
-                    .filter(p -> p.getPedido() != null
-                            && p.getPedido().getEmpresaId() != null
-                            && p.getPedido().getEmpresaId().equals(empresaId))
-                    .toList();
+
+            pagamentos =
+                    pagamentoRepository.buscarPorEmpresa(
+                            empresaId);
+
         } else {
-            pagamentos = pagamentosDoPeriodo(empresaId, data.atStartOfDay(), data.atTime(LocalTime.MAX));
+
+            pagamentos =
+                    pagamentoRepository.buscarPorPeriodo(
+                            empresaId,
+                            data.atStartOfDay(),
+                            data.plusDays(1).atStartOfDay());
         }
 
-        Map<Long, Integer> quantidade = new LinkedHashMap<>();
-        Map<Long, BigDecimal> valor = new LinkedHashMap<>();
+        Set<Long> pedidosProcessados =
+                new HashSet<>();
 
-        for (Pagamento p : pagamentos) {
-            if (p.getPedido() == null || p.getPedido().getItens() == null) continue;
-            for (var item : p.getPedido().getItens()) {
-                Long produtoId = item.getProdutoId();
-                if (produtoId == null) continue;
-                int qtd = item.getQuantidade() == null ? 0 : item.getQuantidade();
-                quantidade.put(produtoId, quantidade.getOrDefault(produtoId, 0) + qtd);
-                valor.put(produtoId, valor.getOrDefault(produtoId, BigDecimal.ZERO).add(nz(item.getTotal())));
+        Map<Long, Long> quantidades =
+                new LinkedHashMap<>();
+
+        Map<Long, BigDecimal> valores =
+                new LinkedHashMap<>();
+
+        for (Pagamento pagamento : pagamentos) {
+
+            if (nz(pagamento.getValor()).signum() <= 0) {
+                continue;
+            }
+
+            var pedido = pagamento.getPedido();
+
+            if (pedido == null
+                    || pedido.getId() == null
+                    || !empresaId.equals(
+                            pedido.getEmpresaId())) {
+
+                continue;
+            }
+
+            if (!"FINALIZADO".equals(pedido.getStatus())) {
+                continue;
+            }
+
+            if (!pedidosProcessados.add(pedido.getId())) {
+                continue;
+            }
+
+            if (pedido.getItens() == null) {
+                continue;
+            }
+
+            for (var item : pedido.getItens()) {
+
+                Long produtoId =
+                        item.getProdutoId();
+
+                if (produtoId == null) {
+                    continue;
+                }
+
+                long quantidade =
+                        item.getQuantidade() == null
+                                ? 0
+                                : item.getQuantidade();
+
+                if (quantidade <= 0) {
+                    continue;
+                }
+
+                quantidades.merge(
+                        produtoId,
+                        quantidade,
+                        Long::sum);
+
+                valores.merge(
+                        produtoId,
+                        nz(item.getTotal()),
+                        BigDecimal::add);
             }
         }
 
-        List<Map<String, Object>> lista = new ArrayList<>();
-        for (Map.Entry<Long, Integer> e : quantidade.entrySet()) {
-            Map<String, Object> linha = new LinkedHashMap<>();
-            linha.put("produtoId", e.getKey());
-            linha.put("produtoNome", nomeDoProduto(e.getKey()));
-            linha.put("quantidadeVendida", e.getValue());
-            linha.put("valorTotal", valor.getOrDefault(e.getKey(), BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP));
-            lista.add(linha);
+        List<Map<String, Object>> ranking =
+                new ArrayList<>();
+
+        for (var entrada : quantidades.entrySet()) {
+
+            Long produtoId =
+                    entrada.getKey();
+
+            Map<String, Object> linha =
+                    new LinkedHashMap<>();
+
+            linha.put("produtoId", produtoId);
+
+            linha.put(
+                    "produtoNome",
+                    nomeDoProduto(
+                            empresaId,
+                            produtoId));
+
+            linha.put(
+                    "quantidadeVendida",
+                    entrada.getValue());
+
+            linha.put(
+                    "valorTotal",
+                    valores.getOrDefault(
+                            produtoId,
+                            ZERO));
+
+            ranking.add(linha);
         }
-        lista.sort((a, b) -> Integer.compare((Integer) b.get("quantidadeVendida"), (Integer) a.get("quantidadeVendida")));
-        return lista;
+
+        ranking.sort((a, b) -> {
+
+            long quantidadeA =
+                    ((Number) a.get(
+                            "quantidadeVendida")).longValue();
+
+            long quantidadeB =
+                    ((Number) b.get(
+                            "quantidadeVendida")).longValue();
+
+            int comparacao =
+                    Long.compare(
+                            quantidadeB,
+                            quantidadeA);
+
+            if (comparacao != 0) {
+                return comparacao;
+            }
+
+            return Long.compare(
+                    ((Number) a.get("produtoId")).longValue(),
+                    ((Number) b.get("produtoId")).longValue());
+        });
+
+        return ranking;
     }
 
-    /** Busca o nome do produto; se nao achar, devolve "Produto <id>". */
-    private String nomeDoProduto(Long produtoId) {
+    // =====================================================
+    // TOTALIZACAO POR FORMA DE PAGAMENTO
+    // =====================================================
+
+    private Map<String, BigDecimal> totalizarPorForma(
+            List<Pagamento> pagamentos) {
+
+        Map<String, BigDecimal> resultado =
+                new LinkedHashMap<>();
+
+        resultado.put("DINHEIRO", ZERO);
+        resultado.put("PIX", ZERO);
+        resultado.put("DEBITO", ZERO);
+        resultado.put("CREDITO", ZERO);
+        resultado.put("VOUCHER", ZERO);
+
+        for (Pagamento pagamento : pagamentos) {
+
+            String forma =
+                    normalizar(pagamento.getForma());
+
+            if (forma.isBlank()) {
+                forma = "OUTRO";
+            }
+
+            resultado.merge(
+                    forma,
+                    nz(pagamento.getValor()),
+                    BigDecimal::add);
+        }
+
+        return resultado;
+    }
+
+    // =====================================================
+    // RECEBIMENTOS E ESTORNOS
+    // =====================================================
+
+    private BigDecimal somarRecebimentos(
+            List<Pagamento> pagamentos) {
+
+        return pagamentos.stream()
+                .map(p -> nz(p.getValor()))
+                .filter(v -> v.signum() > 0)
+                .reduce(ZERO, BigDecimal::add);
+    }
+
+    private BigDecimal somarEstornos(
+            List<Pagamento> pagamentos) {
+
+        return pagamentos.stream()
+                .map(p -> nz(p.getValor()))
+                .filter(v -> v.signum() < 0)
+                .map(BigDecimal::abs)
+                .reduce(ZERO, BigDecimal::add);
+    }
+
+    private BigDecimal somarRecebimentosDinheiro(
+            List<Pagamento> pagamentos) {
+
+        return pagamentos.stream()
+                .filter(p ->
+                        "DINHEIRO".equals(
+                                normalizar(p.getForma())))
+                .map(p -> nz(p.getValor()))
+                .filter(v -> v.signum() > 0)
+                .reduce(ZERO, BigDecimal::add);
+    }
+
+    private BigDecimal somarEstornosDinheiro(
+            List<Pagamento> pagamentos) {
+
+        return pagamentos.stream()
+                .filter(p ->
+                        "DINHEIRO".equals(
+                                normalizar(p.getForma())))
+                .map(p -> nz(p.getValor()))
+                .filter(v -> v.signum() < 0)
+                .map(BigDecimal::abs)
+                .reduce(ZERO, BigDecimal::add);
+    }
+
+    // =====================================================
+    // CONTAGEM DE PEDIDOS
+    // =====================================================
+
+    private long contarVendas(
+            List<Pagamento> pagamentos) {
+
+        return pagamentos.stream()
+                .filter(p ->
+                        nz(p.getValor()).signum() > 0)
+                .filter(p -> p.getPedido() != null)
+                .map(p -> p.getPedido().getId())
+                .filter(id -> id != null)
+                .distinct()
+                .count();
+    }
+
+    private long contarPedidosEstornados(
+            List<Pagamento> pagamentos) {
+
+        return pagamentos.stream()
+                .filter(p ->
+                        nz(p.getValor()).signum() < 0)
+                .filter(p -> p.getPedido() != null)
+                .map(p -> p.getPedido().getId())
+                .filter(id -> id != null)
+                .distinct()
+                .count();
+    }
+
+    // =====================================================
+    // REGISTRAR MOVIMENTACAO
+    // =====================================================
+
+    private MovimentacaoCaixa registrarMovimentacao(
+            Long empresaId,
+            Long usuarioId,
+            String tipo,
+            BigDecimal valor,
+            String descricao,
+            LocalDateTime criadoEm) {
+
+        MovimentacaoCaixa movimentacao =
+                new MovimentacaoCaixa();
+
+        movimentacao.setEmpresaId(empresaId);
+        movimentacao.setUsuarioId(usuarioId);
+        movimentacao.setTipo(tipo);
+        movimentacao.setValor(valor);
+        movimentacao.setDescricao(descricao);
+        movimentacao.setCriadoEm(criadoEm);
+
+        return movimentacaoRepository
+                .saveAndFlush(movimentacao);
+    }
+
+    // =====================================================
+    // VALIDACAO DO TURNO
+    // =====================================================
+
+    private MovimentacaoCaixa exigirTurnoAberto(
+            Long empresaId) {
+
+        MovimentacaoCaixa abertura =
+                turnoAberto(empresaId);
+
+        if (abertura == null) {
+
+            throw conflito(
+                    "Nenhum turno aberto. "
+                    + "Abra o caixa primeiro.");
+        }
+
+        return abertura;
+    }
+
+    // =====================================================
+    // IDENTIFICACAO DO PRODUTO
+    // =====================================================
+
+    private String nomeDoProduto(
+            Long empresaId,
+            Long produtoId) {
+
+        return produtoRepository
+                .findByIdAndEmpresaId(
+                        produtoId,
+                        empresaId)
+                .map(Produto::getNome)
+                .orElse("Produto " + produtoId);
+    }
+
+    // =====================================================
+    // SOMA DE MOVIMENTACOES
+    // =====================================================
+
+    private BigDecimal soma(
+            List<MovimentacaoCaixa> movimentacoes,
+            String tipo) {
+
+        return movimentacoes.stream()
+                .filter(m -> tipo.equals(m.getTipo()))
+                .map(m -> nz(m.getValor()))
+                .reduce(ZERO, BigDecimal::add);
+    }
+
+    // =====================================================
+    // VALIDACAO MONETARIA
+    // =====================================================
+
+    private BigDecimal validarValor(
+            BigDecimal valor,
+            boolean permiteZero) {
+
+        if (valor == null) {
+
+            throw erro("Informe o valor da operacao.");
+        }
+
+        if (valor.signum() < 0) {
+
+            throw erro(
+                    "O valor nao pode ser negativo.");
+        }
+
+        if (!permiteZero && valor.signum() == 0) {
+
+            throw erro(
+                    "Informe um valor maior que zero.");
+        }
+
+        if (valor.compareTo(VALOR_MAXIMO) > 0) {
+
+            throw erro(
+                    "Valor acima do limite permitido.");
+        }
+
         try {
-            Produto p = produtoRepository.findById(produtoId).orElse(null);
-            if (p != null && p.getNome() != null) {
-                return p.getNome();
-            }
-        } catch (Exception e) {
-            // se a busca falhar, cai no nome generico abaixo
+
+            return valor.setScale(
+                    2,
+                    RoundingMode.UNNECESSARY);
+
+        } catch (ArithmeticException e) {
+
+            throw erro(
+                    "Informe um valor com ate "
+                    + "duas casas decimais.");
         }
-        return "Produto " + produtoId;
     }
 
-    // -----------------------------------------------------------------
-    /** Pagamentos da empresa dentro de um periodo. */
-    private List<Pagamento> pagamentosDoPeriodo(Long empresaId, LocalDateTime inicio, LocalDateTime fim) {
-        return pagamentoRepository.findAll().stream()
-                .filter(p -> p.getPedido() != null
-                        && p.getPedido().getEmpresaId() != null
-                        && p.getPedido().getEmpresaId().equals(empresaId))
-                .filter(p -> p.getPagoEm() != null
-                        && !p.getPagoEm().isBefore(inicio)
-                        && !p.getPagoEm().isAfter(fim))
-                .toList();
+    // =====================================================
+    // UTILITARIOS
+    // =====================================================
+
+    private BigDecimal nz(BigDecimal valor) {
+
+        return valor == null ? ZERO : valor;
     }
 
-    private BigDecimal soma(List<MovimentacaoCaixa> lista, String tipo) {
-        BigDecimal t = BigDecimal.ZERO;
-        for (MovimentacaoCaixa m : lista) {
-            if (tipo.equals(m.getTipo())) t = t.add(nz(m.getValor()));
-        }
-        return t;
+    private String normalizar(String valor) {
+
+        return valor == null
+                ? ""
+                : valor.trim()
+                        .toUpperCase(Locale.ROOT);
     }
 
-    private BigDecimal nz(BigDecimal v) {
-        return v == null ? BigDecimal.ZERO : v;
+    private String descricaoPadrao(
+            String descricao,
+            String padrao) {
+
+        return descricao == null || descricao.isBlank()
+                ? padrao
+                : descricao.trim();
+    }
+
+    private ResponseStatusException erro(
+            String mensagem) {
+
+        return new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                mensagem);
+    }
+
+    private ResponseStatusException conflito(
+            String mensagem) {
+
+        return new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                mensagem);
     }
 }
