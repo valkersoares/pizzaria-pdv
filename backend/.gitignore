@@ -1,36 +1,40 @@
-# ---------- COMPILADO ----------
+# Maven
 target/
-build/
 *.class
-*.jar
 
-# ---------- ECLIPSE ----------
+# Eclipse
 .settings/
 .project
 .classpath
-bin/
+.factorypath
 
-# ---------- VS CODE ----------
-.vscode/
-
-# ---------- IDEA ----------
+# IntelliJ e VS Code
 .idea/
 *.iml
+.vscode/
 
-# ---------- SEGREDOS ----------
+# Configuracoes locais e credenciais
+application.properties
 application-local.properties
-*.env
+.env
+.env.*
+!.env.example
 
-# ---------- CUPONS E BACKUPS ----------
-cupons/
-config/
-backups/
+# Frontend compilado
+/src/main/resources/static/
+
+# Cupons gerados pelo sistema
+/cupons/
+
+# Logs
 *.log
+logs/
 
-# ---------- DEPENDENCIAS ----------
-node_modules/
+# Backups e bancos de dados
+*.backup
+*.bak
+*.dump
 
-# ---------- SO ----------
-.DS_Store
+# Arquivos do sistema operacional
 Thumbs.db
-application.properties 
+.DS_Store

@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
-import api, { mensagemErro } from "../services/api";
+
+import api, { carregarEmpresa, mensagemErro } from "../services/api";
+
 import "../styles/app.css";
 
 export default function Empresa() {
@@ -7,112 +9,206 @@ export default function Empresa() {
   const [telefone, setTelefone] = useState("");
   const [endereco, setEndereco] = useState("");
   const [cnpj, setCnpj] = useState("");
+
   const [carregando, setCarregando] = useState(true);
+  const [salvando, setSalvando] = useState(false);
   const [aviso, setAviso] = useState("");
   const [erro, setErro] = useState("");
+  const [carregado, setCarregado] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
+
+  // ==================================================
+  // CARREGAMENTO DA EMPRESA AUTENTICADA
+  // ==================================================
 
   useEffect(() => {
+    let ativo = true;
+
     async function buscar() {
+      setCarregando(true);
+      setCarregado(false);
+      setErro("");
+
       try {
-        const r = await api.get("/empresas/atual");
-        setNome(r.data.nome || "");
-        setTelefone(r.data.telefone || "");
-        setEndereco(r.data.endereco || "");
-        setCnpj(r.data.cnpj || "");
-      } catch (e) {
-        setErro(mensagemErro(e));
+        const resposta = await api.get("/empresas/atual");
+
+        if (!ativo) return;
+
+        const dados = resposta.data || {};
+
+        setNome(dados.nome || "");
+        setTelefone(dados.telefone || "");
+        setEndereco(dados.endereco || "");
+        setCnpj(dados.cnpj || "");
+
+        setCarregado(true);
+      } catch (erro) {
+        if (ativo) {
+          setErro(mensagemErro(erro));
+        }
       } finally {
-        setCarregando(false);
+        if (ativo) {
+          setCarregando(false);
+        }
       }
     }
+
     buscar();
-  }, []);
+
+    return () => {
+      ativo = false;
+    };
+  }, [tentativa]);
+
+  // ==================================================
+  // ATUALIZACAO DOS DADOS
+  // ==================================================
 
   async function salvar(e) {
     e.preventDefault();
+
+    if (salvando || !carregado) return;
+
     setErro("");
     setAviso("");
+
+    const nomeInformado = nome.trim();
+
+    if (!nomeInformado) {
+      setErro("Informe o nome da pizzaria.");
+      return;
+    }
+
+    setSalvando(true);
+
     try {
       await api.put("/empresas/atual", {
-        nome,
-        telefone,
-        endereco,
-        cnpj,
+        nome: nomeInformado,
+        telefone: telefone.trim(),
+        endereco: endereco.trim(),
+        cnpj: cnpj.trim(),
       });
 
-      // Atualiza o nome guardado no navegador, para o cabecalho mudar na hora
-      try {
-        const guardada = JSON.parse(
-          localStorage.getItem("pizzaria_empresa") || "{}",
-        );
-        localStorage.setItem(
-          "pizzaria_empresa",
-          JSON.stringify({ ...guardada, nome }),
-        );
-      } catch {
-        // se falhar, o nome muda no proximo login
-      }
+      // Atualiza os dados informativos da empresa
+      // utilizando a resposta do servidor.
+      const empresa = await carregarEmpresa();
 
-      setAviso("Dados salvos.");
-    } catch (e) {
-      setErro(mensagemErro(e));
+      if (empresa) {
+        setNome(empresa.nome || nomeInformado);
+        setTelefone(empresa.telefone || "");
+        setEndereco(empresa.endereco || "");
+        setCnpj(empresa.cnpj || "");
+
+        setAviso("Dados da pizzaria salvos com sucesso.");
+      } else {
+        setAviso(
+          "Dados salvos. Não foi possível atualizar a consulta da empresa.",
+        );
+      }
+    } catch (erro) {
+      setErro(mensagemErro(erro));
+    } finally {
+      setSalvando(false);
     }
   }
 
+  // ==================================================
+  // CARREGAMENTO
+  // ==================================================
+
   if (carregando) {
-    return <p className="carregando">Carregando...</p>;
+    return <p className="carregando">Carregando dados da pizzaria...</p>;
   }
+
+  // ==================================================
+  // INTERFACE
+  // ==================================================
 
   return (
     <>
       <h1 className="app-titulo">Dados da pizzaria</h1>
 
-      {erro && <div className="aviso aviso-erro">{erro}</div>}
-      {aviso && <div className="aviso aviso-ok">{aviso}</div>}
-
-      <form className="cartao" onSubmit={salvar}>
-        <div className="campo">
-          <label>Nome da pizzaria</label>
-          <input
-            type="text"
-            value={nome}
-            onChange={(e) => setNome(e.target.value)}
-          />
+      {erro && (
+        <div className="aviso aviso-erro" role="alert">
+          {erro}
         </div>
+      )}
 
-        <div className="campo">
-          <label>CNPJ</label>
-          <input
-            type="text"
-            value={cnpj}
-            onChange={(e) => setCnpj(e.target.value)}
-          />
+      {aviso && (
+        <div className="aviso aviso-ok" role="status">
+          {aviso}
         </div>
+      )}
 
-        <div className="campo">
-          <label>Telefone</label>
-          <input
-            type="text"
-            value={telefone}
-            onChange={(e) => setTelefone(e.target.value)}
-          />
-        </div>
+      {!carregado ? (
+        <button
+          type="button"
+          className="botao"
+          onClick={() => setTentativa((v) => v + 1)}
+        >
+          Tentar novamente
+        </button>
+      ) : (
+        <form className="cartao" onSubmit={salvar}>
+          <div className="campo">
+            <label htmlFor="empresa-nome">Nome da pizzaria</label>
 
-        <div className="campo">
-          <label>Endereço</label>
-          <input
-            type="text"
-            value={endereco}
-            onChange={(e) => setEndereco(e.target.value)}
-          />
-        </div>
+            <input
+              id="empresa-nome"
+              type="text"
+              value={nome}
+              onChange={(e) => setNome(e.target.value)}
+              maxLength={150}
+              required
+              disabled={salvando}
+            />
+          </div>
 
-        <div className="rodape-form">
-          <button className="botao" type="submit">
-            Salvar
-          </button>
-        </div>
-      </form>
+          <div className="campo">
+            <label htmlFor="empresa-cnpj">CNPJ</label>
+
+            <input
+              id="empresa-cnpj"
+              type="text"
+              value={cnpj}
+              onChange={(e) => setCnpj(e.target.value)}
+              maxLength={18}
+              disabled={salvando}
+            />
+          </div>
+
+          <div className="campo">
+            <label htmlFor="empresa-telefone">Telefone</label>
+
+            <input
+              id="empresa-telefone"
+              type="tel"
+              value={telefone}
+              onChange={(e) => setTelefone(e.target.value)}
+              maxLength={20}
+              disabled={salvando}
+            />
+          </div>
+
+          <div className="campo">
+            <label htmlFor="empresa-endereco">Endereço</label>
+
+            <input
+              id="empresa-endereco"
+              type="text"
+              value={endereco}
+              onChange={(e) => setEndereco(e.target.value)}
+              disabled={salvando}
+            />
+          </div>
+
+          <div className="rodape-form">
+            <button className="botao" type="submit" disabled={salvando}>
+              {salvando ? "Salvando..." : "Salvar"}
+            </button>
+          </div>
+        </form>
+      )}
     </>
   );
 }

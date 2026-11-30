@@ -23,4 +23,3 @@ public class PublicoController {
                 .orElse(Map.of("nome", "Pizzaria PDV Pro"));
     }
 }
-

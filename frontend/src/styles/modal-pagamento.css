@@ -1,0 +1,829 @@
+/* ==================================================
+   PIZZARIA PDV PRO
+   MODAL PROFISSIONAL DE PAGAMENTO
+================================================== */
+
+.mp-fundo {
+  --mp-fundo: #101114;
+  --mp-painel: #181a1e;
+  --mp-card: #202227;
+  --mp-borda: #30333a;
+  --mp-texto: #f8fafc;
+  --mp-secundario: #9ca3af;
+  --mp-verde: #22c55e;
+  --mp-vermelho: #ef4444;
+
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 24px;
+
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(5px);
+
+  font-family: inherit;
+  color: var(--mp-texto);
+}
+
+.mp-fundo *,
+.mp-fundo *::before,
+.mp-fundo *::after {
+  box-sizing: border-box;
+}
+
+.mp-fundo button,
+.mp-fundo input {
+  font-family: inherit;
+}
+
+.mp-fundo button {
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    opacity 0.18s ease;
+}
+
+.mp-fundo button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.mp-fundo button:focus-visible,
+.mp-fundo input:focus-visible {
+  outline: 2px solid var(--mp-verde);
+  outline-offset: 3px;
+}
+
+/* ==================================================
+   ESTRUTURA PRINCIPAL
+================================================== */
+
+.mp-modal {
+  width: 100%;
+  max-width: 720px;
+  max-height: 94vh;
+  max-height: 94dvh;
+
+  display: flex;
+  flex-direction: column;
+
+  background: var(--mp-painel);
+  border: 1px solid var(--mp-borda);
+  border-radius: 20px;
+
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+
+  overflow: hidden;
+  outline: none;
+
+  animation: mp-entrada 0.2s ease-out;
+}
+
+@keyframes mp-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ==================================================
+   CABECALHO
+================================================== */
+
+.mp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+
+  padding: 22px 26px;
+
+  border-bottom: 1px solid var(--mp-borda);
+}
+
+.mp-header-identidade {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.mp-header-icone {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+
+  display: grid;
+  place-items: center;
+
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid rgba(34, 197, 94, 0.22);
+  border-radius: 13px;
+
+  color: var(--mp-verde);
+}
+
+.mp-header h2 {
+  margin: 0 0 5px;
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--mp-texto);
+}
+
+.mp-header-identidade span {
+  font-size: 13px;
+  color: var(--mp-secundario);
+}
+
+.mp-fechar {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+
+  display: grid;
+  place-items: center;
+
+  background: var(--mp-card);
+  border: 1px solid var(--mp-borda);
+  border-radius: 10px;
+
+  color: var(--mp-secundario);
+}
+
+.mp-fechar:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: var(--mp-vermelho);
+  color: var(--mp-vermelho);
+}
+
+/* ==================================================
+   CORPO DO MODAL
+================================================== */
+
+.mp-corpo {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+
+  padding: 24px 26px;
+
+  scrollbar-width: thin;
+  scrollbar-color: #42454d transparent;
+}
+
+.mp-corpo::-webkit-scrollbar {
+  width: 6px;
+}
+
+.mp-corpo::-webkit-scrollbar-thumb {
+  background: #42454d;
+  border-radius: 10px;
+}
+
+/* ==================================================
+   TOTAL A RECEBER
+================================================== */
+
+.mp-total {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+
+  padding: 24px 16px;
+
+  background: linear-gradient(135deg, #14291e, #19221d);
+
+  border: 1px solid rgba(34, 197, 94, 0.25);
+  border-radius: 14px;
+}
+
+.mp-total span {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+  color: #86efac;
+}
+
+.mp-total strong {
+  font-size: clamp(30px, 6vw, 46px);
+  font-weight: 800;
+  letter-spacing: -1.5px;
+  font-variant-numeric: tabular-nums;
+  color: #4ade80;
+  overflow-wrap: anywhere;
+}
+
+/* ==================================================
+   MODOS DE PAGAMENTO
+================================================== */
+
+.mp-modos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+
+  padding: 5px;
+
+  background: var(--mp-fundo);
+  border: 1px solid var(--mp-borda);
+  border-radius: 11px;
+}
+
+.mp-modos button {
+  min-height: 44px;
+  padding: 10px;
+
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mp-secundario);
+}
+
+.mp-modos button.ativo {
+  background: var(--mp-card);
+  border-color: #41454e;
+  color: var(--mp-texto);
+}
+
+.mp-modos button:hover:not(:disabled) {
+  color: var(--mp-texto);
+}
+
+.mp-rotulo {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mp-texto);
+}
+
+/* ==================================================
+   FORMAS DE PAGAMENTO
+================================================== */
+
+.mp-formas {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mp-forma {
+  position: relative;
+
+  min-width: 0;
+  min-height: 94px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  padding: 12px 6px;
+
+  background: var(--mp-card);
+  border: 1px solid var(--mp-borda);
+  border-radius: 12px;
+
+  color: var(--mp-secundario);
+}
+
+.mp-forma span {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.mp-forma:hover:not(:disabled) {
+  background: #292c32;
+  border-color: #525660;
+  color: var(--mp-texto);
+}
+
+.mp-forma.ativa {
+  background: rgba(34, 197, 94, 0.1);
+  border-color: var(--mp-verde);
+  color: #4ade80;
+}
+
+.mp-forma.ativa::after {
+  content: "";
+
+  position: absolute;
+  top: 8px;
+  right: 8px;
+
+  width: 7px;
+  height: 7px;
+
+  background: var(--mp-verde);
+  border-radius: 50%;
+}
+
+/* ==================================================
+   CAMPOS MONETARIOS
+================================================== */
+
+.mp-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.mp-campo label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mp-texto);
+}
+
+.mp-input-linha {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.mp-input-linha input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 50px;
+
+  padding: 12px 15px;
+
+  background: var(--mp-fundo);
+  border: 1px solid var(--mp-borda);
+  border-radius: 10px;
+
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+
+  color: var(--mp-texto);
+}
+
+.mp-input-linha input::placeholder {
+  color: #626772;
+}
+
+.mp-input-linha input:focus {
+  border-color: var(--mp-verde);
+}
+
+.mp-secundario {
+  padding: 10px 16px;
+
+  background: var(--mp-card);
+  border: 1px solid var(--mp-borda);
+  border-radius: 10px;
+
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--mp-texto);
+}
+
+.mp-secundario:hover:not(:disabled) {
+  border-color: var(--mp-verde);
+  color: #4ade80;
+}
+
+/* ==================================================
+   DINHEIRO E TROCO
+================================================== */
+
+.mp-dinheiro {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  padding: 18px;
+
+  background: var(--mp-card);
+  border: 1px solid var(--mp-borda);
+  border-radius: 12px;
+}
+
+.mp-troco {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  padding: 16px;
+
+  background: rgba(34, 197, 94, 0.08);
+  border: 1px solid rgba(34, 197, 94, 0.18);
+  border-radius: 10px;
+}
+
+.mp-troco span {
+  font-size: 14px;
+  font-weight: 600;
+  color: #86efac;
+}
+
+.mp-troco strong {
+  font-size: 27px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #4ade80;
+  overflow-wrap: anywhere;
+}
+
+/* ==================================================
+   ADICIONAR PAGAMENTO
+================================================== */
+
+.mp-adicionar {
+  min-height: 46px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+
+  padding: 12px;
+
+  background: rgba(34, 197, 94, 0.08);
+  border: 1px dashed rgba(34, 197, 94, 0.55);
+  border-radius: 10px;
+
+  font-size: 14px;
+  font-weight: 600;
+  color: #4ade80;
+}
+
+.mp-adicionar:hover:not(:disabled) {
+  background: rgba(34, 197, 94, 0.17);
+  border-color: var(--mp-verde);
+}
+
+/* ==================================================
+   LISTA DE PAGAMENTOS
+================================================== */
+
+.mp-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mp-vazio {
+  margin: 0;
+  padding: 22px 12px;
+
+  background: var(--mp-fundo);
+  border: 1px dashed var(--mp-borda);
+  border-radius: 10px;
+
+  font-size: 13px;
+  text-align: center;
+  color: var(--mp-secundario);
+}
+
+.mp-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+
+  padding: 13px 15px;
+
+  background: var(--mp-card);
+  border: 1px solid var(--mp-borda);
+  border-radius: 10px;
+}
+
+.mp-item > div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.mp-item strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mp-texto);
+  overflow-wrap: anywhere;
+}
+
+.mp-item > strong {
+  font-variant-numeric: tabular-nums;
+  color: #4ade80;
+}
+
+.mp-item small {
+  font-size: 12px;
+  color: var(--mp-secundario);
+}
+
+.mp-remover {
+  width: 34px;
+  height: 34px;
+
+  display: grid;
+  place-items: center;
+
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.18);
+  border-radius: 8px;
+
+  color: #f87171;
+}
+
+.mp-remover:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: var(--mp-vermelho);
+}
+
+/* ==================================================
+   RESUMO FINANCEIRO
+================================================== */
+
+.mp-resumo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  padding: 18px;
+
+  background: var(--mp-fundo);
+  border: 1px solid var(--mp-borda);
+  border-radius: 12px;
+}
+
+.mp-resumo > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mp-resumo span {
+  font-size: 13px;
+  color: var(--mp-secundario);
+}
+
+.mp-resumo strong {
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--mp-texto);
+  overflow-wrap: anywhere;
+}
+
+.mp-resumo > div:nth-child(2) {
+  padding: 13px 0;
+
+  border-top: 1px solid var(--mp-borda);
+  border-bottom: 1px solid var(--mp-borda);
+}
+
+.mp-resumo > div:nth-child(2) strong {
+  font-size: 23px;
+  color: #fbbf24;
+}
+
+.mp-resumo > div:last-child strong {
+  color: #4ade80;
+}
+
+/* ==================================================
+   MENSAGENS E SEGURANCA
+================================================== */
+
+.mp-erro {
+  padding: 14px 16px;
+
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  border-radius: 10px;
+
+  font-size: 13px;
+  line-height: 1.6;
+  color: #fca5a5;
+  overflow-wrap: anywhere;
+}
+
+.mp-seguranca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  padding: 12px 14px;
+
+  background: rgba(59, 130, 246, 0.07);
+  border: 1px solid rgba(59, 130, 246, 0.18);
+  border-radius: 10px;
+
+  color: #93c5fd;
+}
+
+.mp-seguranca svg {
+  flex-shrink: 0;
+}
+
+.mp-seguranca span {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* ==================================================
+   RODAPE
+================================================== */
+
+.mp-footer {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 12px;
+
+  padding: 20px 26px;
+
+  background: var(--mp-painel);
+  border-top: 1px solid var(--mp-borda);
+}
+
+.mp-voltar,
+.mp-confirmar {
+  min-height: 52px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  padding: 12px 16px;
+
+  border-radius: 11px;
+
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.mp-voltar {
+  background: var(--mp-card);
+  border: 1px solid var(--mp-borda);
+  color: var(--mp-texto);
+}
+
+.mp-voltar:hover:not(:disabled) {
+  background: #30333a;
+}
+
+.mp-confirmar {
+  background: #16a34a;
+  border: 1px solid #22c55e;
+
+  color: #ffffff;
+
+  box-shadow: 0 4px 18px rgba(22, 163, 74, 0.15);
+}
+
+.mp-confirmar:hover:not(:disabled) {
+  background: #15803d;
+}
+
+.mp-confirmar svg {
+  flex-shrink: 0;
+}
+
+.mp-confirmar:disabled {
+  box-shadow: none;
+}
+
+/* ==================================================
+   RESPONSIVIDADE - TABLETS E CELULARES
+================================================== */
+
+@media (max-width: 640px) {
+  .mp-fundo {
+    padding: 12px;
+  }
+
+  .mp-modal {
+    max-height: 96vh;
+    max-height: 96dvh;
+    border-radius: 15px;
+  }
+
+  .mp-header {
+    padding: 16px;
+  }
+
+  .mp-header h2 {
+    font-size: 18px;
+  }
+
+  .mp-header-icone {
+    width: 42px;
+    height: 42px;
+  }
+
+  .mp-corpo {
+    padding: 16px;
+    gap: 15px;
+  }
+
+  .mp-total {
+    padding: 20px 12px;
+  }
+
+  .mp-formas {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .mp-forma {
+    min-height: 80px;
+  }
+
+  .mp-footer {
+    padding: 15px 16px;
+    grid-template-columns: 1fr 2fr;
+    gap: 8px;
+  }
+
+  .mp-voltar,
+  .mp-confirmar {
+    font-size: 13px;
+    padding: 10px;
+  }
+
+  .mp-dinheiro,
+  .mp-resumo {
+    padding: 14px;
+  }
+}
+
+@media (max-width: 380px) {
+  .mp-fundo {
+    padding: 6px;
+  }
+
+  .mp-header,
+  .mp-corpo,
+  .mp-footer {
+    padding: 12px;
+  }
+
+  .mp-formas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mp-input-linha {
+    flex-direction: column;
+  }
+
+  .mp-secundario {
+    min-height: 40px;
+  }
+
+  .mp-footer {
+    grid-template-columns: 1fr;
+  }
+
+  .mp-item {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .mp-item strong {
+    font-size: 12px;
+  }
+}
+
+/* ==================================================
+   ACESSIBILIDADE
+================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .mp-modal {
+    animation: none;
+  }
+
+  .mp-fundo button {
+    transition: none;
+  }
+}

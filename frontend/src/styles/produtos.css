@@ -1,0 +1,964 @@
+/* =====================================================
+   PIZZARIA PDV PRO
+   CADASTRO PROFISSIONAL DE PRODUTOS
+===================================================== */
+
+.produtos-premium {
+  --prod-fundo: #101820;
+  --prod-painel: #19232e;
+  --prod-card: #202c38;
+  --prod-borda: #303e4d;
+  --prod-texto: #f1f5f9;
+  --prod-secundario: #94a3b8;
+
+  --prod-verde: #22c55e;
+  --prod-azul: #3b82f6;
+  --prod-roxo: #a855f7;
+  --prod-amarelo: #fbbf24;
+  --prod-vermelho: #ef4444;
+
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+
+  width: 100%;
+  min-width: 0;
+
+  color: var(--prod-texto);
+  font-size: 14px;
+}
+
+.produtos-premium *,
+.produtos-premium *::before,
+.produtos-premium *::after {
+  box-sizing: border-box;
+}
+
+.produtos-premium h2,
+.produtos-premium h3,
+.produtos-premium p {
+  margin: 0;
+}
+
+/* =====================================================
+   CABECALHO
+===================================================== */
+
+.prod-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+
+  gap: 20px;
+  padding: 24px;
+
+  background: linear-gradient(125deg, #202d39, #19232e 65%, #182b27);
+
+  border: 1px solid var(--prod-borda);
+  border-radius: 15px;
+}
+
+.prod-identidade {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+
+  min-width: 0;
+}
+
+.prod-header-icone {
+  display: grid;
+  place-items: center;
+
+  width: 58px;
+  height: 58px;
+
+  flex-shrink: 0;
+
+  color: #4ade80;
+  background: rgba(34, 197, 94, 0.12);
+
+  border: 1px solid rgba(34, 197, 94, 0.2);
+  border-radius: 13px;
+}
+
+.prod-header h2 {
+  font-size: clamp(21px, 2.3vw, 29px);
+  font-weight: 750;
+  letter-spacing: -0.5px;
+}
+
+.prod-header p {
+  margin-top: 7px;
+
+  color: var(--prod-secundario);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.prod-header-acoes {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* =====================================================
+   INDICADORES
+===================================================== */
+
+.prod-indicadores {
+  display: grid;
+
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+
+  gap: 14px;
+}
+
+.prod-indicador {
+  --prod-indicador-cor: var(--prod-azul);
+
+  position: relative;
+  overflow: hidden;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+
+  gap: 15px;
+
+  min-width: 0;
+  min-height: 112px;
+
+  padding: 19px;
+
+  background: var(--prod-painel);
+
+  border: 1px solid var(--prod-borda);
+  border-radius: 12px;
+
+  transition:
+    border-color 0.2s,
+    transform 0.2s;
+}
+
+.prod-indicador::before {
+  content: "";
+
+  position: absolute;
+  top: 0;
+  left: 0;
+
+  width: 100%;
+  height: 3px;
+
+  background: var(--prod-indicador-cor);
+}
+
+.prod-indicador:hover {
+  transform: translateY(-2px);
+  border-color: var(--prod-indicador-cor);
+}
+
+.prod-indicador:nth-child(1) {
+  --prod-indicador-cor: #60a5fa;
+}
+
+.prod-indicador:nth-child(2) {
+  --prod-indicador-cor: #4ade80;
+}
+
+.prod-indicador:nth-child(3) {
+  --prod-indicador-cor: #c084fc;
+}
+
+.prod-indicador:nth-child(4) {
+  --prod-indicador-cor: #fbbf24;
+}
+
+.prod-indicador:nth-child(5) {
+  --prod-indicador-cor: #f87171;
+}
+
+.prod-indicador > span {
+  color: var(--prod-secundario);
+
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.prod-indicador > strong {
+  color: var(--prod-indicador-cor);
+
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* =====================================================
+   ALERTA DE ESTOQUE
+===================================================== */
+
+.prod-alerta-estoque {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+
+  gap: 15px;
+  padding: 17px;
+
+  color: #fde68a;
+  background: rgba(251, 191, 36, 0.07);
+
+  border: 1px solid rgba(251, 191, 36, 0.28);
+  border-radius: 11px;
+}
+
+.prod-alerta-estoque > svg {
+  color: #fbbf24;
+  flex-shrink: 0;
+}
+
+.prod-alerta-estoque > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.prod-alerta-estoque strong {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.prod-alerta-estoque p {
+  margin-top: 5px;
+
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* =====================================================
+   CARTOES
+===================================================== */
+
+.produtos-premium .cartao {
+  min-width: 0;
+
+  margin: 0;
+  padding: 22px;
+
+  color: var(--prod-texto);
+  background: var(--prod-painel);
+
+  border: 1px solid var(--prod-borda);
+  border-radius: 13px;
+
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+}
+
+.produtos-premium .cad-sub {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  margin-bottom: 20px;
+
+  color: var(--prod-texto);
+
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.produtos-premium .cad-sub svg {
+  color: #60a5fa;
+  flex-shrink: 0;
+}
+
+/* =====================================================
+   FORMULARIO
+===================================================== */
+
+.prod-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+
+  min-width: 0;
+
+  margin: 0;
+  padding: 0;
+
+  border: none;
+}
+
+.produtos-premium .cad-linha {
+  display: flex;
+  flex-wrap: wrap;
+
+  gap: 16px;
+
+  margin: 0;
+}
+
+.produtos-premium .campo {
+  display: flex;
+  flex-direction: column;
+
+  flex: 1 1 180px;
+
+  gap: 8px;
+  min-width: 0;
+}
+
+.produtos-premium .campo.grande {
+  flex: 2 1 320px;
+}
+
+.produtos-premium .campo label {
+  color: var(--prod-secundario);
+
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.produtos-premium input,
+.produtos-premium select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+
+  padding: 11px 13px;
+
+  color: var(--prod-texto);
+  background: var(--prod-fundo);
+
+  border: 1px solid var(--prod-borda);
+  border-radius: 8px;
+
+  color-scheme: dark;
+
+  font: inherit;
+  font-size: 13px;
+
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.produtos-premium input::placeholder {
+  color: #64748b;
+}
+
+.produtos-premium input:hover:not(:disabled),
+.produtos-premium select:hover:not(:disabled) {
+  border-color: #526477;
+}
+
+.produtos-premium input:focus,
+.produtos-premium select:focus {
+  outline: none;
+
+  border-color: #3b82f6;
+
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.13);
+}
+
+.produtos-premium input:disabled,
+.produtos-premium select:disabled {
+  color: #8293a6;
+  background: #202b36;
+
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+
+.produtos-premium .cad-dica {
+  padding: 12px 14px;
+
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.07);
+
+  border: 1px solid rgba(59, 130, 246, 0.18);
+  border-radius: 8px;
+
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* =====================================================
+   CONFIGURACOES DE ESTOQUE
+===================================================== */
+
+.prod-secao-estoque {
+  display: flex;
+  flex-direction: column;
+
+  gap: 17px;
+  padding: 19px;
+
+  background: rgba(15, 23, 42, 0.22);
+
+  border: 1px solid var(--prod-borda);
+  border-radius: 11px;
+}
+
+.prod-secao-estoque .cad-sub {
+  margin-bottom: 0;
+}
+
+.prod-secao-estoque .cad-sub svg {
+  color: #4ade80;
+}
+
+.produtos-premium #prod-saldo:disabled {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* =====================================================
+   BOTOES
+===================================================== */
+
+.produtos-premium .botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 8px;
+
+  min-height: 42px;
+  padding: 10px 16px;
+
+  color: #ffffff;
+  background: #16a34a;
+
+  border: 1px solid transparent;
+  border-radius: 8px;
+
+  font-size: 12px;
+  font-weight: 700;
+
+  text-decoration: none;
+  cursor: pointer;
+
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    transform 0.2s;
+}
+
+.produtos-premium .botao:hover:not(:disabled) {
+  background: #15803d;
+  transform: translateY(-1px);
+}
+
+.produtos-premium .botao-claro {
+  color: #cbd5e1;
+  background: var(--prod-card);
+
+  border-color: var(--prod-borda);
+}
+
+.produtos-premium .botao-claro:hover:not(:disabled) {
+  color: #ffffff;
+  background: #2d3c4c;
+
+  border-color: #536578;
+}
+
+.produtos-premium .botao-perigo {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.09);
+
+  border-color: rgba(239, 68, 68, 0.23);
+}
+
+.produtos-premium .botao-perigo:hover:not(:disabled) {
+  color: #ffffff;
+  background: #b91c1c;
+
+  border-color: #ef4444;
+}
+
+.produtos-premium .botao:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.produtos-premium .botao svg {
+  flex-shrink: 0;
+}
+
+.produtos-premium .rodape-form {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+
+  gap: 10px;
+  padding-top: 17px;
+
+  border-top: 1px solid var(--prod-borda);
+}
+
+/* =====================================================
+   BUSCA E FILTROS
+===================================================== */
+
+.produtos-premium .cad-busca {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+
+  gap: 12px;
+
+  margin-bottom: 18px;
+}
+
+.prod-busca {
+  position: relative;
+
+  flex: 1 1 280px;
+
+  min-width: 0;
+}
+
+.prod-busca > svg {
+  position: absolute;
+
+  top: 50%;
+  left: 13px;
+
+  transform: translateY(-50%);
+
+  color: var(--prod-secundario);
+
+  pointer-events: none;
+}
+
+.produtos-premium .prod-busca input {
+  padding-left: 40px;
+}
+
+.produtos-premium .cad-busca > select {
+  flex: 0 1 240px;
+}
+
+/* =====================================================
+   TABELA DE PRODUTOS
+===================================================== */
+
+.prod-tabela-scroll {
+  width: 100%;
+  min-width: 0;
+
+  overflow-x: auto;
+
+  border: 1px solid var(--prod-borda);
+  border-radius: 9px;
+
+  scrollbar-width: thin;
+  scrollbar-color: #46576a transparent;
+}
+
+.produtos-premium .tabela {
+  width: 100%;
+  min-width: 950px;
+
+  margin: 0;
+
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.produtos-premium .tabela thead {
+  background: #24313e;
+}
+
+.produtos-premium .tabela th {
+  padding: 14px;
+
+  color: var(--prod-secundario);
+
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+
+  white-space: nowrap;
+}
+
+.produtos-premium .tabela td {
+  padding: 15px 14px;
+
+  color: var(--prod-texto);
+
+  border-bottom: 1px solid var(--prod-borda);
+
+  font-size: 13px;
+  vertical-align: middle;
+}
+
+.produtos-premium .tabela tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.produtos-premium .tabela tbody tr:hover {
+  background: rgba(148, 163, 184, 0.04);
+}
+
+.produtos-premium .tabela td:first-child {
+  min-width: 170px;
+  max-width: 300px;
+
+  overflow-wrap: anywhere;
+}
+
+.produtos-premium .tabela td:nth-child(3),
+.produtos-premium .tabela td:nth-child(4),
+.produtos-premium .tabela td:nth-child(5),
+.produtos-premium .tabela td:nth-child(6) {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.produtos-premium .cad-dinheiro {
+  color: #4ade80;
+  font-weight: 750;
+}
+
+.produtos-premium .cad-marca {
+  display: block;
+
+  margin-top: 5px;
+
+  color: var(--prod-secundario);
+  font-size: 10px;
+}
+
+.produtos-premium .linha-alerta {
+  background: rgba(251, 191, 36, 0.045);
+}
+
+.produtos-premium .cad-falta {
+  color: #fbbf24;
+  font-weight: 750;
+}
+
+.produtos-premium .vazio {
+  padding: 45px 20px !important;
+
+  color: var(--prod-secundario);
+
+  text-align: center;
+}
+
+.produtos-premium .cad-acoes {
+  display: flex;
+  align-items: center;
+
+  gap: 8px;
+
+  white-space: nowrap;
+}
+
+.produtos-premium .cad-acoes .botao {
+  min-height: 34px;
+  padding: 8px 11px;
+
+  font-size: 11px;
+}
+
+/* =====================================================
+   STATUS DOS PRODUTOS
+===================================================== */
+
+.prod-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 6px;
+  padding: 6px 9px;
+
+  border: 1px solid transparent;
+  border-radius: 6px;
+
+  font-size: 10px;
+  font-weight: 750;
+
+  white-space: nowrap;
+}
+
+.prod-status::before {
+  content: "";
+
+  width: 6px;
+  height: 6px;
+
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.prod-status.ativo {
+  color: #4ade80;
+  background: rgba(34, 197, 94, 0.1);
+
+  border-color: rgba(34, 197, 94, 0.18);
+}
+
+.prod-status.inativo {
+  color: #94a3b8;
+  background: rgba(148, 163, 184, 0.09);
+
+  border-color: rgba(148, 163, 184, 0.18);
+}
+
+/* =====================================================
+   MENSAGENS
+===================================================== */
+
+.produtos-premium .aviso {
+  display: flex;
+  align-items: center;
+
+  gap: 10px;
+
+  margin: 0;
+  padding: 14px 17px;
+
+  border: 1px solid transparent;
+  border-radius: 9px;
+
+  font-size: 13px;
+  line-height: 1.6;
+
+  overflow-wrap: anywhere;
+}
+
+.produtos-premium .aviso svg {
+  flex-shrink: 0;
+}
+
+.produtos-premium .aviso-erro {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.08);
+
+  border-color: rgba(239, 68, 68, 0.25);
+}
+
+.produtos-premium .aviso-ok {
+  color: #86efac;
+  background: rgba(34, 197, 94, 0.08);
+
+  border-color: rgba(34, 197, 94, 0.25);
+}
+
+/* =====================================================
+   RESPONSIVIDADE — NOTEBOOKS
+===================================================== */
+
+@media (max-width: 1350px) {
+  .prod-indicadores {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1000px) {
+  .produtos-premium .cartao {
+    padding: 18px;
+  }
+
+  .prod-indicadores {
+    gap: 12px;
+  }
+
+  .prod-indicador {
+    min-height: 100px;
+    padding: 16px;
+  }
+}
+
+/* =====================================================
+   RESPONSIVIDADE — TABLETS
+===================================================== */
+
+@media (max-width: 768px) {
+  .produtos-premium {
+    gap: 16px;
+  }
+
+  .prod-header {
+    padding: 18px;
+  }
+
+  .prod-header-icone {
+    width: 48px;
+    height: 48px;
+  }
+
+  .prod-header-icone svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .prod-header-acoes {
+    width: 100%;
+  }
+
+  .prod-header-acoes .botao {
+    flex: 1;
+  }
+
+  .prod-indicadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .prod-indicador > strong {
+    font-size: 27px;
+  }
+
+  .produtos-premium .cad-linha {
+    gap: 12px;
+  }
+
+  .produtos-premium .campo.grande {
+    flex-basis: 100%;
+  }
+
+  .produtos-premium .cad-busca > select {
+    flex: 1 1 180px;
+  }
+
+  .prod-secao-estoque {
+    padding: 15px;
+  }
+}
+
+/* =====================================================
+   RESPONSIVIDADE — CELULARES
+===================================================== */
+
+@media (max-width: 480px) {
+  .produtos-premium {
+    gap: 13px;
+  }
+
+  .prod-header {
+    padding: 15px;
+    border-radius: 11px;
+  }
+
+  .prod-identidade {
+    align-items: flex-start;
+    gap: 11px;
+  }
+
+  .prod-header h2 {
+    font-size: 20px;
+  }
+
+  .prod-header p {
+    font-size: 11px;
+  }
+
+  .prod-indicadores {
+    gap: 9px;
+  }
+
+  .prod-indicador {
+    min-height: 96px;
+    padding: 13px;
+  }
+
+  .prod-indicador > span {
+    font-size: 11px;
+  }
+
+  .prod-indicador > strong {
+    font-size: 25px;
+  }
+
+  .prod-indicador:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .produtos-premium .cartao {
+    padding: 14px;
+  }
+
+  .produtos-premium .cad-sub {
+    font-size: 14px;
+  }
+
+  .produtos-premium .campo {
+    flex-basis: 100%;
+  }
+
+  .produtos-premium .rodape-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .produtos-premium .rodape-form .botao {
+    width: 100%;
+  }
+
+  .produtos-premium .cad-busca {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .prod-busca,
+  .produtos-premium .cad-busca > select {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .prod-alerta-estoque {
+    padding: 13px;
+  }
+
+  .prod-alerta-estoque .botao {
+    width: 100%;
+  }
+
+  .prod-secao-estoque {
+    padding: 12px;
+  }
+}
+
+@media (max-width: 350px) {
+  .prod-indicadores {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* =====================================================
+   ACESSIBILIDADE
+===================================================== */
+
+.produtos-premium button:focus-visible,
+.produtos-premium a:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .produtos-premium *,
+  .produtos-premium *::before,
+  .produtos-premium *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .prod-indicador:hover,
+  .produtos-premium .botao:hover {
+    transform: none;
+  }
+}
+
+/* =====================================================
+   FIM — CADASTRO PROFISSIONAL DE PRODUTOS
+===================================================== */

@@ -12,28 +12,40 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
     List<Usuario> findByEmpresaIdAndAtivoTrue(Long empresaId);
 
-    Optional<Usuario> findByEmpresaIdAndEmail(Long empresaId, String email);
+    Optional<Usuario> findByEmpresaIdAndEmail(
+            Long empresaId, String email);
 
-    boolean existsByEmpresaIdAndEmail(Long empresaId, String email);
+    boolean existsByEmpresaIdAndEmail(
+            Long empresaId, String email);
 
-    // ----------------------------------------------------------------
-    // Multiempresa: no login o email vem sem a empresa, porque e
-    // justamente a empresa que o sistema precisa descobrir.
-    // ----------------------------------------------------------------
+    // Busca por email - compatibilidade com o sistema atual
 
-    /** Busca o usuario so pelo email. */
     List<Usuario> findAllByEmail(String email);
 
-    /**
-     * Busca o usuario pelo email e devolve o primeiro.
-     */
     default Optional<Usuario> findFirstByEmail(String email) {
         List<Usuario> lista = findAllByEmail(email);
+
         if (lista == null || lista.isEmpty()) {
             return Optional.empty();
         }
+
         return Optional.of(lista.get(0));
     }
 
     boolean existsByEmail(String email);
+
+    // Nova estrutura de autenticacao
+
+    List<Usuario> findAllByEmailIgnoreCase(String email);
+
+    boolean existsByEmailIgnoreCase(String email);
+
+    boolean existsByEmpresaIdAndEmailIgnoreCase(
+            Long empresaId, String email);
+
+    List<Usuario> findAllByEmpresaIdAndEmailIgnoreCase(
+            Long empresaId, String email);
+
+    Optional<Usuario> findByIdAndEmpresaId(
+            Long id, Long empresaId);
 }
