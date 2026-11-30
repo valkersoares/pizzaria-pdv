@@ -1047,6 +1047,1094 @@ function CadastroProdutos() {
 // CONTROLE DE ACESSO
 // =====================================================
 
+function CentralCardapio() {
+  const [aba, setAba] = useState("produtos");
+  return (
+    <div>
+      <nav
+        className="cartao cad-acoes"
+        aria-label="Central de cardápio"
+        style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}
+      >
+        <button
+          type="button"
+          className={aba === "produtos" ? "botao" : "botao botao-claro"}
+          aria-pressed={aba === "produtos"}
+          onClick={() => setAba("produtos")}
+        >
+          Produtos
+        </button>
+        <Link className="botao botao-claro" to="/categorias">
+          Categorias
+        </Link>
+        <button
+          type="button"
+          className={aba === "tamanhos" ? "botao" : "botao botao-claro"}
+          aria-pressed={aba === "tamanhos"}
+          onClick={() => setAba("tamanhos")}
+        >
+          Tamanhos
+        </button>
+        <button
+          type="button"
+          className={aba === "adicionais" ? "botao" : "botao botao-claro"}
+          aria-pressed={aba === "adicionais"}
+          onClick={() => setAba("adicionais")}
+        >
+          Adicionais
+        </button>
+      </nav>
+      <div hidden={aba !== "produtos"}>
+        <CadastroProdutos />
+      </div>
+      <div hidden={aba !== "tamanhos"}>
+        <CadastroTamanhos />
+      </div>
+      <div hidden={aba !== "adicionais"}>
+        <CadastroAdicionais />
+      </div>
+    </div>
+  );
+}
+
+function CadastroTamanhos() {
+  const [lista, setLista] = useState([]);
+  const [busca, setBusca] = useState("");
+  const [filtro, setFiltro] = useState("TODOS");
+  const [erro, setErro] = useState("");
+  const [aviso, setAviso] = useState("");
+  const [carregando, setCarregando] = useState(true);
+  const [disponivel, setDisponivel] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [form, setForm] = useState(null);
+  const trava = useRef(false);
+  const montado = useRef(false);
+  const consulta = useRef(null);
+  const carregar = useCallback(async () => {
+    consulta.current?.abort();
+    const controller = new AbortController();
+    consulta.current = controller;
+    setCarregando(true);
+    setDisponivel(false);
+    setErro("");
+    try {
+      const r = await api.get("/tamanhos", { signal: controller.signal });
+      if (!controller.signal.aborted) {
+        setLista(asLista(r.data));
+        setDisponivel(true);
+      }
+    } catch (e) {
+      if (!controller.signal.aborted) setErro(mensagemErro(e));
+    } finally {
+      if (!controller.signal.aborted) setCarregando(false);
+    }
+  }, []);
+  useEffect(() => {
+    montado.current = true;
+    carregar();
+    return () => {
+      montado.current = false;
+      consulta.current?.abort();
+    };
+  }, [carregar]);
+  const bloqueado = ocupado || carregando || !disponivel;
+  function abrir(t) {
+    if (bloqueado || trava.current) return;
+    setErro("");
+    setAviso("");
+    setForm({
+      id: t?.id,
+      nome: t?.nome ?? "",
+      descricao: t?.descricao ?? "",
+      diametroCm: String(t?.diametroCm ?? ""),
+      diametroOriginal: t?.diametroCm,
+      fatias: String(t?.fatias ?? 1),
+      maxSabores: String(t?.maxSabores ?? 1),
+      multiplicador: String(t?.multiplicador ?? 1),
+      ordemExibicao: String(t?.ordemExibicao ?? 0),
+      ativo: t?.ativo !== false,
+    });
+  }
+  function campo(chave, valor) {
+    setForm((f) => ({ ...f, [chave]: valor }));
+  }
+  function inteiro(valor, min, max, nome) {
+    const n = Number(valor);
+    if (
+      !/^\d+$/.test(String(valor)) ||
+      !Number.isSafeInteger(n) ||
+      n < min ||
+      n > max
+    )
+      throw new Error(`${nome}: informe um inteiro entre ${min} e ${max}.`);
+    return n;
+  }
+  async function executar(acao, mensagem) {
+    if (trava.current || bloqueado || !podeGerenciar()) return;
+    trava.current = true;
+    setOcupado(true);
+    setErro("");
+    setAviso("");
+    try {
+      await acao();
+      if (!montado.current) return;
+      setForm(null);
+      setAviso(mensagem);
+      await carregar();
+    } catch (e) {
+      if (!montado.current) return;
+      if (!e.response || e.response.status >= 500) {
+        setDisponivel(false);
+        setForm(null);
+        setErro(
+          "Resultado não confirmado. Atualize a lista e confira o registro antes de repetir.",
+        );
+      } else setErro(e.response.data?.erro || mensagemErro(e));
+    } finally {
+      trava.current = false;
+      if (montado.current) setOcupado(false);
+    }
+  }
+  async function salvar(e) {
+    e.preventDefault();
+    if (!form || bloqueado || trava.current) return;
+    let corpo;
+    try {
+      const nome = form.nome.trim();
+      if (!nome || nome.length > 50)
+        throw new Error("Informe um nome de até 50 caracteres.");
+      if (form.descricao.length > 250)
+        throw new Error("Descrição muito longa.");
+      const fatias = inteiro(form.fatias, 1, 100, "Fatias");
+      const multiplicador = validarDecimal(
+        form.multiplicador,
+        3,
+        999.999,
+        "Multiplicador",
+      );
+      const diametroCm = form.diametroCm.trim()
+        ? validarDecimal(form.diametroCm, 2, 999.99, "Diâmetro")
+        : null;
+      if (multiplicador <= 0 || diametroCm === 0)
+        throw new Error(
+          "Multiplicador e diâmetro informado devem ser positivos.",
+        );
+      if (diametroCm === null && form.diametroOriginal != null)
+        throw new Error(
+          "O servidor ainda não permite apagar um diâmetro registrado.",
+        );
+      corpo = {
+        nome,
+        descricao: form.descricao.trim(),
+        diametroCm,
+        fatias,
+        maxSabores: inteiro(form.maxSabores, 1, fatias, "Máximo de sabores"),
+        multiplicador,
+        ordemExibicao: inteiro(form.ordemExibicao, 0, 9999, "Ordem"),
+        ativo: form.ativo,
+      };
+    } catch (e) {
+      setErro(e.message);
+      return;
+    }
+    await executar(
+      () =>
+        form.id
+          ? api.put(`/tamanhos/${form.id}`, corpo)
+          : api.post("/tamanhos", corpo),
+      "Tamanho salvo com sucesso.",
+    );
+  }
+  function alternar(t) {
+    const ativo = t.ativo === false;
+    if (
+      bloqueado ||
+      form ||
+      !window.confirm(`${ativo ? "Ativar" : "Desativar"} o tamanho ${t.nome}?`)
+    )
+      return;
+    executar(
+      () => api.patch(`/tamanhos/${t.id}/status`, { ativo }),
+      "Situação atualizada.",
+    );
+  }
+  const filtrados = lista.filter(
+    (t) =>
+      String(t.nome || "")
+        .toLowerCase()
+        .includes(busca.trim().toLowerCase()) &&
+      (filtro === "TODOS" || (t.ativo !== false) === (filtro === "ATIVOS")),
+  );
+  return (
+    <div className="produtos-premium">
+      <header className="prod-header">
+        <div className="prod-identidade">
+          <div className="prod-header-icone">
+            <Package size={28} />
+          </div>
+          <div>
+            <h2>Tamanhos de pizzas</h2>
+            <p>Configure dimensões, sabores e multiplicadores.</p>
+          </div>
+        </div>
+        <div className="prod-header-acoes">
+          <button
+            className="botao botao-claro"
+            disabled={ocupado || carregando || !!form}
+            onClick={carregar}
+          >
+            <RefreshCw size={17} /> Atualizar
+          </button>
+          <button
+            className="botao"
+            disabled={bloqueado || !!form}
+            onClick={() => abrir()}
+          >
+            <Plus size={17} /> Novo tamanho
+          </button>
+        </div>
+      </header>
+      {erro && (
+        <div className="aviso aviso-erro" role="alert">
+          {erro}
+        </div>
+      )}
+      {aviso && (
+        <div className="aviso aviso-ok" role="status">
+          {aviso}
+        </div>
+      )}
+      <section className="prod-indicadores">
+        {[
+          ["Cadastrados", lista.length],
+          ["Ativos", lista.filter((t) => t.ativo !== false).length],
+          ["Inativos", lista.filter((t) => t.ativo === false).length],
+        ].map(([titulo, valor]) => (
+          <div className="prod-indicador" key={titulo}>
+            <span>{titulo}</span>
+            <strong>{disponivel ? valor : "—"}</strong>
+          </div>
+        ))}
+      </section>
+      {form && (
+        <form className="cartao" onSubmit={salvar}>
+          <h3 className="cad-sub">
+            {form.id ? "Editar tamanho" : "Novo tamanho"}
+          </h3>
+          <fieldset className="prod-fieldset" disabled={bloqueado}>
+            <div className="cad-linha">
+              <div className="campo grande">
+                <label htmlFor="tam-nome">Nome</label>
+                <input
+                  id="tam-nome"
+                  autoFocus
+                  required
+                  maxLength={50}
+                  value={form.nome}
+                  onChange={(e) => campo("nome", e.target.value)}
+                />
+              </div>
+              <div className="campo grande">
+                <label htmlFor="tam-desc">Descrição</label>
+                <input
+                  id="tam-desc"
+                  maxLength={250}
+                  value={form.descricao}
+                  onChange={(e) => campo("descricao", e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="cad-linha">
+              {[
+                ["diametroCm", "Diâmetro (cm)", "decimal"],
+                ["fatias", "Fatias", "numeric"],
+                ["maxSabores", "Máximo de sabores", "numeric"],
+                ["multiplicador", "Multiplicador", "decimal"],
+                ["ordemExibicao", "Ordem de exibição", "numeric"],
+              ].map(([chave, titulo, modo]) => (
+                <div className="campo" key={chave}>
+                  <label htmlFor={`tam-${chave}`}>{titulo}</label>
+                  <input
+                    id={`tam-${chave}`}
+                    inputMode={modo}
+                    required={chave !== "diametroCm"}
+                    value={form[chave]}
+                    onChange={(e) => campo(chave, e.target.value)}
+                  />
+                </div>
+              ))}
+            </div>
+            <div className="cad-linha">
+              <div className="campo">
+                <label htmlFor="tam-ativo">Situação</label>
+                <select
+                  id="tam-ativo"
+                  value={String(form.ativo)}
+                  onChange={(e) => campo("ativo", e.target.value === "true")}
+                >
+                  <option value="true">Ativo</option>
+                  <option value="false">Inativo</option>
+                </select>
+              </div>
+            </div>
+            <p className="cad-dica">
+              O multiplicador incide sobre o preço base. Exemplo: R$ 40,00 × 1,3
+              = R$ 52,00. Preços fixos por tamanho serão integrados
+              posteriormente.
+            </p>
+            <div className="rodape-form">
+              <button type="submit" className="botao" disabled={bloqueado}>
+                {ocupado ? "Salvando..." : "Salvar tamanho"}
+              </button>
+              <button
+                type="button"
+                className="botao botao-claro"
+                disabled={ocupado}
+                onClick={() => {
+                  setForm(null);
+                  setErro("");
+                }}
+              >
+                Cancelar
+              </button>
+            </div>
+          </fieldset>
+        </form>
+      )}
+      <section className="cartao">
+        <h3 className="cad-sub">Tamanhos cadastrados</h3>
+        <div className="cad-busca">
+          <div className="prod-busca">
+            <Search size={18} />
+            <input
+              aria-label="Buscar tamanho"
+              placeholder="Buscar tamanho..."
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+            />
+          </div>
+          <select
+            aria-label="Filtrar tamanhos"
+            value={filtro}
+            onChange={(e) => setFiltro(e.target.value)}
+          >
+            <option value="TODOS">Todos</option>
+            <option value="ATIVOS">Ativos</option>
+            <option value="INATIVOS">Inativos</option>
+          </select>
+        </div>
+        <div className="prod-tabela-scroll">
+          <table className="tabela">
+            <thead>
+              <tr>
+                {[
+                  "Nome",
+                  "Diâmetro (cm)",
+                  "Fatias",
+                  "Máx. sabores",
+                  "Multiplicador",
+                  "Ordem",
+                  "Situação",
+                  "Ações",
+                ].map((t) => (
+                  <th key={t}>{t}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {!disponivel || carregando || !filtrados.length ? (
+                <tr>
+                  <td colSpan={8} className="vazio">
+                    {carregando
+                      ? "Carregando..."
+                      : !disponivel
+                        ? "Atualize a consulta."
+                        : "Nenhum tamanho encontrado."}
+                  </td>
+                </tr>
+              ) : (
+                filtrados.map((t) => (
+                  <tr key={t.id}>
+                    <td>
+                      <strong>{t.nome}</strong>
+                      {t.descricao && <small> · {t.descricao}</small>}
+                    </td>
+                    <td>{quantidade(t.diametroCm)}</td>
+                    <td>{t.fatias}</td>
+                    <td>{t.maxSabores}</td>
+                    <td>{quantidade(t.multiplicador)}×</td>
+                    <td>{t.ordemExibicao}</td>
+                    <td>
+                      <span
+                        className={
+                          "prod-status " +
+                          (t.ativo === false ? "inativo" : "ativo")
+                        }
+                      >
+                        {t.ativo === false ? "INATIVO" : "ATIVO"}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="cad-acoes">
+                        <button
+                          className="botao botao-claro"
+                          disabled={bloqueado || !!form}
+                          onClick={() => abrir(t)}
+                        >
+                          <Pencil size={15} /> Editar
+                        </button>
+                        <button
+                          className="botao botao-claro"
+                          disabled={bloqueado || !!form}
+                          onClick={() => alternar(t)}
+                        >
+                          {t.ativo === false ? "Ativar" : "Desativar"}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function CadastroAdicionais() {
+  const [lista, setLista] = useState([]);
+  const [busca, setBusca] = useState("");
+  const [filtro, setFiltro] = useState("TODOS");
+  const [erro, setErro] = useState("");
+  const [aviso, setAviso] = useState("");
+  const [carregando, setCarregando] = useState(true);
+  const [disponivel, setDisponivel] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [form, setForm] = useState(null);
+  const [precos, setPrecos] = useState(null);
+  const trava = useRef(false);
+  const montado = useRef(false);
+  const consulta = useRef(null);
+  const carregar = useCallback(async () => {
+    consulta.current?.abort();
+    const controller = new AbortController();
+    consulta.current = controller;
+    setCarregando(true);
+    setDisponivel(false);
+    setErro("");
+    try {
+      const r = await api.get("/adicionais", { signal: controller.signal });
+      if (!controller.signal.aborted) {
+        setLista(asLista(r.data));
+        setDisponivel(true);
+      }
+    } catch (e) {
+      if (!controller.signal.aborted) setErro(mensagemErro(e));
+    } finally {
+      if (!controller.signal.aborted) setCarregando(false);
+    }
+  }, []);
+  useEffect(() => {
+    montado.current = true;
+    carregar();
+    return () => {
+      montado.current = false;
+      consulta.current?.abort();
+    };
+  }, [carregar]);
+  const bloqueado = ocupado || carregando || !disponivel;
+  function abrir(t) {
+    if (bloqueado || trava.current) return;
+    setErro("");
+    setAviso("");
+    setForm({
+      id: t?.id,
+      nome: t?.nome ?? "",
+      descricao: t?.descricao ?? "",
+      tipo: t?.tipo ?? "BORDA",
+      preco: String(t?.preco ?? 0),
+      quantidadeMaxima: String(t?.quantidadeMaxima ?? 1),
+      ordemExibicao: String(t?.ordemExibicao ?? 0),
+      ativo: t?.ativo !== false,
+    });
+  }
+  function campo(chave, valor) {
+    setForm((f) => ({ ...f, [chave]: valor }));
+  }
+  function inteiro(valor, min, max, nome) {
+    const n = Number(valor);
+    if (
+      !/^\d+$/.test(String(valor)) ||
+      !Number.isSafeInteger(n) ||
+      n < min ||
+      n > max
+    )
+      throw new Error(`${nome}: informe um inteiro entre ${min} e ${max}.`);
+    return n;
+  }
+  async function executar(acao, mensagem) {
+    if (trava.current || bloqueado || !podeGerenciar()) return;
+    trava.current = true;
+    setOcupado(true);
+    setErro("");
+    setAviso("");
+    try {
+      await acao();
+      if (!montado.current) return;
+      setForm(null);
+      setAviso(mensagem);
+      await carregar();
+    } catch (e) {
+      if (!montado.current) return;
+      if (!e.response || e.response.status >= 500) {
+        setDisponivel(false);
+        setForm(null);
+        setErro(
+          "Resultado não confirmado. Atualize a lista e confira o registro antes de repetir.",
+        );
+      } else setErro(e.response.data?.erro || mensagemErro(e));
+    } finally {
+      trava.current = false;
+      if (montado.current) setOcupado(false);
+    }
+  }
+  async function salvar(e) {
+    e.preventDefault();
+    if (!form || bloqueado || trava.current) return;
+    let corpo;
+    try {
+      const nome = form.nome.trim();
+      if (!nome || nome.length > 100)
+        throw new Error("Informe um nome de até 100 caracteres.");
+      if (form.descricao.length > 250)
+        throw new Error("Descrição muito longa.");
+      if (!["BORDA", "COMPLEMENTO"].includes(form.tipo))
+        throw new Error("Tipo inválido.");
+      corpo = {
+        nome,
+        descricao: form.descricao.trim(),
+        tipo: form.tipo,
+        preco: validarDecimal(form.preco, 2, 99999999.99, "Preço base"),
+        quantidadeMaxima: inteiro(
+          form.quantidadeMaxima,
+          1,
+          100,
+          "Quantidade máxima",
+        ),
+        ordemExibicao: inteiro(form.ordemExibicao, 0, 9999, "Ordem"),
+        ativo: form.ativo,
+      };
+    } catch (e) {
+      setErro(e.message);
+      return;
+    }
+    await executar(
+      () =>
+        form.id
+          ? api.put(`/adicionais/${form.id}`, corpo)
+          : api.post("/adicionais", corpo),
+      "Adicional salvo com sucesso.",
+    );
+  }
+  function alternar(t) {
+    const ativo = t.ativo === false;
+    if (
+      bloqueado ||
+      form ||
+      precos ||
+      !window.confirm(
+        `${ativo ? "Ativar" : "Desativar"} o adicional ${t.nome}?`,
+      )
+    )
+      return;
+    executar(
+      () => api.patch(`/adicionais/${t.id}/status`, { ativo }),
+      "Situação atualizada.",
+    );
+  }
+  const filtrados = lista.filter(
+    (t) =>
+      String(t.nome || "")
+        .toLowerCase()
+        .includes(busca.trim().toLowerCase()) &&
+      (filtro === "TODOS" || (t.ativo !== false) === (filtro === "ATIVOS")),
+  );
+  return (
+    <div className="produtos-premium">
+      <header className="prod-header">
+        <div className="prod-identidade">
+          <div className="prod-header-icone">
+            <Package size={28} />
+          </div>
+          <div>
+            <h2>Adicionais e bordas</h2>
+            <p>Gerencie bordas, complementos e preços base.</p>
+          </div>
+        </div>
+        <div className="prod-header-acoes">
+          <button
+            className="botao botao-claro"
+            disabled={ocupado || carregando || !!form || !!precos}
+            onClick={carregar}
+          >
+            <RefreshCw size={17} /> Atualizar
+          </button>
+          <button
+            className="botao"
+            disabled={bloqueado || !!form || !!precos}
+            onClick={() => abrir()}
+          >
+            <Plus size={17} /> Novo adicional
+          </button>
+        </div>
+      </header>
+      {erro && (
+        <div className="aviso aviso-erro" role="alert">
+          {erro}
+        </div>
+      )}
+      {aviso && (
+        <div className="aviso aviso-ok" role="status">
+          {aviso}
+        </div>
+      )}
+      <section className="prod-indicadores">
+        {[
+          ["Cadastrados", lista.length],
+          ["Ativos", lista.filter((t) => t.ativo !== false).length],
+          ["Inativos", lista.filter((t) => t.ativo === false).length],
+        ].map(([titulo, valor]) => (
+          <div className="prod-indicador" key={titulo}>
+            <span>{titulo}</span>
+            <strong>{disponivel ? valor : "—"}</strong>
+          </div>
+        ))}
+      </section>
+      {precos && (
+        <PrecosAdicional adicional={precos} fechar={() => setPrecos(null)} />
+      )}
+      {form && (
+        <form className="cartao" onSubmit={salvar}>
+          <h3 className="cad-sub">
+            {form.id ? "Editar adicional" : "Novo adicional"}
+          </h3>
+          <fieldset className="prod-fieldset" disabled={bloqueado}>
+            <div className="cad-linha">
+              <div className="campo grande">
+                <label htmlFor="ad-nome">Nome</label>
+                <input
+                  id="ad-nome"
+                  autoFocus
+                  required
+                  maxLength={100}
+                  value={form.nome}
+                  onChange={(e) => campo("nome", e.target.value)}
+                />
+              </div>
+              <div className="campo grande">
+                <label htmlFor="ad-desc">Descrição</label>
+                <input
+                  id="ad-desc"
+                  maxLength={250}
+                  value={form.descricao}
+                  onChange={(e) => campo("descricao", e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="cad-linha">
+              {[
+                ["preco", "Preço base (R$)", "decimal"],
+                ["quantidadeMaxima", "Quantidade máxima", "numeric"],
+                ["ordemExibicao", "Ordem de exibição", "numeric"],
+              ].map(([chave, titulo, modo]) => (
+                <div className="campo" key={chave}>
+                  <label htmlFor={`ad-${chave}`}>{titulo}</label>
+                  <input
+                    id={`ad-${chave}`}
+                    inputMode={modo}
+                    required
+                    value={form[chave]}
+                    onChange={(e) => campo(chave, e.target.value)}
+                  />
+                </div>
+              ))}
+            </div>
+            <div className="cad-linha">
+              <div className="campo">
+                <label htmlFor="ad-tipo">Tipo</label>
+                <select
+                  id="ad-tipo"
+                  value={form.tipo}
+                  onChange={(e) => campo("tipo", e.target.value)}
+                >
+                  <option value="BORDA">Borda</option>
+                  <option value="COMPLEMENTO">Complemento</option>
+                </select>
+              </div>
+              <div className="campo">
+                <label htmlFor="ad-ativo">Situação</label>
+                <select
+                  id="ad-ativo"
+                  value={String(form.ativo)}
+                  onChange={(e) => campo("ativo", e.target.value === "true")}
+                >
+                  <option value="true">Ativo</option>
+                  <option value="false">Inativo</option>
+                </select>
+              </div>
+            </div>
+            <p className="cad-dica">
+              O preço base será utilizado quando não houver preço específico
+              ativo por tamanho. A integração dos preços específicos será feita
+              na próxima etapa.
+            </p>
+            <div className="rodape-form">
+              <button type="submit" className="botao" disabled={bloqueado}>
+                {ocupado ? "Salvando..." : "Salvar adicional"}
+              </button>
+              <button
+                type="button"
+                className="botao botao-claro"
+                disabled={ocupado}
+                onClick={() => {
+                  setForm(null);
+                  setErro("");
+                }}
+              >
+                Cancelar
+              </button>
+            </div>
+          </fieldset>
+        </form>
+      )}
+      <section className="cartao">
+        <h3 className="cad-sub">Adicionais cadastrados</h3>
+        <div className="cad-busca">
+          <div className="prod-busca">
+            <Search size={18} />
+            <input
+              aria-label="Buscar adicional"
+              placeholder="Buscar adicional..."
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+            />
+          </div>
+          <select
+            aria-label="Filtrar adicionais"
+            value={filtro}
+            onChange={(e) => setFiltro(e.target.value)}
+          >
+            <option value="TODOS">Todos</option>
+            <option value="ATIVOS">Ativos</option>
+            <option value="INATIVOS">Inativos</option>
+          </select>
+        </div>
+        <div className="prod-tabela-scroll">
+          <table className="tabela">
+            <thead>
+              <tr>
+                {[
+                  "Nome",
+                  "Tipo",
+                  "Preço base",
+                  "Quantidade máxima",
+                  "Ordem",
+                  "Situação",
+                  "Ações",
+                ].map((t) => (
+                  <th key={t}>{t}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {!disponivel || carregando || !filtrados.length ? (
+                <tr>
+                  <td colSpan={7} className="vazio">
+                    {carregando
+                      ? "Carregando..."
+                      : !disponivel
+                        ? "Atualize a consulta."
+                        : "Nenhum adicional encontrado."}
+                  </td>
+                </tr>
+              ) : (
+                filtrados.map((t) => (
+                  <tr key={t.id}>
+                    <td>
+                      <strong>{t.nome}</strong>
+                      {t.descricao && <small> · {t.descricao}</small>}
+                    </td>
+                    <td>{t.tipo === "BORDA" ? "Borda" : "Complemento"}</td>
+                    <td>{dinheiro(t.preco)}</td>
+                    <td>{t.quantidadeMaxima}</td>
+                    <td>{t.ordemExibicao}</td>
+                    <td>
+                      <span
+                        className={
+                          "prod-status " +
+                          (t.ativo === false ? "inativo" : "ativo")
+                        }
+                      >
+                        {t.ativo === false ? "INATIVO" : "ATIVO"}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="cad-acoes">
+                        <button
+                          className="botao botao-claro"
+                          disabled={bloqueado || !!form || !!precos}
+                          onClick={() => abrir(t)}
+                        >
+                          <Pencil size={15} /> Editar
+                        </button>
+                        <button
+                          type="button"
+                          className="botao botao-claro"
+                          disabled={bloqueado || !!form || !!precos}
+                          onClick={() => setPrecos(t)}
+                        >
+                          Preços por tamanho
+                        </button>
+                        <button
+                          className="botao botao-claro"
+                          disabled={bloqueado || !!form || !!precos}
+                          onClick={() => alternar(t)}
+                        >
+                          {t.ativo === false ? "Ativar" : "Desativar"}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function PrecosAdicional({ adicional, fechar }) {
+  const [dados, setDados] = useState(null);
+  const [erro, setErro] = useState("");
+  const [aviso, setAviso] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const trava = useRef(false);
+  const consulta = useRef(null);
+  const carregar = useCallback(async () => {
+    consulta.current?.abort();
+    const c = new AbortController();
+    consulta.current = c;
+    setDados(null);
+    setErro("");
+    try {
+      const [t, p, a] = await Promise.all([
+        api.get("/tamanhos", { signal: c.signal }),
+        api.get(`/adicionais-tamanhos/adicional/${adicional.id}`, {
+          signal: c.signal,
+        }),
+        api.get(`/adicionais/${adicional.id}`, { signal: c.signal }),
+      ]);
+      const regras = asLista(p.data);
+      const linhas = asLista(t.data).map((tamanho) => {
+        const regra = regras.find(
+          (r) => String(r.tamanhoId) === String(tamanho.id),
+        );
+        return { tamanho, regra, valor: String(regra?.preco ?? a.data.preco) };
+      });
+      if (!c.signal.aborted) setDados({ adicional: a.data, linhas });
+    } catch (e) {
+      if (!c.signal.aborted) setErro(mensagemErro(e));
+    }
+  }, [adicional.id]);
+  useEffect(() => {
+    carregar();
+    return () => consulta.current?.abort();
+  }, [carregar]);
+  async function salvar(linha, base) {
+    if (trava.current || !dados || !podeGerenciar()) return;
+    let preco;
+    try {
+      if (!base)
+        preco = validarDecimal(
+          linha.valor,
+          2,
+          99999999.99,
+          "Preço personalizado",
+        );
+    } catch (e) {
+      setErro(e.message);
+      return;
+    }
+    if (base && (!linha.regra || linha.regra.ativo === false)) return;
+    trava.current = true;
+    setOcupado(true);
+    setErro("");
+    setAviso("");
+    try {
+      if (base)
+        await api.patch(`/adicionais-tamanhos/${linha.regra.id}/status`, {
+          ativo: false,
+        });
+      else
+        await api.post("/adicionais-tamanhos", {
+          adicionalId: adicional.id,
+          tamanhoId: linha.tamanho.id,
+          preco,
+          ativo: true,
+        });
+      await carregar();
+      setAviso("Operação registrada. Confira os valores atualizados.");
+    } catch (e) {
+      if (!e.response || e.response.status >= 500) {
+        setDados(null);
+        setErro(
+          "Resultado não confirmado. Atualize a consulta antes de repetir.",
+        );
+      } else setErro(e.response.data?.erro || mensagemErro(e));
+    } finally {
+      trava.current = false;
+      setOcupado(false);
+    }
+  }
+  return (
+    <section className="cartao">
+      <h3 className="cad-sub">Preços por tamanho — {adicional.nome}</h3>
+      <p className="cad-dica">
+        Salve cada tamanho individualmente. Usar preço base desativa a regra
+        personalizada. Zero é um preço válido. Ao atualizar, valores ainda não
+        salvos serão descartados.
+      </p>
+      {erro && (
+        <div className="aviso aviso-erro" role="alert">
+          {erro}
+        </div>
+      )}
+      {aviso && (
+        <div className="aviso aviso-ok" role="status">
+          {aviso}
+        </div>
+      )}
+      <div className="cad-acoes">
+        <button
+          type="button"
+          className="botao botao-claro"
+          disabled={ocupado}
+          onClick={carregar}
+        >
+          Atualizar preços
+        </button>
+        <button
+          type="button"
+          className="botao botao-claro"
+          disabled={ocupado}
+          onClick={fechar}
+        >
+          Fechar
+        </button>
+      </div>
+      {!dados ? (
+        <p className="cad-dica">
+          {erro ? "Atualize para consultar os preços." : "Carregando preços..."}
+        </p>
+      ) : (
+        <div className="prod-tabela-scroll">
+          <table className="tabela">
+            <thead>
+              <tr>
+                {[
+                  "Tamanho",
+                  "Preço base",
+                  "Personalizado",
+                  "Preço aplicado",
+                  "Ações",
+                ].map((t) => (
+                  <th key={t}>{t}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {dados.linhas.map((l) => {
+                const ativo = l.regra && l.regra.ativo !== false;
+                const disponivel =
+                  l.tamanho.ativo !== false && dados.adicional.ativo !== false;
+                return (
+                  <tr key={l.tamanho.id}>
+                    <td>
+                      <strong>{l.tamanho.nome}</strong>
+                      {l.tamanho.ativo === false && " (inativo)"}
+                    </td>
+                    <td>{dinheiro(dados.adicional.preco)}</td>
+                    <td>
+                      <div className="campo">
+                        <input
+                          aria-label={`Preço de ${l.tamanho.nome}`}
+                          inputMode="decimal"
+                          disabled={ocupado}
+                          value={l.valor}
+                          onChange={(e) => {
+                            const valor = e.target.value;
+                            setDados((d) => ({
+                              ...d,
+                              linhas: d.linhas.map((x) =>
+                                x.tamanho.id === l.tamanho.id
+                                  ? { ...x, valor }
+                                  : x,
+                              ),
+                            }));
+                          }}
+                        />
+                      </div>
+                      <small>
+                        {ativo ? "Personalizado ativo" : "Usando preço base"}
+                      </small>
+                    </td>
+                    <td>
+                      {disponivel
+                        ? dinheiro(
+                            ativo ? l.regra.preco : dados.adicional.preco,
+                          )
+                        : "Indisponível"}
+                    </td>
+                    <td>
+                      <div className="cad-acoes">
+                        <button
+                          type="button"
+                          className="botao"
+                          disabled={ocupado}
+                          onClick={() => salvar(l, false)}
+                        >
+                          Salvar preço
+                        </button>
+                        <button
+                          type="button"
+                          className="botao botao-claro"
+                          disabled={ocupado || !ativo}
+                          onClick={() => salvar(l, true)}
+                        >
+                          Usar preço base
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+              {!dados.linhas.length && (
+                <tr>
+                  <td colSpan={5}>Nenhum tamanho cadastrado.</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function Produtos() {
   if (!podeGerenciar()) {
     return (
@@ -1068,5 +2156,5 @@ export default function Produtos() {
     );
   }
 
-  return <CadastroProdutos />;
+  return <CentralCardapio />;
 }

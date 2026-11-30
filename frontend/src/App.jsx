@@ -1,86 +1,80 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  Outlet,
+} from "react-router-dom";
 
 import Login from "./pages/login";
 import Layout from "./pages/layout";
 import Protegida from "./pages/protegida";
+
+import PdvLayout from "./components/pdv/PdvLayout";
 
 import Dashboard from "./pages/dashboard";
 import Pdv from "./pages/pdv";
 import Mesas from "./pages/mesas";
 import Produtos from "./pages/produtos";
 import Categorias from "./pages/categorias";
-import Estoque from "./pages/estoque";
 import Caixa from "./pages/caixa";
 import Relatorios from "./pages/relatorios";
 import Impressora from "./pages/impressora";
 import Configuracao from "./pages/configuracao";
 import Empresa from "./pages/empresa";
+import Estoque from "./pages/estoque";
 
 import "./styles/app.css";
-
-// =====================================================
-// PIZZARIA PDV PRO - ROTAS DO SISTEMA
-// =====================================================
 
 export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* =============================================
-            ROTAS PUBLICAS
-        ============================================= */}
+        {/* ROTAS PÚBLICAS */}
 
         <Route path="/login" element={<Login />} />
 
         <Route path="/configuracao" element={<Configuracao />} />
 
-        {/* =============================================
-            ROTAS PROTEGIDAS
-        ============================================= */}
+        {/* ROTAS PROTEGIDAS */}
 
         <Route
           element={
             <Protegida>
-              <Layout />
+              <Outlet />
             </Protegida>
           }
         >
-          {/* DASHBOARD GERENCIAL */}
+          {/* AMBIENTE OPERACIONAL */}
 
-          <Route path="/dashboard" element={<Dashboard />} />
+          <Route element={<PdvLayout />}>
+            <Route path="/pdv" element={<Pdv />} />
 
-          {/* OPERACAO */}
+            <Route path="/caixa" element={<Caixa />} />
+          </Route>
 
-          <Route path="/pdv" element={<Pdv />} />
+          {/* AMBIENTE ADMINISTRATIVO */}
 
-          <Route path="/mesas" element={<Mesas />} />
+          <Route element={<Layout />}>
+            <Route path="/dashboard" element={<Dashboard />} />
 
-          <Route path="/caixa" element={<Caixa />} />
+            <Route path="/mesas" element={<Mesas />} />
 
-          {/* CADASTROS */}
+            <Route path="/produtos" element={<Produtos />} />
 
-          <Route path="/produtos" element={<Produtos />} />
+            <Route path="/categorias" element={<Categorias />} />
 
-          <Route path="/categorias" element={<Categorias />} />
+            <Route path="/empresa" element={<Empresa />} />
 
-          <Route path="/empresa" element={<Empresa />} />
+            <Route path="/estoque" element={<Estoque />} />
 
-          {/* GESTAO DE ESTOQUE */}
+            <Route path="/relatorios" element={<Relatorios />} />
 
-          <Route path="/estoque" element={<Estoque />} />
-
-          {/* GESTAO GERENCIAL */}
-
-          <Route path="/relatorios" element={<Relatorios />} />
-
-          {/* CONFIGURACOES OPERACIONAIS */}
-
-          <Route path="/impressora" element={<Impressora />} />
+            <Route path="/impressora" element={<Impressora />} />
+          </Route>
         </Route>
 
-        {/* =============================================
-            REDIRECIONAMENTO PADRAO
-        ============================================= */}
+        {/* ROTA PADRÃO */}
 
         <Route path="*" element={<Navigate to="/pdv" replace />} />
       </Routes>

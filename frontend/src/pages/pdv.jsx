@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo, useRef } from "react";
+import { useOutletContext } from "react-router-dom";
 import api, {
   mensagemErro,
   pagamentosApi,
@@ -6,6 +7,8 @@ import api, {
   podeEstornar,
 } from "../services/api";
 import ModalPagamento from "../components/modals/ModalPagamento";
+import ModalDescontoPedido from "../components/modals/ModalDescontoPedido";
+import ModalDescontoItem from "../components/modals/ModalDescontoItem";
 import ModalEstorno from "../components/modals/ModalEstorno";
 import "../styles/pdv.css";
 import "../styles/pdv-balcao.css";
@@ -47,10 +50,13 @@ function lerNavegacaoPDV(chave, permitidos, padrao) {
 }
 
 export default function Pdv() {
+  const contexto = useOutletContext();
+  const integrado = typeof contexto?.selecionarModulo === "function";
+  const moduloExterno = integrado ? contexto.moduloAtivo : null;
   // Referências para ações rápidas do PDV
   const buscaRef = useRef(null);
   const clienteRef = useRef(null);
-  const descontoRef = useRef(null);
+  const [modalDescontoGeral, setModalDescontoGeral] = useState(false);
 
   const [mesas, setMesas] = useState([]);
   const [categorias, setCategorias] = useState([]);
@@ -60,19 +66,25 @@ export default function Pdv() {
   const [pedidosAbertos, setPedidosAbertos] = useState([]);
   const [filaBalcao, setFilaBalcao] = useState([]);
 
-  const [modo, setModo] = useState(() =>
-    lerNavegacaoPDV(
-      "pizzaria.pdv.modo",
-      ["MESA", "BALCAO", "DELIVERY"],
-      "MESA",
-    ),
+  const [modo, setModo] = useState(
+    () =>
+      (moduloExterno === "RETIRADA" ? "BALCAO" : moduloExterno) ||
+      lerNavegacaoPDV(
+        "pizzaria.pdv.modo",
+        ["MESA", "BALCAO", "DELIVERY"],
+        "MESA",
+      ),
   );
   const [abaBalcao, setAbaBalcao] = useState(() =>
-    lerNavegacaoPDV(
-      "pizzaria.pdv.abaBalcao",
-      ["ATENDER", "RETIRADA"],
-      "ATENDER",
-    ),
+    moduloExterno
+      ? moduloExterno === "RETIRADA"
+        ? "RETIRADA"
+        : "ATENDER"
+      : lerNavegacaoPDV(
+          "pizzaria.pdv.abaBalcao",
+          ["ATENDER", "RETIRADA"],
+          "ATENDER",
+        ),
   );
 
   useEffect(() => {
@@ -111,12 +123,43 @@ export default function Pdv() {
 
   const [modalAdicionais, setModalAdicionais] = useState(null);
   const [modalCancelar, setModalCancelar] = useState(null);
+  const [modalDesconto, setModalDesconto] = useState(null);
+  const descontoEmCurso = useRef(false);
 
   const [fechando, setFechando] = useState(false);
   const pagamentoEmCurso = useRef(false);
   const estornoEmCurso = useRef(false);
   const [modalEstorno, setModalEstorno] = useState(null);
   const [numeroEstorno, setNumeroEstorno] = useState("");
+  const [consultarEstorno, setConsultarEstorno] = useState(false);
+  const listaItensRef = useRef(null);
+  const [modalObservacao, setModalObservacao] = useState(null);
+  const [mostrarCupom, setMostrarCupom] = useState(false);
+  const [mostrarOperacoes, setMostrarOperacoes] = useState(false);
+  const quantidadeAnterior = useRef(0);
+  useEffect(() => {
+    if (itens.length > quantidadeAnterior.current && listaItensRef.current) {
+      listaItensRef.current.scrollTop = listaItensRef.current.scrollHeight;
+    }
+    quantidadeAnterior.current = itens.length;
+  }, [itens.length]);
+  useEffect(() => {
+    setMostrarCupom(false);
+    setMostrarOperacoes(false);
+  }, [modo, abaBalcao]);
+  useEffect(() => {
+    if (!modalObservacao) return;
+    const fechar = (e) => {
+      if (e.key === "Escape") setModalObservacao(null);
+    };
+    window.addEventListener("keydown", fechar);
+    return () => window.removeEventListener("keydown", fechar);
+  }, [modalObservacao]);
+  useEffect(() => {
+    if (!aviso) return;
+    const timer = setTimeout(() => setAviso(""), 3500);
+    return () => clearTimeout(timer);
+  }, [aviso, itens.length]);
 
   useEffect(() => {
     carregar();
@@ -210,9 +253,73 @@ export default function Pdv() {
       quantidade: i.quantidade,
       precoUnitario: Number(i.precoUnitario || 0),
       total: Number(i.total || 0),
+      descontoValor: Number(i.descontoValor || 0),
+      descontoPercentual: Number(i.descontoPercentual || 0),
       observacao: i.observacao || "",
       jaGravado: true,
     }));
+  }
+
+  const pendente =
+    itens.some((i) => !i.jaGravado) ||
+    Number(desconto || 0) !== Number(pedido?.desconto || 0) ||
+    Number(taxaEntrega || 0) !== Number(pedido?.taxaEntrega || 0) ||
+    Boolean(
+      servico ||
+      telefone ||
+      endereco ||
+      entregador ||
+      cupom ||
+      Number(pessoas) !== 1 ||
+      cliente !== (pedido?.clienteNome || ""),
+    );
+  const bloqueado = Boolean(
+    ocupado ||
+    fechando ||
+    modalAdicionais ||
+    modalCancelar ||
+    modalEstorno ||
+    modalDesconto ||
+    modalDescontoGeral ||
+    consultarEstorno ||
+    modalObservacao,
+  );
+  const informarPendente = contexto?.setPedidoPendente;
+  const informarBloqueio = contexto?.setOperacaoBloqueada;
+  const informarFila = contexto?.setQuantidadeRetirada;
+  useEffect(() => {
+    informarPendente?.(pendente);
+  }, [informarPendente, pendente]);
+  useEffect(() => {
+    informarBloqueio?.(bloqueado);
+  }, [informarBloqueio, bloqueado]);
+  useEffect(() => {
+    informarFila?.(filaBalcao.length);
+  }, [informarFila, filaBalcao.length]);
+  useEffect(
+    () => () => {
+      informarPendente?.(false);
+      informarBloqueio?.(false);
+    },
+    [informarPendente, informarBloqueio],
+  );
+  useEffect(() => {
+    if (!integrado || !moduloExterno || moduloExterno === "CAIXA") return;
+    const destino = moduloExterno === "RETIRADA" ? "BALCAO" : moduloExterno;
+    trocarModo(destino);
+    setAbaBalcao(moduloExterno === "RETIRADA" ? "RETIRADA" : "ATENDER");
+  }, [integrado, moduloExterno]);
+  const versao = contexto?.versaoAtualizacao;
+  useEffect(() => {
+    if (versao > 0) carregar();
+  }, [versao]);
+
+  function confirmarDescarte() {
+    return (
+      !bloqueado &&
+      (!pendente ||
+        window.confirm("Descartar alterações não salvas do pedido?"))
+    );
   }
 
   function trocarModo(novo) {
@@ -229,6 +336,7 @@ export default function Pdv() {
     setEntregador("");
     setDesconto(0);
     setServico(false);
+    setPessoas(1);
     setFechando(false);
 
     setErro("");
@@ -238,6 +346,7 @@ export default function Pdv() {
   }
 
   function fecharPainel() {
+    if (!confirmarDescarte()) return;
     setPainelAberto(false);
     setMesa(null);
     setItens([]);
@@ -258,6 +367,10 @@ export default function Pdv() {
   }
 
   async function escolherMesa(m) {
+    if (!confirmarDescarte()) return;
+    setOcupado(true);
+    setCliente("");
+    setPessoas(1);
     setErro("");
     setAviso("");
     setCupom("");
@@ -273,6 +386,7 @@ export default function Pdv() {
     if (!aberto) {
       setPedido(null);
       setItens([]);
+      setOcupado(false);
       return;
     }
 
@@ -286,10 +400,12 @@ export default function Pdv() {
       setErro(mensagemErro(e));
       setPedido(null);
       setItens([]);
+    } finally {
+      setOcupado(false);
     }
   }
 
-  function adicionar(produto, tamanho, adics) {
+  function adicionar(produto, tamanho, adics, observacao = "") {
     if (modo === "MESA" && !mesa) {
       setErro("Escolha uma mesa antes de lançar o item.");
       return;
@@ -299,7 +415,7 @@ export default function Pdv() {
     const base =
       Number(produto.preco || 0) * Number(tamanho ? tamanho.multiplicador : 1);
     const somaAd = (adics || []).reduce((s, a) => s + Number(a.preco || 0), 0);
-    const preco = base + somaAd;
+    const preco = Math.round((base + somaAd + Number.EPSILON) * 100) / 100;
 
     setItens([
       ...itens,
@@ -310,7 +426,9 @@ export default function Pdv() {
         quantidade: 1,
         precoUnitario: preco,
         total: preco,
-        observacao: "",
+        descontoValor: 0,
+        descontoPercentual: 0,
+        observacao: observacao.slice(0, 250),
         jaGravado: false,
       },
     ]);
@@ -335,6 +453,7 @@ export default function Pdv() {
   // So pizza (categoria com temTamanho) abre a tela de adicionais
 
   function abrirAdicionais(produto) {
+    if (bloqueado) return;
     if (!produtoEhPizza(produto)) {
       adicionar(produto, null, []);
       return;
@@ -343,23 +462,100 @@ export default function Pdv() {
       produto,
       tamanhoId: tamanhos.length > 0 ? tamanhos[0].id : "",
       escolhidos: [],
+      observacao: "",
     });
   }
 
   function mudarQuantidade(indice, delta) {
-    setItens(
-      itens.map((item, i) => {
-        if (i !== indice) return item;
-        const q = Math.max(1, item.quantidade + delta);
-        return { ...item, quantidade: q, total: item.precoUnitario * q };
-      }),
+    alterarQtd(indice, delta);
+  }
+
+  function brutoItem(item) {
+    return (
+      Math.round(Number(item.precoUnitario) * 100) * Number(item.quantidade)
     );
   }
 
+  function calcularItem(item, tipo, valor) {
+    const bruto = brutoItem(item);
+    const unidades = Math.round(Number(valor) * 100);
+    if (
+      !Number.isSafeInteger(bruto) ||
+      bruto < 0 ||
+      bruto > 9999999999 ||
+      !Number.isSafeInteger(unidades) ||
+      unidades < 0 ||
+      (tipo === "PERCENTUAL" && unidades > 10000)
+    ) {
+      throw new Error("Valor de desconto inválido.");
+    }
+    const abatimento =
+      tipo === "PERCENTUAL"
+        ? Math.round((bruto * unidades) / 10000)
+        : tipo === "REMOVER"
+          ? 0
+          : unidades;
+    if (abatimento > bruto)
+      throw new Error("Desconto superior ao valor do item.");
+    return {
+      ...item,
+      descontoValor: abatimento / 100,
+      descontoPercentual: tipo === "PERCENTUAL" ? unidades / 100 : 0,
+      total: (bruto - abatimento) / 100,
+    };
+  }
+
+  function abrirDesconto(indice) {
+    if (bloqueado || !itens[indice]) return;
+    setModalDesconto({ indice, item: itens[indice] });
+  }
+
+  async function confirmarDesconto({ tipo, valor }) {
+    if (ocupado || descontoEmCurso.current || !modalDesconto) return;
+    const { indice, item } = modalDesconto;
+    if (itens[indice] !== item)
+      throw new Error("O item mudou. Abra o desconto novamente.");
+    const atualizado = calcularItem(item, tipo, valor);
+    const limite = Math.round((subtotal - item.total + atualizado.total) * 100);
+    if (Math.round(Number(desconto || 0) * 100) > limite)
+      throw new Error(
+        "Reduza o desconto geral antes de aplicar este desconto.",
+      );
+    descontoEmCurso.current = true;
+    setOcupado(true);
+    try {
+      if (item.jaGravado) {
+        if (!pedido?.id || !item.id)
+          throw new Error("Atualize a comanda primeiro.");
+        const r = await api.patch(
+          `/pedidos/${pedido.id}/itens/${item.id}/desconto`,
+          { tipo, valor },
+        );
+        setPedido(r.data);
+        setItens((lista) => [
+          ...normalizarItens(r.data.itens),
+          ...lista.filter((i) => !i.jaGravado),
+        ]);
+      } else {
+        setItens((lista) =>
+          lista.map((i, n) => (n === indice ? atualizado : i)),
+        );
+      }
+      setModalDesconto(null);
+      setAviso("Desconto atualizado.");
+    } finally {
+      descontoEmCurso.current = false;
+      setOcupado(false);
+    }
+  }
+
   function mudarObservacao(indice, texto) {
-    setItens(
-      itens.map((item, i) =>
-        i === indice ? { ...item, observacao: texto } : item,
+    if (ocupado) return;
+    setItens((lista) =>
+      lista.map((item, i) =>
+        i === indice && !item.jaGravado
+          ? { ...item, observacao: texto.slice(0, 250) }
+          : item,
       ),
     );
   }
@@ -368,13 +564,58 @@ export default function Pdv() {
     setItens(itens.filter((_, i) => i !== indice));
   }
 
-  const subtotal = itens.reduce((s, i) => s + Number(i.total || 0), 0);
+  const subtotalBruto = itens.reduce((s, i) => s + brutoItem(i), 0) / 100;
+  const descontoItens =
+    itens.reduce(
+      (s, i) => s + Math.round(Number(i.descontoValor || 0) * 100),
+      0,
+    ) / 100;
+  const subtotal =
+    itens.reduce((s, i) => s + Math.round(Number(i.total || 0) * 100), 0) / 100;
   const valorServico = servico ? subtotal * 0.1 : 0;
   const total = Math.max(
     0,
     subtotal + valorServico + Number(taxaEntrega || 0) - Number(desconto || 0),
   );
   const novos = itens.filter((i) => !i.jaGravado);
+
+  function abrirDescontoGeral() {
+    if (bloqueado || !itens.length || (modo === "MESA" && !painelAberto))
+      return;
+    if (servico)
+      return setErro(
+        "Desmarque a taxa de serviço antes de aplicar o desconto.",
+      );
+    setErro("");
+    setModalDescontoGeral(true);
+  }
+
+  function confirmarDescontoGeral({ descontoValor }) {
+    if (ocupado || !modalDescontoGeral)
+      throw new Error("Operação indisponível.");
+    const valor = Math.round(Number(descontoValor) * 100);
+    if (
+      !Number.isSafeInteger(valor) ||
+      valor < 0 ||
+      valor > Math.round(subtotal * 100)
+    ) {
+      throw new Error("Desconto superior ao subtotal líquido ou inválido.");
+    }
+    setDesconto(valor / 100);
+    setModalDescontoGeral(false);
+    setAviso(
+      valor ? "Desconto geral aplicado à comanda." : "Desconto geral removido.",
+    );
+  }
+
+  function descontoGeralValido() {
+    const valor = Number(desconto);
+    return (
+      Number.isFinite(valor) &&
+      valor >= 0 &&
+      Math.round(valor * 100) <= Math.round(subtotal * 100)
+    );
+  }
 
   function corpoDoPedido() {
     const b = modo === "BALCAO";
@@ -394,6 +635,9 @@ export default function Pdv() {
         quantidade: i.quantidade,
         precoUnitario: i.precoUnitario,
         total: i.total,
+        descontoValor:
+          i.descontoPercentual > 0 ? 0 : Number(i.descontoValor || 0),
+        descontoPercentual: Number(i.descontoPercentual || 0),
         observacao: i.observacao || null,
         adicionais: (i.adicionais || []).map((a) => ({
           adicionalId: a.id,
@@ -411,6 +655,9 @@ export default function Pdv() {
         quantidade: i.quantidade,
         precoUnitario: i.precoUnitario,
         total: i.total,
+        descontoValor:
+          i.descontoPercentual > 0 ? 0 : Number(i.descontoValor || 0),
+        descontoPercentual: Number(i.descontoPercentual || 0),
         observacao: i.observacao || null,
         adicionais: (i.adicionais || []).map((a) => ({
           adicionalId: a.id,
@@ -423,6 +670,8 @@ export default function Pdv() {
   async function lancar() {
     if (modo === "MESA" && !mesa) return setErro("Escolha uma mesa.");
     if (itens.length === 0) return setErro("A comanda está vazia.");
+    if (!descontoGeralValido())
+      return setErro("Revise o desconto geral antes de salvar.");
     setErro("");
     setOcupado(true);
 
@@ -430,7 +679,7 @@ export default function Pdv() {
       if (!pedido) {
         const r = await api.post("/pedidos", corpoDoPedido());
         setPedido(r.data);
-        setItens(itens.map((i) => ({ ...i, jaGravado: true })));
+        setItens(normalizarItens(r.data.itens));
         setAviso("Pedido nº " + (r.data.id || "") + " aberto.");
       } else {
         if (novos.length > 0) await mandarNovos(pedido.id);
@@ -451,6 +700,9 @@ export default function Pdv() {
   async function abrirPagamento() {
     if (ocupado || pagamentoEmCurso.current || !itens.length) return;
     if (modo === "MESA" && !mesa) return setErro("Escolha uma mesa.");
+    if (total <= 0)
+      return setErro("Pedidos com total zerado ainda não podem ser recebidos.");
+    if (!descontoGeralValido()) return setErro("Desconto geral inválido.");
     if (servico)
       return setErro(
         "Desmarque a taxa de serviço: ainda não é registrada pelo servidor.",
@@ -495,6 +747,9 @@ export default function Pdv() {
             quantidade: i.quantidade,
             precoUnitario: i.precoUnitario,
             total: i.total,
+            descontoValor:
+              i.descontoPercentual > 0 ? 0 : Number(i.descontoValor || 0),
+            descontoPercentual: Number(i.descontoPercentual || 0),
             observacao: i.observacao || null,
             adicionais: (i.adicionais || []).map((a) => ({
               adicionalId: a.id,
@@ -567,6 +822,7 @@ export default function Pdv() {
       await carregar();
     } catch (e) {
       setErro(e.response ? mensagemErro(e) : e.message || mensagemErro(e));
+      throw e;
     } finally {
       pagamentoEmCurso.current = false;
       setOcupado(false);
@@ -576,6 +832,7 @@ export default function Pdv() {
   // Marca o pedido da fila como entregue (sai da fila)
   async function entregar(p) {
     setErro("");
+    setOcupado(true);
     try {
       await api.patch("/pedidos/" + p.id + "/entrega");
       setFilaBalcao((lista) => lista.filter((item) => item.id !== p.id));
@@ -583,16 +840,20 @@ export default function Pdv() {
       await carregarFila();
     } catch (e) {
       setErro(mensagemErro(e));
+    } finally {
+      setOcupado(false);
     }
   }
 
   function pedirCancelamento(indice) {
     const item = itens[indice];
     if (!item) return;
-    if (!item.jaGravado || !item.id) {
+    if (!item.jaGravado) {
       remover(indice);
       return;
     }
+    if (!item.id)
+      return setErro("Atualize a comanda antes de cancelar este item.");
     setModalCancelar({ indice, item });
   }
 
@@ -602,17 +863,24 @@ export default function Pdv() {
     setModalCancelar(null);
     setErro("");
 
+    setOcupado(true);
     try {
       await api.delete("/pedidos/" + pedido.id + "/itens/" + alvo.item.id, {
         params: { motivo },
       });
       const r = await api.get("/pedidos/" + pedido.id);
       setPedido(r.data);
-      setItens(normalizarItens(r.data.itens));
+      setItens((lista) => [
+        ...normalizarItens(r.data.itens),
+        ...lista.filter((i) => !i.jaGravado),
+      ]);
+      setDesconto(Number(r.data.desconto || 0));
       setAviso("Item cancelado: " + alvo.item.produto.nome);
       await carregar();
     } catch (e) {
       setErro(mensagemErro(e));
+    } finally {
+      setOcupado(false);
     }
   }
 
@@ -730,13 +998,23 @@ export default function Pdv() {
         modalAdicionais ||
         modalCancelar ||
         modalEstorno ||
+        modalDesconto ||
+        modalDescontoGeral ||
+        consultarEstorno ||
+        modalObservacao ||
+        ocupado ||
         e.repeat ||
         e.ctrlKey ||
         e.altKey ||
         e.metaKey
       )
         return;
-      const campos = { F2: buscaRef, F4: clienteRef, F6: descontoRef };
+      const campos = { F2: buscaRef, F4: clienteRef };
+      if (e.key === "F6") {
+        e.preventDefault();
+        abrirDescontoGeral();
+        return;
+      }
       if (campos[e.key]) {
         e.preventDefault();
         campos[e.key].current?.focus();
@@ -766,38 +1044,10 @@ export default function Pdv() {
 
   function Cardapio() {
     return (
-      <div className="pdv-catalogo">
-        <div className="pdv-categorias">
-          <button
-            className={"pdv-cat" + (categoria === null ? " escolhida" : "")}
-            onClick={() => setCategoria(null)}
-          >
-            <span className="pdv-cat-icone">📋</span>
-            Todos
-          </button>
-
-          {categorias.map((c) => {
-            const { icone, classe } = iconeDaCategoria(c.nome);
-            return (
-              <button
-                key={c.id}
-                className={
-                  "pdv-cat " +
-                  classe +
-                  (categoria && categoria.id === c.id ? " escolhida" : "")
-                }
-                onClick={() => setCategoria(c)}
-              >
-                <span className="pdv-cat-icone">{icone}</span>
-                {c.nome}
-              </button>
-            );
-          })}
-        </div>
-
+      <div className="pdv-catalogo pdv-cardapio-moderno pdv-cardapio-lista">
         <div className="pdv-busca-caixa">
           <span className="pdv-busca-icone">
-            {balcao ? (
+            {
               <svg
                 width="22"
                 height="22"
@@ -812,9 +1062,7 @@ export default function Pdv() {
                 <circle cx="11" cy="11" r="7" />
                 <path d="m20 20-4-4" />
               </svg>
-            ) : (
-              "🔍"
-            )}
+            }
           </span>
 
           <input
@@ -828,11 +1076,15 @@ export default function Pdv() {
             aria-label="Buscar produtos"
           />
 
-          {balcao && busca.length > 0 && (
+          {!busca && <kbd className="pdv-cardapio-atalho">F2</kbd>}
+          {busca.length > 0 && (
             <button
               type="button"
               className="premium-busca-limpar"
-              onClick={() => setBusca("")}
+              onClick={() => {
+                setBusca("");
+                buscaRef.current?.focus();
+              }}
               title="Limpar pesquisa"
               aria-label="Limpar pesquisa"
             >
@@ -841,18 +1093,79 @@ export default function Pdv() {
           )}
         </div>
 
-        <div className="pdv-lista-produtos">
+        <div
+          className="pdv-categorias"
+          role="group"
+          aria-label="Categorias do cardápio"
+        >
+          <button
+            type="button"
+            aria-pressed={categoria === null}
+            className={"pdv-cat" + (categoria === null ? " escolhida" : "")}
+            onClick={() => setCategoria(null)}
+          >
+            Todos
+          </button>
+
+          {categorias.map((c) => {
+            const { classe } = iconeDaCategoria(c.nome);
+            return (
+              <button
+                key={c.id}
+                type="button"
+                aria-pressed={categoria?.id === c.id}
+                className={
+                  "pdv-cat " +
+                  classe +
+                  (categoria && categoria.id === c.id ? " escolhida" : "")
+                }
+                onClick={() => setCategoria(c)}
+              >
+                {c.nome}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="pdv-cardapio-resultados" aria-live="polite">
+          <strong>{categoria?.nome || "Todos os produtos"}</strong>
+          <span>
+            {listaProdutos.length}{" "}
+            {listaProdutos.length === 1 ? "produto" : "produtos"}
+          </span>
+        </div>
+        <div
+          className="pdv-lista-produtos"
+          tabIndex={0}
+          aria-label="Produtos do cardápio"
+        >
           {listaProdutos.length === 0 && (
-            <p className="vazio">Nenhum produto encontrado.</p>
+            <div className="vazio pdv-cardapio-vazio">
+              <strong>Nenhum produto encontrado.</strong>
+              <p>Experimente outro termo ou categoria.</p>
+              {(busca || categoria) && (
+                <button
+                  type="button"
+                  className="botao botao-claro"
+                  onClick={() => {
+                    setBusca("");
+                    setCategoria(null);
+                  }}
+                >
+                  Limpar filtros
+                </button>
+              )}
+            </div>
           )}
           {listaProdutos.map((p) => (
             <ProdutoItem
               key={p.id}
               produto={p}
-              tamanhos={tamanhos}
-              usaTamanho={produtoUsaTamanho(p)}
+              configuravel={produtoEhPizza(p)}
+              bloqueado={bloqueado}
+              categoriaNome={categoriaDoProduto(p)?.nome}
               onAdicionar={abrirAdicionais}
-              premium={balcao}
+              premium
               icone={iconeDaCategoria(categoriaDoProduto(p)?.nome).icone}
             />
           ))}
@@ -862,17 +1175,20 @@ export default function Pdv() {
   }
 
   function alterarQtd(indice, delta) {
-    setItens((lista) =>
-      lista.map((it, i) => {
-        if (i !== indice) return it;
-        const nova = Math.max(1, Number(it.quantidade || 1) + delta);
-        return {
-          ...it,
-          quantidade: nova,
-          total: Number(it.precoUnitario || 0) * nova,
-        };
-      }),
-    );
+    if (bloqueado) return;
+    const item = itens[indice];
+    if (!item || item.jaGravado) return;
+    try {
+      const quantidade = Math.max(1, Number(item.quantidade) + delta);
+      const atualizado = calcularItem(
+        { ...item, quantidade },
+        item.descontoPercentual > 0 ? "PERCENTUAL" : "VALOR",
+        item.descontoPercentual || item.descontoValor || 0,
+      );
+      setItens((lista) => lista.map((i, n) => (n === indice ? atualizado : i)));
+    } catch (e) {
+      setErro(e.message);
+    }
   }
 
   function removerItem(indice) {
@@ -908,6 +1224,7 @@ export default function Pdv() {
       if (resposta.data?.status !== "FINALIZADO") {
         throw new Error("Somente vendas finalizadas podem ser estornadas.");
       }
+      setConsultarEstorno(false);
       setModalEstorno({
         pedido: resposta.data,
         caixaAberto: turno?.turnoAberto === true,
@@ -949,7 +1266,9 @@ export default function Pdv() {
 
   function Comanda() {
     return (
-      <div className="pdv-comanda">
+      <div
+        className={"pdv-comanda" + (!balcao ? " pdv-comanda-unificada" : "")}
+      >
         <div className="pdv-comanda-topo">
           <h3>
             {balcao
@@ -974,71 +1293,147 @@ export default function Pdv() {
           )}
         </div>
 
-        <div className="pdv-comanda-itens">
-          {itens.length === 0 && (
-            <p className="pdv-comanda-vazio">Nenhum item lançado.</p>
-          )}
+        {balcao && (
+          <label className="pdv-campo pdv-cliente-compacto">
+            <span>Nome do cliente</span>
+            <input
+              ref={clienteRef}
+              type="text"
+              placeholder="Consumidor final (F4)"
+              value={cliente}
+              onChange={(e) => setCliente(e.target.value)}
+            />
+          </label>
+        )}
 
-          {itens.map((it, i) => (
-            <div className="pdv-item" key={i}>
-              <div className="pdv-item-linha">
-                <strong className="pdv-item-nome">
-                  {Number(it.quantidade || 1)}x {it.produto.nome}
-                </strong>
-                <div className="pdv-item-botoes">
-                  {pedido && (
-                    <button
-                      className="pdv-item-x"
-                      title="Cancelar item"
-                      onClick={() => abrirCancelamento(i)}
-                    >
-                      ⛔
-                    </button>
-                  )}
-                  <button
-                    className="pdv-item-x"
-                    title="Remover item"
-                    onClick={() => pedirCancelamento(i)}
-                  >
-                    ✕
-                  </button>
-                </div>
-              </div>
+        <div
+          className="pdv-comanda-itens"
+          ref={listaItensRef}
+          tabIndex={0}
+          aria-label="Itens do pedido"
+        >
+          {
+            <table className="pdv-tabela-pedido">
+              <thead>
+                <tr>
+                  <th>Produto</th>
+                  <th>Qtd.</th>
+                  <th>Unitário</th>
+                  <th>Desconto</th>
+                  <th>Total</th>
+                  <th>Ação</th>
+                </tr>
+              </thead>
 
-              {it.tamanho && it.tamanho.nome && (
-                <small className="pdv-item-det">{it.tamanho.nome}</small>
-              )}
+              <tbody>
+                {itens.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="pdv-tabela-vazia">
+                      Nenhum produto lançado.
+                    </td>
+                  </tr>
+                )}
 
-              {it.adicionais && it.adicionais.length > 0 && (
-                <small className="pdv-item-det">
-                  + {it.adicionais.map((a) => a.nome).join(", ")}
-                </small>
-              )}
+                {itens.map((it, i) => {
+                  return (
+                    <tr key={it.id ?? i}>
+                      <td>
+                        <strong className="pdv-tabela-produto">
+                          {it.produto.nome}
+                        </strong>
 
-              <div className="pdv-item-linha pdv-item-pe">
-                <span className="pdv-item-qtd">
-                  <button
-                    disabled={it.jaGravado}
-                    onClick={() => alterarQtd(i, -1)}
-                  >
-                    −
-                  </button>
-                  <b>{Number(it.quantidade || 1)}</b>
-                  <button
-                    disabled={it.jaGravado}
-                    onClick={() => alterarQtd(i, 1)}
-                  >
-                    +
-                  </button>
-                </span>
-                <strong className="pdv-item-total">{dinheiro(it.total)}</strong>
-              </div>
-            </div>
-          ))}
+                        {it.tamanho?.nome && <small>{it.tamanho.nome}</small>}
+
+                        {it.adicionais?.length > 0 && (
+                          <small>
+                            + {it.adicionais.map((a) => a.nome).join(", ")}
+                          </small>
+                        )}
+                        <button
+                          type="button"
+                          className="pdv-observacao-atalho"
+                          disabled={bloqueado}
+                          title={it.observacao || "Adicionar observação"}
+                          onClick={() =>
+                            setModalObservacao({
+                              indice: i,
+                              item: it,
+                              texto: it.observacao || "",
+                            })
+                          }
+                        >
+                          {it.observacao ? "Ver observação" : "+ Obs."}
+                        </button>
+                      </td>
+
+                      <td>
+                        <div className="pdv-tabela-qtd">
+                          <button
+                            type="button"
+                            disabled={it.jaGravado || ocupado}
+                            onClick={() => alterarQtd(i, -1)}
+                            aria-label="Diminuir quantidade"
+                          >
+                            −
+                          </button>
+
+                          <strong>{it.quantidade}</strong>
+
+                          <button
+                            type="button"
+                            disabled={it.jaGravado || ocupado}
+                            onClick={() => alterarQtd(i, 1)}
+                            aria-label="Aumentar quantidade"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </td>
+
+                      <td className="pdv-tabela-unitario">
+                        {dinheiro(it.precoUnitario)}
+                      </td>
+
+                      <td>
+                        <button
+                          type="button"
+                          className="pdv-item-desconto"
+                          disabled={bloqueado}
+                          onClick={() => abrirDesconto(i)}
+                          aria-label={`Desconto de ${it.produto.nome}`}
+                        >
+                          {it.descontoPercentual > 0
+                            ? `${it.descontoPercentual}% · `
+                            : ""}
+                          {it.descontoValor > 0
+                            ? dinheiro(it.descontoValor)
+                            : "Aplicar"}
+                        </button>
+                      </td>
+                      <td className="pdv-tabela-total">{dinheiro(it.total)}</td>
+
+                      <td>
+                        <button
+                          type="button"
+                          className="pdv-tabela-remover"
+                          disabled={ocupado}
+                          onClick={() => pedirCancelamento(i)}
+                          title="Remover produto"
+                          aria-label={`Remover ${it.produto.nome}`}
+                        >
+                          ×
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          }
         </div>
 
         <div className="pdv-comanda-corpo">
-          {(balcao || delivery) && (
+          {delivery && (
             <label className="pdv-campo">
               <span>Nome do cliente</span>
               <input
@@ -1056,7 +1451,7 @@ export default function Pdv() {
               <label className="pdv-campo">
                 <span>Telefone</span>
                 <input
-                  type="text"
+                  type="tel"
                   placeholder="(00) 00000-0000"
                   value={telefone}
                   onChange={(e) => setTelefone(e.target.value)}
@@ -1078,6 +1473,8 @@ export default function Pdv() {
                   <span>Taxa de entrega (R$)</span>
                   <input
                     type="number"
+                    min="0"
+                    step="0.01"
                     value={taxaEntrega}
                     onChange={(e) => setTaxaEntrega(e.target.value)}
                   />
@@ -1096,32 +1493,54 @@ export default function Pdv() {
             </>
           )}
 
-          <label className="pdv-campo">
-            <span>Cupom de desconto</span>
-            <input
-              type="text"
-              placeholder="Código do cupom"
-              value={cupom}
-              onChange={(e) => setCupom(e.target.value)}
-            />
-          </label>
-
-          <div className="pdv-linha-dupla">
+          {(balcao || delivery || modo === "MESA") && (
+            <button
+              type="button"
+              className="botao botao-claro pdv-cupom-atalho"
+              disabled={bloqueado}
+              aria-expanded={mostrarCupom}
+              onClick={() => setMostrarCupom((v) => !v)}
+            >
+              {mostrarCupom
+                ? "Ocultar cupom"
+                : cupom
+                  ? "Editar cupom"
+                  : "Cupom de desconto"}
+            </button>
+          )}
+          {mostrarCupom && (
             <label className="pdv-campo">
-              <span>Desconto (R$)</span>
+              <span>Cupom de desconto</span>
               <input
-                ref={descontoRef}
-                type="number"
-                value={desconto}
-                onChange={(e) => setDesconto(e.target.value)}
+                type="text"
+                placeholder="Código do cupom"
+                value={cupom}
+                onChange={(e) => setCupom(e.target.value)}
               />
             </label>
+          )}
+          <div className="pdv-linha-dupla">
+            <div className="pdv-campo">
+              <span>Desconto geral (F6)</span>
+              <button
+                type="button"
+                className="botao botao-claro pdv-item-desconto"
+                disabled={bloqueado || !itens.length}
+                onClick={abrirDescontoGeral}
+              >
+                {Number(desconto) > 0
+                  ? dinheiro(desconto) + " · Editar"
+                  : "Aplicar desconto"}
+              </button>
+            </div>
 
             {modo === "MESA" && (
               <label className="pdv-campo">
                 <span>Pessoas na mesa</span>
                 <input
                   type="number"
+                  min="1"
+                  step="1"
                   value={pessoas}
                   onChange={(e) => setPessoas(e.target.value)}
                 />
@@ -1134,24 +1553,33 @@ export default function Pdv() {
               <input
                 type="checkbox"
                 checked={servico}
+                disabled
                 onChange={(e) => setServico(e.target.checked)}
               />
               <span>
-                Incluir taxa de serviço de 10% ({dinheiro(valorServico)})
+                Taxa de serviço (aguardando integração com o servidor)
               </span>
             </label>
           )}
 
-          {balcao ? (
+          {
             <div className="premium-resumo-financeiro">
               <div className="premium-resumo-titulo">RESUMO FINANCEIRO</div>
 
               <div className="premium-resumo-valores">
                 <div className="premium-resumo-linha">
-                  <span>Subtotal</span>
-                  <strong>{dinheiro(subtotal)}</strong>
+                  <span>Subtotal bruto</span>
+                  <strong>{dinheiro(subtotalBruto)}</strong>
+                </div>
+                <div className="premium-resumo-linha premium-resumo-desconto">
+                  <span>Descontos dos itens</span>
+                  <strong>− {dinheiro(descontoItens)}</strong>
                 </div>
 
+                <div className="premium-resumo-linha">
+                  <span>Subtotal líquido</span>
+                  <strong>{dinheiro(subtotal)}</strong>
+                </div>
                 {valorServico > 0 && (
                   <div className="premium-resumo-linha">
                     <span>Taxa de serviço</span>
@@ -1167,7 +1595,7 @@ export default function Pdv() {
                 )}
 
                 <div className="premium-resumo-linha premium-resumo-desconto">
-                  <span>Desconto</span>
+                  <span>Desconto geral</span>
                   <strong>
                     {Number(desconto || 0) > 0 ? "- " : ""}
                     {dinheiro(Number(desconto || 0))}
@@ -1195,22 +1623,7 @@ export default function Pdv() {
                 <kbd>F10</kbd>
               </button>
             </div>
-          ) : (
-            <>
-              <div className="pdv-total-linha">
-                <span>Total</span>
-                <strong className="pdv-total-valor">{dinheiro(total)}</strong>
-              </div>
-
-              <button
-                className="botao botao-verde botao-largo pdv-finalizar"
-                disabled={itens.length === 0 || ocupado}
-                onClick={abrirPagamento}
-              >
-                ✅ Finalizar Pedido (F10)
-              </button>
-            </>
-          )}
+          }
 
           {!pedido && !balcao && (
             <button
@@ -1225,10 +1638,16 @@ export default function Pdv() {
             <>
               <button
                 className="botao botao-verde botao-largo pdv-finalizar"
-                disabled={ocupado || !novos.length}
+                disabled={
+                  bloqueado ||
+                  (!novos.length &&
+                    Number(desconto) === Number(pedido.desconto || 0))
+                }
                 onClick={lancar}
               >
-                ➕ Enviar novos itens
+                {novos.length
+                  ? "➕ Enviar novos itens"
+                  : "Salvar desconto geral"}
               </button>
 
               {modo === "MESA" && mesa && (
@@ -1270,7 +1689,7 @@ export default function Pdv() {
             </>
           )}
 
-          {balcao && (
+          {balcao && !integrado && (
             <button
               className="botao botao-claro botao-largo"
               onClick={() =>
@@ -1361,72 +1780,129 @@ export default function Pdv() {
   return (
     <div className={`pdv${balcao ? " pdv-balcao-premium" : ""}`}>
       {erro && <div className="aviso aviso-erro">{erro}</div>}
-      {aviso && <div className="aviso aviso-ok">{aviso}</div>}
-
-      <div className={balcao ? "premium-header" : "pdv-header-original"}>
-        {balcao && (
-          <div className="premium-header-identidade">
-            <div className="premium-header-icone">🛒</div>
-
-            <div className="premium-header-titulos">
-              <h1>PDV — Balcão</h1>
-              <span>Ponto de venda</span>
-            </div>
-          </div>
-        )}
-
-        <div className="pdv-modo">
-          {[
-            { k: "MESA", txt: "🍽️ Mesa" },
-            { k: "BALCAO", txt: "🥡 Balcão" },
-            { k: "DELIVERY", txt: "🛵 Delivery" },
-          ].map((o) => (
-            <button
-              key={o.k}
-              className={"pdv-modo-botao" + (modo === o.k ? " escolhido" : "")}
-              onClick={() => trocarModo(o.k)}
-            >
-              {o.txt}
-            </button>
-          ))}
+      {aviso && (
+        <div
+          role="status"
+          className="aviso aviso-ok pdv-notificacao"
+          style={
+            balcao
+              ? {
+                  position: "fixed",
+                  right: 20,
+                  bottom: 48,
+                  zIndex: 100,
+                  maxWidth: 420,
+                  pointerEvents: "none",
+                }
+              : undefined
+          }
+        >
+          {aviso}
         </div>
+      )}
 
-        {balcao && (
-          <div className="premium-header-status">
-            <span className="premium-status-ponto"></span>
-            Atendimento Balcão
+      {!integrado && (
+        <div className={balcao ? "premium-header" : "pdv-header-original"}>
+          {balcao && (
+            <div className="premium-header-identidade">
+              <div className="premium-header-icone">🛒</div>
+
+              <div className="premium-header-titulos">
+                <h1>PDV — Balcão</h1>
+                <span>Ponto de venda</span>
+              </div>
+            </div>
+          )}
+
+          <div className="pdv-modo">
+            {[
+              { k: "MESA", txt: "🍽️ Mesa" },
+              { k: "BALCAO", txt: "🥡 Balcão" },
+              { k: "DELIVERY", txt: "🛵 Delivery" },
+            ].map((o) => (
+              <button
+                key={o.k}
+                className={
+                  "pdv-modo-botao" + (modo === o.k ? " escolhido" : "")
+                }
+                onClick={() => {
+                  if (confirmarDescarte()) trocarModo(o.k);
+                }}
+              >
+                {o.txt}
+              </button>
+            ))}
           </div>
-        )}
-      </div>
 
-      {podeEstornar() && (
-        <form
-          className="cartao"
-          onSubmit={(e) => {
-            e.preventDefault();
-            abrirEstorno(numeroEstorno);
+          {balcao && (
+            <div className="premium-header-status">
+              <span className="premium-status-ponto"></span>
+              Atendimento Balcão
+            </div>
+          )}
+        </div>
+      )}
+
+      {podeEstornar() && !(balcao && abaBalcao === "ATENDER") && (
+        <button
+          className="botao botao-claro"
+          disabled={bloqueado}
+          onClick={() => {
+            setErro("");
+            setConsultarEstorno(true);
           }}
         >
-          <label className="pdv-campo">
-            <span>Estornar venda finalizada — número do pedido</span>
-            <input
-              type="number"
-              min="1"
-              step="1"
-              required
-              value={numeroEstorno}
-              onChange={(e) => setNumeroEstorno(e.target.value)}
-              disabled={ocupado}
-            />
-          </label>
-          <button
-            type="submit"
-            className="botao botao-vermelho"
-            disabled={ocupado || !numeroEstorno}
+          Estornar venda
+        </button>
+      )}
+      {podeEstornar() && consultarEstorno && (
+        <div
+          className="pdv-janela-fundo"
+          onClick={() => !ocupado && setConsultarEstorno(false)}
+        >
+          <form
+            className="cartao pdv-consulta-estorno"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Consultar venda para estorno"
+            onClick={(e) => e.stopPropagation()}
+            style={{ width: "min(440px, 90vw)", margin: "auto" }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              abrirEstorno(numeroEstorno);
+            }}
           >
-            Consultar venda para estorno
-          </button>
-        </form>
+            <label className="pdv-campo">
+              <span>Estornar venda finalizada — número do pedido</span>
+              <input
+                autoFocus
+                type="number"
+                min="1"
+                step="1"
+                required
+                value={numeroEstorno}
+                onChange={(e) => setNumeroEstorno(e.target.value)}
+                disabled={ocupado}
+              />
+            </label>
+            <button
+              type="submit"
+              className="botao botao-vermelho"
+              disabled={ocupado || !numeroEstorno}
+            >
+              Consultar venda para estorno
+            </button>
+            <button
+              type="button"
+              className="botao botao-claro"
+              disabled={ocupado}
+              onClick={() => setConsultarEstorno(false)}
+            >
+              Voltar
+            </button>
+            {erro && <p role="alert">{erro}</p>}
+          </form>
+        </div>
       )}
 
       {modo === "MESA" && (
@@ -1437,6 +1913,12 @@ export default function Pdv() {
           {mesas.map((m) => {
             const consumo = consumoDaMesa(m);
             const aberta = !!pedidoDaMesa(m);
+            const pedidosMesa = pedidosAbertos.filter(
+              (p) => Number(p.mesaId) === Number(m.id),
+            );
+            const itensMesa = pedidosMesa.flatMap((p) =>
+              Array.isArray(p.itens) ? normalizarItens(p.itens) : [],
+            );
             return (
               <button
                 key={m.id}
@@ -1450,7 +1932,24 @@ export default function Pdv() {
                 <span className="pdv-mesa-linha">
                   {aberta ? "Em aberto" : m.status}
                 </span>
-                {consumo > 0 && (
+                {aberta && (
+                  <span className="pdv-mesa-tempo">
+                    {tempoTexto(pedidoDaMesa(m)?.criadoEm)}
+                  </span>
+                )}
+                {aberta && (
+                  <span className="pdv-mesa-itens">
+                    {itensMesa.length
+                      ? itensMesa.map((it, n) => (
+                          <span key={n}>
+                            {it.quantidade}× {it.produto.nome}
+                            {it.tamanho?.nome ? ` · ${it.tamanho.nome}` : ""}
+                          </span>
+                        ))
+                      : "Abra a comanda para consultar os itens"}
+                  </span>
+                )}
+                {aberta && (
                   <span className="pdv-mesa-valor">{dinheiro(consumo)}</span>
                 )}
               </button>
@@ -1459,7 +1958,7 @@ export default function Pdv() {
         </div>
       )}
 
-      {balcao && (
+      {balcao && !integrado && (
         <div className="pdv-abas">
           <button
             className={"pdv-aba" + (abaBalcao === "ATENDER" ? " ativa" : "")}
@@ -1509,23 +2008,54 @@ export default function Pdv() {
                 )}{" "}
                 itens
               </span>{" "}
-              <button
-                className="pdv-carrinho-limpar"
-                title="Limpar pedido"
-                disabled={ocupado || !!pedido || !itens.length}
-                onClick={() => {
-                  if (!window.confirm("Limpar os itens deste pedido?")) return;
-                  setDesconto(0);
-                  setServico(false);
-                  setItens([]);
-                  setPedido(null);
-                  setCliente("");
-                  setErro("");
-                  setAviso("");
-                }}
-              >
-                🗑
-              </button>
+              <div className="pdv-operacoes">
+                <button
+                  type="button"
+                  className="botao botao-claro"
+                  disabled={bloqueado}
+                  aria-expanded={mostrarOperacoes}
+                  onClick={() => setMostrarOperacoes((v) => !v)}
+                >
+                  Operações ▾
+                </button>
+                {mostrarOperacoes && (
+                  <div className="pdv-operacoes-menu">
+                    {podeEstornar() && (
+                      <button
+                        type="button"
+                        className="botao botao-claro"
+                        disabled={bloqueado}
+                        onClick={() => {
+                          setErro("");
+                          setMostrarOperacoes(false);
+                          setConsultarEstorno(true);
+                        }}
+                      >
+                        Estornar venda
+                      </button>
+                    )}
+                    <button
+                      className="pdv-carrinho-limpar"
+                      title="Limpar pedido"
+                      disabled={ocupado || !!pedido || !itens.length}
+                      onClick={() => {
+                        if (!window.confirm("Limpar os itens deste pedido?"))
+                          return;
+                        setMostrarOperacoes(false);
+                        setDesconto(0);
+                        setServico(false);
+                        setItens([]);
+                        setPedido(null);
+                        setCliente("");
+                        setErro("");
+                        setAviso("");
+                      }}
+                    >
+                      Limpar pedido
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
             <div className="pdv-carrinho-corpo">{Comanda()}</div>
           </div>
@@ -1554,115 +2084,98 @@ export default function Pdv() {
         </div>
       )}
 
+      {modalObservacao && (
+        <div
+          className="pdv-modal-fundo"
+          onClick={() => setModalObservacao(null)}
+        >
+          <form
+            className="pdv-modal pdv-observacao-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Observação do item"
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (
+                !modalObservacao.item.jaGravado &&
+                itens[modalObservacao.indice] === modalObservacao.item
+              )
+                mudarObservacao(modalObservacao.indice, modalObservacao.texto);
+              setModalObservacao(null);
+            }}
+          >
+            <h3>Observação — {modalObservacao.item.produto.nome}</h3>
+            <textarea
+              autoFocus
+              rows={4}
+              maxLength={250}
+              aria-label="Observação"
+              readOnly={modalObservacao.item.jaGravado}
+              value={modalObservacao.texto}
+              onChange={(e) =>
+                setModalObservacao((v) => ({ ...v, texto: e.target.value }))
+              }
+            />
+            <div className="modal-botoes">
+              {!modalObservacao.item.jaGravado && (
+                <button type="submit" className="botao botao-verde">
+                  Salvar observação
+                </button>
+              )}
+              <button
+                type="button"
+                className="botao botao-claro"
+                onClick={() => setModalObservacao(null)}
+              >
+                Fechar
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
       {modalAdicionais && (
         <div className="modal-fundo" onClick={() => setModalAdicionais(null)}>
-          <div className="modal-caixa" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="modal-caixa pdv-personalizacao"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Personalizar produto"
+            onClick={(e) => e.stopPropagation()}
+          >
             <h3>{modalAdicionais.produto.nome}</h3>
 
-            {modalAdicionais && (
-              <div
-                className="modal-fundo"
-                onClick={() => setModalAdicionais(null)}
-              >
-                <div
-                  className="modal-caixa"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <h3>{modalAdicionais.produto.nome}</h3>
-
-                  {modalAdicionais.tamanhoId && (
-                    <>
-                      <p className="modal-rotulo">Escolha o tamanho</p>
-                      <div className="modal-tamanhos">
-                        {tamanhos.map((t) => (
-                          <button
-                            key={t.id}
-                            className={
-                              "modal-tamanho" +
-                              (Number(t.id) ===
-                              Number(modalAdicionais.tamanhoId)
-                                ? " escolhido"
-                                : "")
-                            }
-                            onClick={() =>
-                              setModalAdicionais({
-                                ...modalAdicionais,
-                                tamanhoId: t.id,
-                              })
-                            }
-                          >
-                            {t.nome}
-                            {Number(t.multiplicador) !== 1 && (
-                              <small>
-                                x{Number(t.multiplicador).toFixed(2)}
-                              </small>
-                            )}
-                          </button>
-                        ))}
-                      </div>
-                    </>
-                  )}
-
-                  {adicionais.length > 0 && (
-                    <>
-                      <p className="modal-rotulo">Escolha os adicionais</p>
-                      <div className="modal-lista">
-                        {adicionais.map((a) => {
-                          const marcado = modalAdicionais.escolhidos.some(
-                            (e) => Number(e.id) === Number(a.id),
-                          );
-                          return (
-                            <label className="modal-item" key={a.id}>
-                              <input
-                                type="checkbox"
-                                checked={marcado}
-                                onChange={() =>
-                                  setModalAdicionais({
-                                    ...modalAdicionais,
-                                    escolhidos: marcado
-                                      ? modalAdicionais.escolhidos.filter(
-                                          (e) => Number(e.id) !== Number(a.id),
-                                        )
-                                      : [...modalAdicionais.escolhidos, a],
-                                  })
-                                }
-                              />
-                              <span>{a.nome}</span>
-                              <strong>{dinheiro(a.preco)}</strong>
-                            </label>
-                          );
-                        })}
-                      </div>
-                    </>
-                  )}
-
-                  <div className="modal-botoes">
+            {modalAdicionais.tamanhoId && (
+              <>
+                <p className="modal-rotulo">Escolha o tamanho</p>
+                <div className="modal-tamanhos">
+                  {tamanhos.map((t) => (
                     <button
-                      className="botao botao-verde"
-                      onClick={() => {
-                        const tam = tamanhos.find(
-                          (t) =>
-                            Number(t.id) === Number(modalAdicionais.tamanhoId),
-                        );
-                        adicionar(
-                          modalAdicionais.produto,
-                          tam || null,
-                          modalAdicionais.escolhidos,
-                        );
-                        setModalAdicionais(null);
-                      }}
+                      key={t.id}
+                      className={
+                        "modal-tamanho" +
+                        (Number(t.id) === Number(modalAdicionais.tamanhoId)
+                          ? " escolhido"
+                          : "")
+                      }
+                      onClick={() =>
+                        setModalAdicionais({
+                          ...modalAdicionais,
+                          tamanhoId: t.id,
+                        })
+                      }
                     >
-                      Adicionar à comanda
+                      {t.nome}
+                      <small>
+                        {dinheiro(
+                          Number(modalAdicionais.produto.preco || 0) *
+                            Number(t.multiplicador),
+                        )}
+                      </small>
                     </button>
-                    <button
-                      className="botao botao-claro"
-                      onClick={() => setModalAdicionais(null)}
-                    >
-                      Cancelar
-                    </button>
-                  </div>
+                  ))}
                 </div>
-              </div>
+              </>
             )}
 
             {adicionais.length > 0 && (
@@ -1698,6 +2211,43 @@ export default function Pdv() {
               </>
             )}
 
+            <label className="pdv-campo">
+              <span>Observação do produto</span>
+              <textarea
+                rows={2}
+                maxLength={250}
+                value={modalAdicionais.observacao}
+                onChange={(e) =>
+                  setModalAdicionais((v) => ({
+                    ...v,
+                    observacao: e.target.value,
+                  }))
+                }
+                placeholder="Ex.: sem cebola"
+              />
+            </label>
+            <div className="pdv-personalizacao-total">
+              <span>Total do produto</span>
+              <strong>
+                {dinheiro(
+                  Math.round(
+                    (Number(modalAdicionais.produto.preco || 0) *
+                      Number(
+                        tamanhos.find(
+                          (t) =>
+                            Number(t.id) === Number(modalAdicionais.tamanhoId),
+                        )?.multiplicador ?? 1,
+                      ) +
+                      modalAdicionais.escolhidos.reduce(
+                        (s, a) => s + Number(a.preco || 0),
+                        0,
+                      ) +
+                      Number.EPSILON) *
+                      100,
+                  ) / 100,
+                )}
+              </strong>
+            </div>
             <div className="modal-botoes">
               <button
                 className="botao botao-verde"
@@ -1709,6 +2259,7 @@ export default function Pdv() {
                     modalAdicionais.produto,
                     tam || null,
                     modalAdicionais.escolhidos,
+                    modalAdicionais.observacao,
                   );
                   setModalAdicionais(null);
                 }}
@@ -1726,6 +2277,28 @@ export default function Pdv() {
         </div>
       )}
 
+      {modalDescontoGeral && (
+        <ModalDescontoPedido
+          subtotalBruto={subtotalBruto}
+          descontoItens={descontoItens}
+          subtotal={subtotal}
+          taxaEntrega={modo === "DELIVERY" ? taxaEntrega : 0}
+          descontoAtual={desconto}
+          ocupado={ocupado}
+          aoFechar={() => setModalDescontoGeral(false)}
+          aoConfirmar={confirmarDescontoGeral}
+        />
+      )}
+      {modalDesconto && (
+        <ModalDescontoItem
+          item={modalDesconto.item}
+          ocupado={ocupado}
+          aoFechar={() => {
+            if (!descontoEmCurso.current) setModalDesconto(null);
+          }}
+          aoConfirmar={confirmarDesconto}
+        />
+      )}
       {modalEstorno && (
         <ModalEstorno
           key={modalEstorno.pedido.id}
@@ -1782,41 +2355,57 @@ export default function Pdv() {
     </div>
   );
 }
-function ProdutoItem({ produto, onAdicionar, premium = false, icone = "📦" }) {
+function ProdutoItem({
+  produto,
+  onAdicionar,
+  premium = false,
+  icone = "📦",
+  configuravel = false,
+  bloqueado = false,
+  categoriaNome,
+}) {
   if (premium) {
     return (
-      <div className="premium-produto">
-        <div className="premium-produto-visual">
+      <div className="premium-produto pdv-produto-linha">
+        <div className="premium-produto-visual" aria-hidden="true">
           <span className="premium-produto-icone">{icone}</span>
-
-          {produto.codigo && (
-            <span className="premium-produto-codigo">#{produto.codigo}</span>
-          )}
         </div>
-
         <div className="premium-produto-info">
           <h3 className="premium-produto-nome">{produto.nome}</h3>
+          {(categoriaNome || produto.codigo) && (
+            <small className="premium-produto-categoria">
+              {[categoriaNome, produto.codigo ? `#${produto.codigo}` : null]
+                .filter(Boolean)
+                .join(" · ")}
+            </small>
+          )}
         </div>
-
         <div className="premium-produto-rodape">
           <strong className="premium-produto-preco">
+            {configuravel && (
+              <small className="premium-produto-preco-base">Preço base</small>
+            )}
             {dinheiro(produto.preco)}
           </strong>
-
           <button
             type="button"
             className="premium-produto-adicionar"
-            title="Adicionar ao pedido"
+            disabled={bloqueado}
+            title={
+              configuravel
+                ? "Escolher tamanho e adicionais"
+                : "Adicionar ao pedido"
+            }
             aria-label={`Adicionar ${produto.nome}`}
             onClick={() => onAdicionar(produto)}
           >
             <svg
-              width="22"
-              height="22"
+              width="18"
+              height="18"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="2.5"
+              strokeWidth="2"
               strokeLinecap="round"
               aria-hidden="true"
             >
@@ -1834,6 +2423,8 @@ function ProdutoItem({ produto, onAdicionar, premium = false, icone = "📦" }) 
         <span className="pdv-produto-nome">{produto.nome}</span>
 
         <button
+          type="button"
+          disabled={bloqueado}
           className="pdv-produto-mais"
           title="Adicionar"
           onClick={() => onAdicionar(produto)}

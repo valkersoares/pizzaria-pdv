@@ -1,8 +1,10 @@
 # ---------- COMPILADO ----------
 target/
 build/
+dist/
 *.class
 *.jar
+/backend/src/main/resources/static/
 
 # ---------- ECLIPSE ----------
 .settings/
@@ -18,22 +20,40 @@ bin/
 *.iml
 
 # ---------- SEGREDOS ----------
+application.properties
 application-local.properties
+application-dev.properties
+application-prod.properties
+.env
+.env.*
 *.env
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
 
 # ---------- CUPONS E BACKUPS ----------
 cupons/
 /config/
 backups/
 *.log
+*.backup
+*.dump
+*.bundle
 
 # ---------- DEPENDENCIAS ----------
 node_modules/
+
+# ---------- CACHE ----------
+.vite/
+.cache/
+coverage/
 
 # ---------- SO ----------
 .DS_Store
 Thumbs.db
 
-# Configuracoes locais da impressora
+# ---------- IMPRESSORA ----------
 /backend/config/
 **/impressora.json

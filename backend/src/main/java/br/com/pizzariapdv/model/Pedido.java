@@ -1,8 +1,11 @@
 package br.com.pizzariapdv.model;
 
 import com.fasterxml.jackson.annotation.JsonManagedReference;
+
 import jakarta.persistence.*;
+
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -10,6 +13,10 @@ import java.util.List;
 @Entity
 @Table(name = "pedidos")
 public class Pedido {
+
+    // =====================================================
+    // IDENTIFICAÇÃO
+    // =====================================================
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -30,29 +37,74 @@ public class Pedido {
     @Column(name = "entregador_id")
     private Long entregadorId;
 
+    // =====================================================
+    // TIPO E STATUS
+    // =====================================================
+
     // DELIVERY / BALCAO / MESA
+
     @Column(nullable = false, length = 20)
     private String tipo;
 
     // ABERTO / EM_PREPARO / PRONTO / EM_ENTREGA
     // FINALIZADO / CANCELADO
+
     @Column(nullable = false, length = 20)
     private String status = "ABERTO";
 
-    @Column(nullable = false, precision = 10, scale = 2)
+    // =====================================================
+    // VALORES FINANCEIROS
+    // =====================================================
+
+    /**
+     * Soma dos valores líquidos dos itens,
+     * considerando os descontos individuais.
+     */
+    @Column(
+        nullable = false,
+        precision = 10,
+        scale = 2
+    )
     private BigDecimal subtotal = BigDecimal.ZERO;
 
-    @Column(name = "taxa_entrega", nullable = false,
-            precision = 10, scale = 2)
+    @Column(
+        name = "taxa_entrega",
+        nullable = false,
+        precision = 10,
+        scale = 2
+    )
     private BigDecimal taxaEntrega = BigDecimal.ZERO;
 
-    @Column(nullable = false, precision = 10, scale = 2)
+    /**
+     * Desconto geral aplicado ao pedido.
+     * Não inclui os descontos individuais dos itens.
+     */
+    @Column(
+        nullable = false,
+        precision = 10,
+        scale = 2
+    )
     private BigDecimal desconto = BigDecimal.ZERO;
 
-    @Column(nullable = false, precision = 10, scale = 2)
+    /**
+     * Subtotal líquido + taxa de entrega - desconto geral.
+     */
+    @Column(
+        nullable = false,
+        precision = 10,
+        scale = 2
+    )
     private BigDecimal total = BigDecimal.ZERO;
 
+    // =====================================================
+    // OBSERVAÇÃO
+    // =====================================================
+
     private String observacao;
+
+    // =====================================================
+    // CONTROLE DE DATAS
+    // =====================================================
 
     @Column(name = "criado_em", nullable = false)
     private LocalDateTime criadoEm;
@@ -60,75 +112,205 @@ public class Pedido {
     @Column(name = "finalizado_em")
     private LocalDateTime finalizadoEm;
 
-    // Controle operacional da entrega ao cliente
+    // Controle operacional da entrega ao cliente.
+
     @Column(name = "entregue_em")
     private LocalDateTime entregueEm;
 
+    // =====================================================
+    // RELACIONAMENTOS
+    // =====================================================
+
     @OneToMany(
-            mappedBy = "pedido",
-            cascade = CascadeType.ALL,
-            orphanRemoval = true
+        mappedBy = "pedido",
+        cascade = CascadeType.ALL,
+        orphanRemoval = true
     )
     @JsonManagedReference
     private List<ItemPedido> itens = new ArrayList<>();
 
     @OneToMany(
-            mappedBy = "pedido",
-            cascade = CascadeType.ALL,
-            orphanRemoval = true
+        mappedBy = "pedido",
+        cascade = CascadeType.ALL,
+        orphanRemoval = true
     )
     @JsonManagedReference
     private List<Pagamento> pagamentos = new ArrayList<>();
 
+    // =====================================================
+    // INICIALIZAÇÃO
+    // =====================================================
+
     @PrePersist
     public void prePersist() {
 
-        if (criadoEm == null)
+        if (criadoEm == null) {
             criadoEm = LocalDateTime.now();
+        }
 
-        if (status == null || status.isBlank())
+        if (status == null || status.isBlank()) {
             status = "ABERTO";
+        }
 
-        if (subtotal == null)
+        if (subtotal == null) {
             subtotal = BigDecimal.ZERO;
+        }
 
-        if (taxaEntrega == null)
+        if (taxaEntrega == null) {
             taxaEntrega = BigDecimal.ZERO;
+        }
 
-        if (desconto == null)
+        if (desconto == null) {
             desconto = BigDecimal.ZERO;
+        }
 
-        if (total == null)
+        if (total == null) {
             total = BigDecimal.ZERO;
+        }
     }
 
+    // =====================================================
+    // NORMALIZAÇÃO MONETÁRIA
+    // =====================================================
+
+    private BigDecimal normalizarValor(BigDecimal valor) {
+
+        return (valor == null ? BigDecimal.ZERO : valor)
+            .setScale(2, RoundingMode.HALF_UP);
+    }
+
+    // =====================================================
+    // SUBTOTAL BRUTO
+    // =====================================================
+
     /**
-     * Recalcula subtotal e total a partir dos itens.
+     * Soma dos valores dos itens antes dos descontos.
+     *
+     * Campo calculado, não persistido no banco.
+     */
+    @Transient
+    public BigDecimal getSubtotalBruto() {
+
+        BigDecimal soma = BigDecimal.ZERO;
+
+        if (itens != null) {
+
+            for (ItemPedido item : itens) {
+
+                if (item != null) {
+
+                    soma = soma.add(
+                        item.getValorBruto()
+                    );
+                }
+            }
+        }
+
+        return normalizarValor(soma);
+    }
+
+    // =====================================================
+    // DESCONTOS INDIVIDUAIS
+    // =====================================================
+
+    /**
+     * Soma dos descontos individuais dos produtos.
+     *
+     * Campo calculado, não persistido no banco.
+     */
+    @Transient
+    public BigDecimal getDescontoItens() {
+
+        BigDecimal soma = BigDecimal.ZERO;
+
+        if (itens != null) {
+
+            for (ItemPedido item : itens) {
+
+                if (item != null) {
+
+                    soma = soma.add(
+                        normalizarValor(
+                            item.getDescontoValor()
+                        )
+                    );
+                }
+            }
+        }
+
+        return normalizarValor(soma);
+    }
+
+    // =====================================================
+    // DESCONTO TOTAL
+    // =====================================================
+
+    /**
+     * Soma dos descontos individuais
+     * com o desconto geral do pedido.
+     *
+     * Utilizado para apresentação financeira.
+     */
+    @Transient
+    public BigDecimal getDescontoTotal() {
+
+        return normalizarValor(
+            getDescontoItens()
+                .add(normalizarValor(desconto))
+        );
+    }
+
+    // =====================================================
+    // RECALCULAR TOTAIS DO PEDIDO
+    // =====================================================
+
+    /**
+     * Consolida os valores líquidos dos itens.
+     *
+     * Os descontos individuais já devem estar
+     * aplicados ao total de cada item.
+     *
+     * Não subtrai novamente os descontos individuais.
      */
     public void recalcularTotais() {
 
         BigDecimal soma = BigDecimal.ZERO;
 
-        for (ItemPedido item : itens) {
-            if (item.getTotal() != null) {
-                soma = soma.add(item.getTotal());
+        if (itens != null) {
+
+            for (ItemPedido item : itens) {
+
+                if (item != null) {
+
+                    soma = soma.add(
+                        normalizarValor(item.getTotal())
+                    );
+                }
             }
         }
 
-        this.subtotal = soma;
+        this.subtotal = normalizarValor(soma);
 
-        BigDecimal t = soma
-                .add(taxaEntrega == null
-                        ? BigDecimal.ZERO
-                        : taxaEntrega)
-                .subtract(desconto == null
-                        ? BigDecimal.ZERO
-                        : desconto);
+        BigDecimal taxa = normalizarValor(
+            this.taxaEntrega
+        );
 
-        this.total = t.compareTo(BigDecimal.ZERO) < 0
-                ? BigDecimal.ZERO
-                : t;
+        BigDecimal descontoGeral = normalizarValor(
+            this.desconto
+        );
+
+        BigDecimal valorFinal = this.subtotal
+            .add(taxa)
+            .subtract(descontoGeral);
+
+        this.total = normalizarValor(
+            valorFinal.max(BigDecimal.ZERO)
+        );
     }
+
+    // =====================================================
+    // GETTERS E SETTERS
+    // =====================================================
 
     public Long getId() {
         return id;
@@ -246,19 +428,29 @@ public class Pedido {
         return finalizadoEm;
     }
 
-    public void setFinalizadoEm(LocalDateTime finalizadoEm) {
+    public void setFinalizadoEm(
+        LocalDateTime finalizadoEm
+    ) {
         this.finalizadoEm = finalizadoEm;
     }
 
-    // Controle de entrega
+    // =====================================================
+    // CONTROLE DE ENTREGA
+    // =====================================================
 
     public LocalDateTime getEntregueEm() {
         return entregueEm;
     }
 
-    public void setEntregueEm(LocalDateTime entregueEm) {
+    public void setEntregueEm(
+        LocalDateTime entregueEm
+    ) {
         this.entregueEm = entregueEm;
     }
+
+    // =====================================================
+    // ITENS DO PEDIDO
+    // =====================================================
 
     public List<ItemPedido> getItens() {
         return itens;
@@ -267,23 +459,29 @@ public class Pedido {
     public void setItens(List<ItemPedido> itens) {
 
         this.itens = itens == null
-                ? new ArrayList<>()
-                : itens;
+            ? new ArrayList<>()
+            : itens;
 
         for (ItemPedido item : this.itens) {
             item.setPedido(this);
         }
     }
 
+    // =====================================================
+    // PAGAMENTOS
+    // =====================================================
+
     public List<Pagamento> getPagamentos() {
         return pagamentos;
     }
 
-    public void setPagamentos(List<Pagamento> pagamentos) {
+    public void setPagamentos(
+        List<Pagamento> pagamentos
+    ) {
 
         this.pagamentos = pagamentos == null
-                ? new ArrayList<>()
-                : pagamentos;
+            ? new ArrayList<>()
+            : pagamentos;
 
         for (Pagamento p : this.pagamentos) {
             p.setPedido(this);

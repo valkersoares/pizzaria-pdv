@@ -1,0 +1,1309 @@
+/* ==================================================
+   PIZZARIA PDV PRO
+   LAYOUT OPERACIONAL PREMIUM
+================================================== */
+
+/* ==================================================
+   IDENTIDADE VISUAL
+================================================== */
+
+.pdvo-shell {
+  --pdvo-fundo: #101114;
+  --pdvo-superficie: #181a1e;
+  --pdvo-superficie-hover: #24272d;
+  --pdvo-borda: #30333a;
+
+  --pdvo-texto: #f8fafc;
+  --pdvo-texto-secundario: #9ca3af;
+
+  --pdvo-primaria: #dc2626;
+  --pdvo-primaria-hover: #b91c1c;
+
+  --pdvo-verde: #22c55e;
+  --pdvo-vermelho: #ef4444;
+  --pdvo-amarelo: #fbbf24;
+
+  --pdvo-sidebar-largura: 100px;
+  --pdvo-header-altura: 64px;
+  --pdvo-footer-altura: 30px;
+
+  display: grid;
+
+  grid-template-columns:
+    var(--pdvo-sidebar-largura)
+    minmax(0, 1fr);
+
+  width: 100%;
+
+  height: 100vh;
+  height: 100dvh;
+
+  overflow: hidden;
+
+  background: var(--pdvo-fundo);
+
+  color: var(--pdvo-texto);
+
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+
+  font-size: 16px;
+
+  isolation: isolate;
+}
+
+.pdvo-shell,
+.pdvo-shell * {
+  box-sizing: border-box;
+}
+
+.pdvo-shell button {
+  font-family: inherit;
+}
+
+.pdvo-shell button:focus-visible {
+  outline: 2px solid var(--pdvo-amarelo);
+  outline-offset: 3px;
+}
+
+.pdvo-shell button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* ==================================================
+   MENU LATERAL OPERACIONAL
+================================================== */
+
+.pdvo-sidebar {
+  display: flex;
+  flex-direction: column;
+
+  width: var(--pdvo-sidebar-largura);
+
+  min-height: 0;
+  height: 100%;
+
+  background: var(--pdvo-superficie);
+
+  border-right: 1px solid var(--pdvo-borda);
+
+  overflow: hidden;
+
+  z-index: 30;
+}
+
+/* ==================================================
+   MARCA
+================================================== */
+
+.pdvo-sidebar-marca {
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+
+  align-items: center;
+  justify-content: center;
+
+  gap: 7px;
+
+  min-height: 76px;
+
+  padding: 12px 5px;
+
+  border-bottom: 1px solid var(--pdvo-borda);
+}
+
+.pdvo-sidebar-logo {
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  width: 45px;
+  height: 45px;
+
+  border-radius: 12px;
+
+  background: var(--pdvo-primaria);
+
+  color: #ffffff;
+
+  box-shadow: 0 4px 16px rgba(220, 38, 38, 0.2);
+}
+
+.pdvo-sidebar-marca-texto {
+  font-size: 13px;
+  font-weight: 800;
+
+  letter-spacing: 1.1px;
+
+  color: var(--pdvo-texto);
+}
+
+.pdvo-sidebar-fechar {
+  display: none;
+}
+
+/* ==================================================
+   NAVEGACAO
+================================================== */
+
+.pdvo-sidebar-navegacao {
+  display: flex;
+  flex-direction: column;
+
+  gap: 6px;
+
+  flex: 1;
+
+  min-height: 0;
+
+  padding: 12px 7px;
+
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.pdvo-sidebar-item {
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+
+  align-items: center;
+  justify-content: center;
+
+  gap: 7px;
+
+  flex-shrink: 0;
+
+  width: 100%;
+  min-height: 58px;
+
+  padding: 10px 4px;
+
+  border: 1px solid transparent;
+  border-radius: 9px;
+
+  background: transparent;
+
+  color: var(--pdvo-texto-secundario);
+
+  cursor: pointer;
+
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.pdvo-sidebar-item:hover:not(:disabled) {
+  background: var(--pdvo-superficie-hover);
+
+  color: var(--pdvo-texto);
+
+  border-color: var(--pdvo-borda);
+}
+
+.pdvo-sidebar-item-ativo {
+  background: rgba(220, 38, 38, 0.13);
+
+  border-color: rgba(220, 38, 38, 0.35);
+
+  color: #f87171;
+}
+
+.pdvo-sidebar-item-ativo::before {
+  content: "";
+
+  position: absolute;
+
+  left: -8px;
+  top: 14px;
+  bottom: 14px;
+
+  width: 3px;
+
+  background: var(--pdvo-primaria);
+
+  border-radius: 0 4px 4px 0;
+}
+
+.pdvo-sidebar-item-icone {
+  position: relative;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+}
+
+.pdvo-sidebar-item-rotulo {
+  font-size: 13px;
+  font-weight: 600;
+
+  line-height: 1.3;
+
+  text-align: center;
+}
+
+/* ==================================================
+   CONTADOR DE RETIRADAS
+================================================== */
+
+.pdvo-sidebar-badge {
+  position: absolute;
+
+  top: -7px;
+  right: -13px;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  min-width: 19px;
+  height: 19px;
+
+  padding: 0 4px;
+
+  border: 2px solid var(--pdvo-superficie);
+  border-radius: 20px;
+
+  background: var(--pdvo-primaria);
+
+  color: #ffffff;
+
+  font-size: 9px;
+  font-weight: 800;
+}
+
+/* ==================================================
+   AREA INFERIOR DO MENU
+================================================== */
+
+.pdvo-sidebar-inferior {
+  display: flex;
+  flex-direction: column;
+
+  flex-shrink: 0;
+
+  gap: 5px;
+
+  padding: 8px 7px 10px;
+
+  border-top: 1px solid var(--pdvo-borda);
+}
+
+.pdvo-sidebar-divisor {
+  height: 1px;
+
+  margin: 4px 6px;
+
+  background: var(--pdvo-borda);
+}
+
+/* ==================================================
+   OPERADOR
+================================================== */
+
+.pdvo-sidebar-operador {
+  display: flex;
+  flex-direction: column;
+
+  align-items: center;
+
+  gap: 7px;
+
+  padding: 8px 3px;
+}
+
+.pdvo-sidebar-avatar {
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  width: 35px;
+  height: 35px;
+
+  border-radius: 50%;
+
+  background: #30333a;
+
+  border: 1px solid #454952;
+
+  color: var(--pdvo-texto);
+
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.pdvo-sidebar-operador-nome {
+  display: block;
+
+  width: 100%;
+
+  overflow: hidden;
+
+  white-space: nowrap;
+  text-overflow: ellipsis;
+
+  text-align: center;
+
+  font-size: 13px;
+
+  color: var(--pdvo-texto-secundario);
+}
+
+/* ==================================================
+   ENCERRAMENTO DA SESSAO
+================================================== */
+
+.pdvo-sidebar-sair {
+  min-height: 58px;
+}
+
+.pdvo-sidebar-sair:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.1);
+
+  border-color: rgba(239, 68, 68, 0.25);
+
+  color: var(--pdvo-vermelho);
+}
+
+.pdvo-sidebar-erro {
+  padding: 7px 4px;
+
+  color: #fca5a5;
+
+  font-size: 13px;
+
+  line-height: 1.4;
+
+  overflow-wrap: anywhere;
+}
+
+/* ==================================================
+   AREA PRINCIPAL
+================================================== */
+
+.pdvo-principal {
+  display: flex;
+  flex-direction: column;
+
+  width: 100%;
+
+  min-width: 0;
+  min-height: 0;
+
+  overflow: hidden;
+}
+
+/* ==================================================
+   CABECALHO OPERACIONAL
+================================================== */
+
+.pdvo-header {
+  display: flex;
+
+  align-items: center;
+  justify-content: space-between;
+
+  flex-shrink: 0;
+
+  gap: 20px;
+
+  min-height: var(--pdvo-header-altura);
+
+  padding: 8px 14px;
+
+  background: var(--pdvo-superficie);
+
+  border-bottom: 1px solid var(--pdvo-borda);
+}
+
+/* ==================================================
+   IDENTIFICACAO DO MODULO
+================================================== */
+
+.pdvo-header-esquerda {
+  display: flex;
+
+  align-items: center;
+
+  gap: 12px;
+
+  min-width: 0;
+}
+
+.pdvo-header-menu {
+  display: none;
+}
+
+.pdvo-header-modulo-icone {
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  width: 46px;
+  height: 46px;
+
+  border: 1px solid rgba(220, 38, 38, 0.2);
+  border-radius: 10px;
+
+  background: rgba(220, 38, 38, 0.1);
+
+  color: #f87171;
+}
+
+.pdvo-header-titulos {
+  min-width: 0;
+}
+
+.pdvo-header-titulos h1 {
+  margin: 0;
+
+  font-size: 22px;
+  font-weight: 700;
+
+  line-height: 1.3;
+
+  letter-spacing: -0.4px;
+
+  color: var(--pdvo-texto);
+}
+
+.pdvo-header-titulos > span {
+  display: block;
+
+  margin-top: 4px;
+
+  font-size: 13px;
+
+  color: var(--pdvo-texto-secundario);
+}
+
+/* ==================================================
+   EMPRESA
+================================================== */
+
+.pdvo-header-empresa {
+  display: flex;
+
+  align-items: center;
+
+  gap: 10px;
+
+  min-width: 0;
+}
+
+.pdvo-header-info-icone {
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  width: 36px;
+  height: 36px;
+
+  border: 1px solid var(--pdvo-borda);
+  border-radius: 8px;
+
+  background: var(--pdvo-superficie-hover);
+
+  color: var(--pdvo-texto-secundario);
+}
+
+.pdvo-header-info-texto {
+  display: flex;
+  flex-direction: column;
+
+  gap: 4px;
+
+  min-width: 0;
+}
+
+.pdvo-header-info-texto small {
+  font-size: 13px;
+
+  color: var(--pdvo-texto-secundario);
+}
+
+.pdvo-header-info-texto strong {
+  display: block;
+
+  max-width: 170px;
+
+  overflow: hidden;
+
+  white-space: nowrap;
+  text-overflow: ellipsis;
+
+  font-size: 13px;
+  font-weight: 600;
+
+  color: var(--pdvo-texto);
+}
+
+/* ==================================================
+   INFORMACOES OPERACIONAIS
+================================================== */
+
+.pdvo-header-direita {
+  display: flex;
+
+  align-items: center;
+
+  gap: 18px;
+
+  min-width: 0;
+}
+
+.pdvo-header-operador {
+  display: flex;
+
+  align-items: center;
+
+  gap: 9px;
+
+  min-width: 0;
+
+  color: var(--pdvo-texto-secundario);
+}
+
+/* ==================================================
+   RELOGIO
+================================================== */
+
+.pdvo-header-relogio {
+  display: flex;
+  flex-direction: column;
+
+  gap: 5px;
+
+  flex-shrink: 0;
+
+  padding: 0 15px;
+
+  border-left: 1px solid var(--pdvo-borda);
+  border-right: 1px solid var(--pdvo-borda);
+}
+
+.pdvo-header-data,
+.pdvo-header-hora {
+  display: flex;
+
+  align-items: center;
+
+  gap: 7px;
+}
+
+.pdvo-header-data {
+  font-size: 13px;
+
+  color: var(--pdvo-texto-secundario);
+}
+
+.pdvo-header-hora {
+  color: var(--pdvo-texto);
+}
+
+.pdvo-header-hora strong {
+  font-size: 15px;
+  font-weight: 700;
+
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==================================================
+   INDICADOR DO CAIXA
+================================================== */
+
+.pdvo-header-caixa {
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  gap: 7px;
+
+  flex-shrink: 0;
+
+  min-height: 37px;
+
+  padding: 8px 11px;
+
+  border: 1px solid transparent;
+  border-radius: 8px;
+
+  font-size: 13px;
+
+  white-space: nowrap;
+}
+
+.pdvo-header-caixa strong {
+  font-weight: 600;
+}
+
+.pdvo-caixa-aberto {
+  background: rgba(34, 197, 94, 0.1);
+
+  border-color: rgba(34, 197, 94, 0.25);
+
+  color: #4ade80;
+}
+
+.pdvo-caixa-fechado {
+  background: rgba(239, 68, 68, 0.1);
+
+  border-color: rgba(239, 68, 68, 0.25);
+
+  color: #f87171;
+}
+
+.pdvo-caixa-indefinido {
+  background: rgba(251, 191, 36, 0.1);
+
+  border-color: rgba(251, 191, 36, 0.25);
+
+  color: #fbbf24;
+}
+
+.pdvo-header-status-ponto {
+  width: 7px;
+  height: 7px;
+
+  flex-shrink: 0;
+
+  border-radius: 50%;
+
+  background: currentColor;
+}
+
+/* ==================================================
+   ACOES DO CABECALHO
+================================================== */
+
+.pdvo-header-acoes {
+  display: flex;
+
+  align-items: center;
+
+  gap: 7px;
+}
+
+.pdvo-header-botao {
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  width: 39px;
+  height: 39px;
+
+  border: 1px solid var(--pdvo-borda);
+  border-radius: 8px;
+
+  background: var(--pdvo-superficie-hover);
+
+  color: var(--pdvo-texto-secundario);
+
+  cursor: pointer;
+
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.pdvo-header-botao:hover:not(:disabled) {
+  background: #30333a;
+
+  color: var(--pdvo-texto);
+}
+
+/* ==================================================
+   CONTEUDO OPERACIONAL
+================================================== */
+
+.pdvo-conteudo {
+  position: relative;
+
+  flex: 1;
+
+  min-width: 0;
+  min-height: 0;
+
+  padding: 8px;
+
+  overflow: auto;
+
+  background: var(--pdvo-fundo);
+}
+
+/* ==================================================
+   AVISOS OPERACIONAIS
+================================================== */
+
+.pdvo-aviso {
+  display: flex;
+
+  align-items: center;
+  justify-content: space-between;
+
+  flex-shrink: 0;
+
+  gap: 12px;
+
+  margin: 10px 14px 0;
+
+  padding: 10px 14px;
+
+  border: 1px solid rgba(251, 191, 36, 0.3);
+  border-radius: 8px;
+
+  background: rgba(251, 191, 36, 0.08);
+
+  color: #fcd34d;
+
+  font-size: 13px;
+}
+
+.pdvo-aviso button {
+  flex-shrink: 0;
+
+  border: none;
+
+  background: transparent;
+
+  color: inherit;
+
+  font-size: 23px;
+
+  cursor: pointer;
+}
+
+/* ==================================================
+   RODAPE OPERACIONAL
+================================================== */
+
+.pdvo-footer {
+  display: flex;
+
+  align-items: center;
+  justify-content: space-between;
+
+  flex-shrink: 0;
+
+  gap: 15px;
+
+  min-height: var(--pdvo-footer-altura);
+
+  padding: 7px 16px;
+
+  border-top: 1px solid var(--pdvo-borda);
+
+  background: var(--pdvo-superficie);
+
+  color: var(--pdvo-texto-secundario);
+
+  font-size: 13px;
+}
+
+.pdvo-footer-identidade {
+  display: flex;
+
+  align-items: center;
+
+  gap: 10px;
+}
+
+.pdvo-footer-identidade strong {
+  font-size: 13px;
+  font-weight: 700;
+
+  letter-spacing: 0.6px;
+
+  color: var(--pdvo-texto);
+}
+
+.pdvo-footer-operador strong {
+  color: var(--pdvo-texto);
+
+  font-weight: 600;
+}
+
+.pdvo-footer-status {
+  display: flex;
+
+  align-items: center;
+
+  gap: 7px;
+
+  white-space: nowrap;
+}
+
+.pdvo-footer-ponto {
+  width: 7px;
+  height: 7px;
+
+  border-radius: 50%;
+}
+
+.pdvo-footer-ponto.aberto {
+  background: var(--pdvo-verde);
+}
+
+.pdvo-footer-ponto.fechado {
+  background: var(--pdvo-vermelho);
+}
+
+.pdvo-footer-ponto.indefinido {
+  background: var(--pdvo-amarelo);
+}
+
+/* ==================================================
+   BARRAS DE ROLAGEM
+================================================== */
+
+.pdvo-sidebar-navegacao,
+.pdvo-conteudo {
+  scrollbar-width: thin;
+
+  scrollbar-color: #383b42 transparent;
+}
+
+.pdvo-sidebar-navegacao::-webkit-scrollbar,
+.pdvo-conteudo::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.pdvo-sidebar-navegacao::-webkit-scrollbar-thumb,
+.pdvo-conteudo::-webkit-scrollbar-thumb {
+  background: #383b42;
+
+  border-radius: 10px;
+}
+
+/* ==================================================
+   ANIMACOES
+================================================== */
+
+@keyframes pdvo-girar {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.pdvo-header-carregando,
+.pdvo-sidebar-carregando {
+  animation: pdvo-girar 0.9s linear infinite;
+}
+
+/* ==================================================
+   TELA CHEIA
+================================================== */
+
+.pdvo-tela-cheia {
+  height: 100vh;
+  height: 100dvh;
+}
+
+.pdvo-tela-cheia .pdvo-conteudo {
+  padding: 10px;
+}
+
+/* ==================================================
+   MENU MOBILE
+================================================== */
+
+.pdvo-sidebar-overlay {
+  display: none;
+}
+
+/* ==================================================
+   RESPONSIVIDADE - MONITORES MENORES
+================================================== */
+
+@media (max-width: 1440px) {
+  .pdvo-header {
+    gap: 12px;
+
+    padding: 10px 14px;
+  }
+
+  .pdvo-header-direita {
+    gap: 12px;
+  }
+
+  .pdvo-header-info-texto strong {
+    max-width: 135px;
+  }
+
+  .pdvo-header-titulos h1 {
+    font-size: 20px;
+  }
+}
+
+@media (max-width: 1200px) {
+  .pdvo-header-operador {
+    display: none;
+  }
+
+  .pdvo-header-relogio {
+    padding: 0 10px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .pdvo-shell {
+    --pdvo-sidebar-largura: 80px;
+    --pdvo-header-altura: 68px;
+  }
+
+  .pdvo-sidebar-item {
+    min-height: 54px;
+  }
+
+  .pdvo-header-empresa {
+    display: none;
+  }
+
+  .pdvo-conteudo {
+    padding: 10px;
+  }
+
+  .pdvo-footer-identidade > span {
+    display: none;
+  }
+}
+
+/* ==================================================
+   RESPONSIVIDADE - TABLETS E CELULARES
+================================================== */
+
+@media (max-width: 768px) {
+  .pdvo-shell {
+    display: flex;
+
+    flex-direction: column;
+
+    --pdvo-sidebar-largura: 100px;
+  }
+
+  .pdvo-sidebar {
+    position: fixed;
+
+    top: 0;
+    bottom: 0;
+    left: 0;
+
+    height: 100dvh;
+
+    transform: translateX(-100%);
+
+    visibility: hidden;
+
+    transition:
+      transform 0.2s ease,
+      visibility 0.2s ease;
+
+    z-index: 120;
+  }
+
+  .pdvo-sidebar-aberta {
+    transform: translateX(0);
+
+    visibility: visible;
+  }
+
+  .pdvo-sidebar-overlay {
+    position: fixed;
+
+    inset: 0;
+
+    display: block;
+
+    width: 100%;
+    height: 100%;
+
+    border: none;
+
+    background: rgba(0, 0, 0, 0.65);
+
+    z-index: 110;
+  }
+
+  .pdvo-sidebar-fechar {
+    position: absolute;
+
+    top: 5px;
+    right: 5px;
+
+    display: flex;
+
+    align-items: center;
+    justify-content: center;
+
+    width: 25px;
+    height: 25px;
+
+    border: none;
+
+    background: transparent;
+
+    color: var(--pdvo-texto-secundario);
+
+    cursor: pointer;
+  }
+
+  .pdvo-principal {
+    flex: 1;
+
+    min-height: 0;
+  }
+
+  .pdvo-header {
+    gap: 10px;
+
+    min-height: 65px;
+
+    padding: 9px 12px;
+  }
+
+  .pdvo-header-menu {
+    display: flex;
+
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+
+    width: 39px;
+    height: 39px;
+
+    border: 1px solid var(--pdvo-borda);
+    border-radius: 8px;
+
+    background: var(--pdvo-superficie-hover);
+
+    color: var(--pdvo-texto);
+
+    cursor: pointer;
+  }
+
+  .pdvo-header-modulo-icone {
+    display: none;
+  }
+
+  .pdvo-header-esquerda {
+    gap: 9px;
+  }
+
+  .pdvo-header-titulos h1 {
+    font-size: 15px;
+  }
+
+  .pdvo-header-titulos > span {
+    display: none;
+  }
+
+  .pdvo-header-relogio {
+    display: none;
+  }
+
+  .pdvo-header-direita {
+    gap: 7px;
+  }
+
+  .pdvo-header-caixa {
+    min-height: 34px;
+
+    padding: 6px 8px;
+
+    font-size: 13px;
+  }
+
+  .pdvo-header-caixa > svg {
+    display: none;
+  }
+
+  .pdvo-header-botao {
+    width: 34px;
+    height: 34px;
+  }
+
+  .pdvo-footer {
+    padding: 7px 10px;
+
+    font-size: 9px;
+  }
+
+  .pdvo-footer-operador {
+    display: none;
+  }
+}
+
+/* ==================================================
+   RESPONSIVIDADE - CELULARES PEQUENOS
+================================================== */
+
+@media (max-width: 480px) {
+  .pdvo-header {
+    flex-wrap: wrap;
+
+    gap: 8px;
+  }
+
+  .pdvo-header-esquerda {
+    flex: 1;
+  }
+
+  .pdvo-header-direita {
+    margin-left: auto;
+  }
+
+  .pdvo-header-titulos h1 {
+    font-size: 13px;
+  }
+
+  .pdvo-header-caixa {
+    gap: 5px;
+
+    padding: 6px;
+  }
+
+  .pdvo-header-acoes {
+    gap: 4px;
+  }
+
+  .pdvo-header-botao {
+    width: 30px;
+    height: 32px;
+  }
+
+  .pdvo-header-botao svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .pdvo-conteudo {
+    padding: 7px;
+  }
+
+  .pdvo-footer-identidade strong {
+    font-size: 9px;
+  }
+}
+
+/* ==================================================
+   ACESSIBILIDADE
+================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .pdvo-sidebar,
+  .pdvo-sidebar-item,
+  .pdvo-header-botao {
+    transition: none;
+  }
+
+  .pdvo-header-carregando,
+  .pdvo-sidebar-carregando {
+    animation: none;
+  }
+}
+
+/* ==================================================
+   FIM - LAYOUT OPERACIONAL PREMIUM
+================================================== */
+
+/* 03.02.8.4 - Legibilidade e espaço operacional */
+.pdvo-sidebar-navegacao {
+  gap: 4px;
+  padding: 6px;
+  scrollbar-width: none;
+}
+.pdvo-sidebar-navegacao::-webkit-scrollbar {
+  display: none;
+}
+.pdvo-sidebar-item {
+  gap: 4px;
+  padding: 6px 3px;
+}
+.pdvo-sidebar-item-icone svg {
+  width: 25px;
+  height: 25px;
+}
+.pdvo-sidebar-item-rotulo {
+  font-size: 13px;
+}
+.pdvo-sidebar-inferior {
+  gap: 3px;
+  padding: 5px 6px;
+}
+.pdvo-sidebar-operador {
+  padding: 4px 3px;
+  gap: 4px;
+}
+.pdvo-header-info-texto strong {
+  font-size: 15px;
+}
+.pdvo-header-hora strong {
+  font-size: 17px;
+}
+.pdvo-header-caixa {
+  font-size: 14px;
+}
+.pdvo-footer {
+  padding: 4px 10px;
+  gap: 8px;
+}
+/* A rolagem geral fica temporariamente disponível sem barra visível.
+   O próximo ajuste do catálogo e da comanda definirá a altura final. */
+.pdvo-conteudo:has(> .pdv-balcao-premium) {
+  scrollbar-width: none;
+}
+.pdvo-conteudo:has(> .pdv-balcao-premium)::-webkit-scrollbar {
+  display: none;
+}
+@media (max-width: 768px) {
+  .pdvo-header-titulos h1 {
+    font-size: 17px;
+  }
+  .pdvo-header-caixa {
+    font-size: 12px;
+  }
+  .pdvo-footer {
+    font-size: 11px;
+  }
+}
+@media (max-height: 760px) and (min-width: 769px) {
+  .pdvo-sidebar-marca {
+    min-height: 64px;
+    padding: 6px 4px;
+    gap: 3px;
+  }
+  .pdvo-sidebar-logo {
+    width: 36px;
+    height: 36px;
+  }
+  .pdvo-sidebar-item {
+    min-height: 50px;
+  }
+  .pdvo-sidebar-operador {
+    gap: 2px;
+  }
+}
