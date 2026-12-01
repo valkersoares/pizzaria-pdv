@@ -580,7 +580,11 @@ public class SecurityConfig {
 
                     "/api/adicionais-tamanhos",
 
-                    "/api/adicionais-tamanhos/**"
+                    "/api/adicionais-tamanhos/**",
+                    "/api/grupos-adicionais",
+                    "/api/grupos-adicionais/**",
+                    "/api/grupos-adicionais-itens",
+                    "/api/grupos-adicionais-itens/**"
 
                 ).hasAnyRole(CARDAPIO)
 
@@ -604,7 +608,11 @@ public class SecurityConfig {
 
                     "/api/adicionais-tamanhos",
 
-                    "/api/adicionais-tamanhos/**"
+                    "/api/adicionais-tamanhos/**",
+                    "/api/grupos-adicionais",
+                    "/api/grupos-adicionais/**",
+                    "/api/grupos-adicionais-itens",
+                    "/api/grupos-adicionais-itens/**"
 
                 ).hasAnyRole(GESTAO)
 

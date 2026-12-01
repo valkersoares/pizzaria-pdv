@@ -1,0 +1,424 @@
+/* =====================================================
+   PIZZARIA PDV PRO
+   GERENCIAMENTO DE GRUPOS DE ADICIONAIS
+===================================================== */
+
+.grupos-adicionais-premium {
+  --grupo-azul: #60a5fa;
+  --grupo-verde: #4ade80;
+  --grupo-roxo: #c084fc;
+  --grupo-amarelo: #fbbf24;
+  --grupo-vermelho: #f87171;
+
+  min-width: 0;
+  width: 100%;
+}
+
+/* =====================================================
+   CABECALHO
+===================================================== */
+
+.grupos-adicionais-premium .prod-header {
+  background: linear-gradient(125deg, #202d39, #19232e 60%, #252139);
+}
+
+.grupos-adicionais-premium .prod-header-icone {
+  color: var(--grupo-roxo);
+  background: rgba(168, 85, 247, 0.12);
+  border-color: rgba(168, 85, 247, 0.25);
+}
+
+/* =====================================================
+   INDICADORES
+===================================================== */
+
+.grupos-adicionais-premium .prod-indicadores {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.grupos-adicionais-premium .prod-indicador:nth-child(1) {
+  --prod-indicador-cor: #60a5fa;
+}
+
+.grupos-adicionais-premium .prod-indicador:nth-child(2) {
+  --prod-indicador-cor: #4ade80;
+}
+
+.grupos-adicionais-premium .prod-indicador:nth-child(3) {
+  --prod-indicador-cor: #94a3b8;
+}
+
+.grupos-adicionais-premium .prod-indicador:nth-child(4) {
+  --prod-indicador-cor: #fbbf24;
+}
+
+.grupos-adicionais-premium .prod-indicador:nth-child(5) {
+  --prod-indicador-cor: #c084fc;
+}
+
+.grupos-adicionais-premium .prod-indicador:nth-child(6) {
+  --prod-indicador-cor: #2dd4bf;
+}
+
+/* =====================================================
+   CONFIGURACOES DO GRUPO
+===================================================== */
+
+.grupo-configuracoes {
+  display: flex;
+  flex-direction: column;
+
+  gap: 18px;
+  padding: 20px;
+
+  background: rgba(15, 23, 42, 0.25);
+
+  border: 1px solid var(--prod-borda);
+  border-radius: 11px;
+}
+
+.grupos-adicionais-premium .grupo-configuracoes .cad-sub {
+  margin-bottom: 0;
+}
+
+.grupo-configuracoes .cad-sub svg {
+  color: var(--grupo-roxo);
+}
+
+.grupo-configuracoes .cad-linha {
+  align-items: flex-end;
+}
+
+/* =====================================================
+   TIPOS DE GRUPOS
+===================================================== */
+
+.grupo-tipo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 6px;
+  padding: 6px 10px;
+
+  border: 1px solid transparent;
+  border-radius: 6px;
+
+  font-size: 10px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.grupo-tipo.obrigatorio {
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.1);
+  border-color: rgba(251, 191, 36, 0.22);
+}
+
+.grupo-tipo.opcional {
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.1);
+  border-color: rgba(59, 130, 246, 0.22);
+}
+
+/* =====================================================
+   LIMITES DE SELECAO
+===================================================== */
+
+.grupo-limites {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+
+  white-space: nowrap;
+}
+
+.grupo-limite {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 30px;
+  padding: 6px 9px;
+
+  color: var(--prod-texto);
+  background: var(--prod-card);
+
+  border: 1px solid var(--prod-borda);
+  border-radius: 6px;
+
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.grupo-limite-separador {
+  color: var(--prod-secundario);
+  font-size: 11px;
+}
+
+/* =====================================================
+   DESCRICAO DOS GRUPOS
+===================================================== */
+
+.grupo-nome {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.grupo-nome strong {
+  color: var(--prod-texto);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.grupo-descricao {
+  color: var(--prod-secundario);
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* =====================================================
+   PAINEL DE VINCULOS
+===================================================== */
+
+.grupo-vinculos {
+  display: flex;
+  flex-direction: column;
+
+  gap: 20px;
+  min-width: 0;
+}
+
+.grupo-vinculos-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+
+  gap: 15px;
+  padding-bottom: 17px;
+
+  border-bottom: 1px solid var(--prod-borda);
+}
+
+.grupo-vinculos-identidade {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+
+  min-width: 0;
+}
+
+.grupo-vinculos-icone {
+  display: grid;
+  place-items: center;
+
+  width: 46px;
+  height: 46px;
+
+  flex-shrink: 0;
+
+  color: var(--grupo-roxo);
+  background: rgba(168, 85, 247, 0.12);
+
+  border: 1px solid rgba(168, 85, 247, 0.22);
+  border-radius: 10px;
+}
+
+.grupo-vinculos-identidade h3 {
+  color: var(--prod-texto);
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+.grupo-vinculos-identidade p {
+  margin-top: 5px;
+
+  color: var(--prod-secundario);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* =====================================================
+   FORMULARIO DE VINCULACAO
+===================================================== */
+
+.grupo-vincular-form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+
+  padding: 18px;
+
+  background: rgba(15, 23, 42, 0.25);
+
+  border: 1px solid var(--prod-borda);
+  border-radius: 10px;
+}
+
+.grupo-vincular-form .cad-linha {
+  align-items: flex-end;
+}
+
+.grupo-vincular-form .botao {
+  min-height: 44px;
+}
+
+/* =====================================================
+   INFORMACOES E ALERTAS
+===================================================== */
+
+.grupo-informacao {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+
+  padding: 14px;
+
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.07);
+
+  border: 1px solid rgba(59, 130, 246, 0.2);
+  border-radius: 9px;
+
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.grupo-informacao svg {
+  flex-shrink: 0;
+}
+
+.grupo-alerta {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+
+  padding: 14px;
+
+  color: #fde68a;
+  background: rgba(251, 191, 36, 0.07);
+
+  border: 1px solid rgba(251, 191, 36, 0.22);
+  border-radius: 9px;
+
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.grupo-alerta svg {
+  flex-shrink: 0;
+}
+
+/* =====================================================
+   CONTADORES
+===================================================== */
+
+.grupo-contador {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 30px;
+  padding: 6px 10px;
+
+  color: #c4b5fd;
+  background: rgba(168, 85, 247, 0.1);
+
+  border: 1px solid rgba(168, 85, 247, 0.2);
+  border-radius: 7px;
+
+  font-size: 12px;
+  font-weight: 750;
+}
+
+/* =====================================================
+   TABELAS
+===================================================== */
+
+.grupos-adicionais-premium .tabela {
+  min-width: 850px;
+}
+
+.grupos-adicionais-premium .grupo-vinculos .tabela {
+  min-width: 650px;
+}
+
+.grupos-adicionais-premium .cad-acoes {
+  flex-wrap: wrap;
+}
+
+.grupo-ordem-input {
+  max-width: 85px;
+}
+
+/* =====================================================
+   RESPONSIVIDADE
+===================================================== */
+
+@media (max-width: 1350px) {
+  .grupos-adicionais-premium .prod-indicadores {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .grupos-adicionais-premium .prod-indicadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .grupo-configuracoes {
+    padding: 15px;
+  }
+
+  .grupo-vincular-form {
+    padding: 15px;
+  }
+
+  .grupo-vinculos-header {
+    align-items: flex-start;
+  }
+
+  .grupo-vincular-form .botao {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .grupos-adicionais-premium .prod-indicador:last-child {
+    grid-column: auto;
+  }
+
+  .grupo-configuracoes {
+    padding: 12px;
+  }
+
+  .grupo-vincular-form {
+    padding: 12px;
+  }
+
+  .grupo-vinculos-header > .botao {
+    width: 100%;
+  }
+
+  .grupo-vinculos-identidade h3 {
+    font-size: 15px;
+  }
+
+  .grupo-vinculos-icone {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+@media (max-width: 350px) {
+  .grupos-adicionais-premium .prod-indicadores {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* =====================================================
+   FIM - GRUPOS DE ADICIONAIS
+===================================================== */

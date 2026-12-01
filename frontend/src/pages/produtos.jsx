@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Link } from "react-router-dom";
 
+import GruposAdicionais from "./GruposAdicionais";
+
 import {
   Package,
   Boxes,
@@ -1083,6 +1085,16 @@ function CentralCardapio() {
         >
           Adicionais
         </button>
+        <button
+          type="button"
+          className={
+            aba === "grupos-adicionais" ? "botao" : "botao botao-claro"
+          }
+          aria-pressed={aba === "grupos-adicionais"}
+          onClick={() => setAba("grupos-adicionais")}
+        >
+          Grupos de adicionais
+        </button>
       </nav>
       <div hidden={aba !== "produtos"}>
         <CadastroProdutos />
@@ -1093,6 +1105,7 @@ function CentralCardapio() {
       <div hidden={aba !== "adicionais"}>
         <CadastroAdicionais />
       </div>
+      {aba === "grupos-adicionais" && <GruposAdicionais />}
     </div>
   );
 }
