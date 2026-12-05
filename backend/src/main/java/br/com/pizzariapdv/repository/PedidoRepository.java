@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -25,9 +26,17 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
             Long id,
             Long empresaId);
 
+    boolean existsByIdAndEmpresaId(
+            Long id,
+            Long empresaId);
+
     List<Pedido> findByEmpresaIdAndStatus(
             Long empresaId,
             String status);
+
+    List<Pedido> findByEmpresaIdAndStatusIn(
+            Long empresaId,
+            List<String> status);
 
     List<Pedido> findByEmpresaIdAndTipo(
             Long empresaId,
@@ -77,7 +86,279 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
             List<String> status);
 
     // =====================================================
-    // CONSULTAS POR PERIODO
+    // PEDIDOS OPERACIONAIS ATIVOS
+    // =====================================================
+
+    @Query("""
+        SELECT p
+        FROM Pedido p
+        WHERE p.empresaId = :empresaId
+        AND p.status IN (
+            'ABERTO',
+            'EM_PREPARO',
+            'PRONTO',
+            'EM_ENTREGA'
+        )
+        ORDER BY p.criadoEm ASC, p.id ASC
+        """)
+    List<Pedido> buscarPedidosAtivos(
+            @Param("empresaId") Long empresaId);
+
+    // =====================================================
+    // PEDIDOS ATIVOS POR MODALIDADE
+    // =====================================================
+
+    @Query("""
+        SELECT p
+        FROM Pedido p
+        WHERE p.empresaId = :empresaId
+        AND p.tipo = :tipo
+        AND p.status IN (
+            'ABERTO',
+            'EM_PREPARO',
+            'PRONTO',
+            'EM_ENTREGA'
+        )
+        ORDER BY p.criadoEm ASC, p.id ASC
+        """)
+    List<Pedido> buscarPedidosAtivosPorTipo(
+            @Param("empresaId") Long empresaId,
+            @Param("tipo") String tipo);
+
+    // =====================================================
+    // PEDIDOS ATIVOS COM RECEBIMENTOS
+    // =====================================================
+
+    /**
+     * Identifica pedidos ativos que possuem
+     * pelo menos um recebimento positivo.
+     *
+     * Inclui pedidos cujos recebimentos possam
+     * ter sido posteriormente estornados.
+     */
+    @Query("""
+        SELECT p
+        FROM Pedido p
+        WHERE p.empresaId = :empresaId
+        AND p.status IN (
+            'ABERTO',
+            'EM_PREPARO',
+            'PRONTO',
+            'EM_ENTREGA'
+        )
+        AND EXISTS (
+            SELECT pg.id
+            FROM Pagamento pg
+            WHERE pg.pedido.id = p.id
+            AND pg.empresaId = :empresaId
+            AND pg.valor > 0
+        )
+        ORDER BY p.criadoEm ASC, p.id ASC
+        """)
+    List<Pedido> buscarPedidosAtivosComRecebimentos(
+            @Param("empresaId") Long empresaId);
+
+    // =====================================================
+    // PEDIDOS COM PAGAMENTO PARCIAL
+    // =====================================================
+
+    /**
+     * Pedidos ativos cujo saldo liquido recebido
+     * e maior que zero e menor que o total.
+     *
+     * Os estornos reduzem o saldo recebido.
+     */
+    @Query("""
+        SELECT p
+        FROM Pedido p
+        WHERE p.empresaId = :empresaId
+        AND p.status IN (
+            'ABERTO',
+            'EM_PREPARO',
+            'PRONTO',
+            'EM_ENTREGA'
+        )
+        AND (
+            SELECT COALESCE(SUM(pg.valor), 0)
+            FROM Pagamento pg
+            WHERE pg.pedido.id = p.id
+            AND pg.empresaId = :empresaId
+        ) > 0
+        AND (
+            SELECT COALESCE(SUM(pg.valor), 0)
+            FROM Pagamento pg
+            WHERE pg.pedido.id = p.id
+            AND pg.empresaId = :empresaId
+        ) < p.total
+        ORDER BY p.criadoEm ASC, p.id ASC
+        """)
+    List<Pedido> buscarPedidosComPagamentoParcial(
+            @Param("empresaId") Long empresaId);
+
+    // =====================================================
+    // PEDIDOS COM SALDO PENDENTE
+    // =====================================================
+
+    /**
+     * Inclui pedidos sem pagamentos e pedidos
+     * parcialmente pagos.
+     */
+    @Query("""
+        SELECT p
+        FROM Pedido p
+        WHERE p.empresaId = :empresaId
+        AND p.status IN (
+            'ABERTO',
+            'EM_PREPARO',
+            'PRONTO',
+            'EM_ENTREGA'
+        )
+        AND p.total > (
+            SELECT COALESCE(SUM(pg.valor), 0)
+            FROM Pagamento pg
+            WHERE pg.pedido.id = p.id
+            AND pg.empresaId = :empresaId
+        )
+        ORDER BY p.criadoEm ASC, p.id ASC
+        """)
+    List<Pedido> buscarPedidosComSaldoPendente(
+            @Param("empresaId") Long empresaId);
+
+    // =====================================================
+    // PEDIDOS QUITADOS AINDA ATIVOS
+    // =====================================================
+
+    /**
+     * Consulta de diagnostico financeiro.
+     *
+     * Identifica pedidos de valor positivo que
+     * possuem saldo recebido igual ao total,
+     * mas ainda nao foram finalizados.
+     *
+     * Nao realiza finalizacao automatica.
+     */
+    @Query("""
+        SELECT p
+        FROM Pedido p
+        WHERE p.empresaId = :empresaId
+        AND p.status IN (
+            'ABERTO',
+            'EM_PREPARO',
+            'PRONTO',
+            'EM_ENTREGA'
+        )
+        AND p.total > 0
+        AND p.total = (
+            SELECT COALESCE(SUM(pg.valor), 0)
+            FROM Pagamento pg
+            WHERE pg.pedido.id = p.id
+            AND pg.empresaId = :empresaId
+        )
+        ORDER BY p.criadoEm ASC, p.id ASC
+        """)
+    List<Pedido> buscarPedidosQuitadosAindaAtivos(
+            @Param("empresaId") Long empresaId);
+
+    // =====================================================
+    // PEDIDOS COM RECEBIMENTOS ACIMA DO TOTAL
+    // =====================================================
+
+    /**
+     * Consulta de auditoria.
+     *
+     * Identifica divergencias entre o valor
+     * do pedido e os recebimentos liquidos.
+     */
+    @Query("""
+        SELECT p
+        FROM Pedido p
+        WHERE p.empresaId = :empresaId
+        AND (
+            SELECT COALESCE(SUM(pg.valor), 0)
+            FROM Pagamento pg
+            WHERE pg.pedido.id = p.id
+            AND pg.empresaId = :empresaId
+        ) > p.total
+        ORDER BY p.criadoEm DESC, p.id DESC
+        """)
+    List<Pedido> buscarPedidosComRecebimentoExcedente(
+            @Param("empresaId") Long empresaId);
+
+    // =====================================================
+    // PEDIDOS COM SALDO FINANCEIRO NEGATIVO
+    // =====================================================
+
+    /**
+     * Consulta de auditoria.
+     *
+     * Identifica pedidos cujos estornos superam
+     * os recebimentos registrados.
+     */
+    @Query("""
+        SELECT p
+        FROM Pedido p
+        WHERE p.empresaId = :empresaId
+        AND (
+            SELECT COALESCE(SUM(pg.valor), 0)
+            FROM Pagamento pg
+            WHERE pg.pedido.id = p.id
+            AND pg.empresaId = :empresaId
+        ) < 0
+        ORDER BY p.criadoEm DESC, p.id DESC
+        """)
+    List<Pedido> buscarPedidosComSaldoFinanceiroNegativo(
+            @Param("empresaId") Long empresaId);
+
+    // =====================================================
+    // PEDIDOS FINALIZADOS COM DIVERGENCIA FINANCEIRA
+    // =====================================================
+
+    /**
+     * Identifica pedidos finalizados cujo saldo
+     * liquido recebido difere do total registrado.
+     */
+    @Query("""
+        SELECT p
+        FROM Pedido p
+        WHERE p.empresaId = :empresaId
+        AND p.status = 'FINALIZADO'
+        AND p.total <> (
+            SELECT COALESCE(SUM(pg.valor), 0)
+            FROM Pagamento pg
+            WHERE pg.pedido.id = p.id
+            AND pg.empresaId = :empresaId
+        )
+        ORDER BY p.finalizadoEm DESC, p.id DESC
+        """)
+    List<Pedido> buscarFinalizadosComDivergenciaFinanceira(
+            @Param("empresaId") Long empresaId);
+
+    // =====================================================
+    // PEDIDOS CANCELADOS COM SALDO FINANCEIRO
+    // =====================================================
+
+    /**
+     * Pedidos cancelados devem possuir saldo
+     * financeiro liquido igual a zero.
+     */
+    @Query("""
+        SELECT p
+        FROM Pedido p
+        WHERE p.empresaId = :empresaId
+        AND p.status = 'CANCELADO'
+        AND (
+            SELECT COALESCE(SUM(pg.valor), 0)
+            FROM Pagamento pg
+            WHERE pg.pedido.id = p.id
+            AND pg.empresaId = :empresaId
+        ) <> 0
+        ORDER BY p.criadoEm DESC, p.id DESC
+        """)
+    List<Pedido> buscarCanceladosComSaldoFinanceiro(
+            @Param("empresaId") Long empresaId);
+
+    // =====================================================
+    // CONSULTAS POR PERIODO - COMPATIBILIDADE
     // =====================================================
 
     List<Pedido> findByEmpresaIdAndStatusAndCriadoEmBetween(
@@ -93,7 +374,24 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
             LocalDateTime fim);
 
     // =====================================================
-    // PEDIDOS FINALIZADOS POR PERIODO
+    // PEDIDOS CRIADOS POR PERIODO
+    // =====================================================
+
+    @Query("""
+        SELECT p
+        FROM Pedido p
+        WHERE p.empresaId = :empresaId
+        AND p.criadoEm >= :inicio
+        AND p.criadoEm < :fim
+        ORDER BY p.criadoEm DESC, p.id DESC
+        """)
+    List<Pedido> buscarCriadosPorPeriodo(
+            @Param("empresaId") Long empresaId,
+            @Param("inicio") LocalDateTime inicio,
+            @Param("fim") LocalDateTime fim);
+
+    // =====================================================
+    // PEDIDOS FINALIZADOS POR PERIODO - COMPATIBILIDADE
     // =====================================================
 
     @Query("""
@@ -108,6 +406,199 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     List<Pedido> buscarFinalizadosPorPeriodo(
             @Param("empresaId") Long empresaId,
             @Param("status") String status,
+            @Param("inicio") LocalDateTime inicio,
+            @Param("fim") LocalDateTime fim);
+
+    // =====================================================
+    // VENDAS FINALIZADAS NAO CANCELADAS
+    // =====================================================
+
+    @Query("""
+        SELECT p
+        FROM Pedido p
+        WHERE p.empresaId = :empresaId
+        AND p.status = 'FINALIZADO'
+        AND p.finalizadoEm >= :inicio
+        AND p.finalizadoEm < :fim
+        ORDER BY p.finalizadoEm DESC, p.id DESC
+        """)
+    List<Pedido> buscarVendasFinalizadasPorPeriodo(
+            @Param("empresaId") Long empresaId,
+            @Param("inicio") LocalDateTime inicio,
+            @Param("fim") LocalDateTime fim);
+
+    // =====================================================
+    // HISTORICO DE VENDAS FINALIZADAS
+    // =====================================================
+
+    /**
+     * Inclui vendas posteriormente canceladas,
+     * desde que possuam data de finalizacao.
+     *
+     * Permite preservar o historico da venda
+     * independentemente do estorno posterior.
+     */
+    @Query("""
+        SELECT p
+        FROM Pedido p
+        WHERE p.empresaId = :empresaId
+        AND p.status IN ('FINALIZADO', 'CANCELADO')
+        AND p.finalizadoEm >= :inicio
+        AND p.finalizadoEm < :fim
+        ORDER BY p.finalizadoEm DESC, p.id DESC
+        """)
+    List<Pedido> buscarHistoricoVendasPorPeriodo(
+            @Param("empresaId") Long empresaId,
+            @Param("inicio") LocalDateTime inicio,
+            @Param("fim") LocalDateTime fim);
+
+    // =====================================================
+    // QUANTIDADE DE VENDAS FINALIZADAS
+    // =====================================================
+
+    @Query("""
+        SELECT COUNT(p.id)
+        FROM Pedido p
+        WHERE p.empresaId = :empresaId
+        AND p.status = 'FINALIZADO'
+        AND p.finalizadoEm >= :inicio
+        AND p.finalizadoEm < :fim
+        """)
+    Long contarVendasFinalizadas(
+            @Param("empresaId") Long empresaId,
+            @Param("inicio") LocalDateTime inicio,
+            @Param("fim") LocalDateTime fim);
+
+    // =====================================================
+    // QUANTIDADE HISTORICA DE VENDAS
+    // =====================================================
+
+    @Query("""
+        SELECT COUNT(p.id)
+        FROM Pedido p
+        WHERE p.empresaId = :empresaId
+        AND p.status IN ('FINALIZADO', 'CANCELADO')
+        AND p.finalizadoEm >= :inicio
+        AND p.finalizadoEm < :fim
+        """)
+    Long contarHistoricoVendas(
+            @Param("empresaId") Long empresaId,
+            @Param("inicio") LocalDateTime inicio,
+            @Param("fim") LocalDateTime fim);
+
+    // =====================================================
+    // VALOR DAS VENDAS FINALIZADAS NAO CANCELADAS
+    // =====================================================
+
+    @Query("""
+        SELECT COALESCE(SUM(p.total), 0)
+        FROM Pedido p
+        WHERE p.empresaId = :empresaId
+        AND p.status = 'FINALIZADO'
+        AND p.finalizadoEm >= :inicio
+        AND p.finalizadoEm < :fim
+        """)
+    BigDecimal somarVendasFinalizadas(
+            @Param("empresaId") Long empresaId,
+            @Param("inicio") LocalDateTime inicio,
+            @Param("fim") LocalDateTime fim);
+
+    // =====================================================
+    // VALOR HISTORICO DAS VENDAS
+    // =====================================================
+
+    /**
+     * Soma o valor das vendas originalmente
+     * finalizadas no periodo.
+     *
+     * Inclui vendas posteriormente canceladas.
+     *
+     * Nao representa o fluxo financeiro liquido.
+     */
+    @Query("""
+        SELECT COALESCE(SUM(p.total), 0)
+        FROM Pedido p
+        WHERE p.empresaId = :empresaId
+        AND p.status IN ('FINALIZADO', 'CANCELADO')
+        AND p.finalizadoEm >= :inicio
+        AND p.finalizadoEm < :fim
+        """)
+    BigDecimal somarHistoricoVendas(
+            @Param("empresaId") Long empresaId,
+            @Param("inicio") LocalDateTime inicio,
+            @Param("fim") LocalDateTime fim);
+
+    // =====================================================
+    // VENDAS FINALIZADAS POR MODALIDADE
+    // =====================================================
+
+    @Query("""
+        SELECT p.tipo, COUNT(p.id), SUM(p.total)
+        FROM Pedido p
+        WHERE p.empresaId = :empresaId
+        AND p.status = 'FINALIZADO'
+        AND p.finalizadoEm >= :inicio
+        AND p.finalizadoEm < :fim
+        GROUP BY p.tipo
+        """)
+    List<Object[]> totalizarVendasPorModalidade(
+            @Param("empresaId") Long empresaId,
+            @Param("inicio") LocalDateTime inicio,
+            @Param("fim") LocalDateTime fim);
+
+    // =====================================================
+    // TAXAS DE SERVICO DAS VENDAS FINALIZADAS
+    // =====================================================
+
+    @Query("""
+        SELECT COALESCE(SUM(p.taxaServicoValor), 0)
+        FROM Pedido p
+        WHERE p.empresaId = :empresaId
+        AND p.status = 'FINALIZADO'
+        AND p.finalizadoEm >= :inicio
+        AND p.finalizadoEm < :fim
+        """)
+    BigDecimal somarTaxasServicoDasVendas(
+            @Param("empresaId") Long empresaId,
+            @Param("inicio") LocalDateTime inicio,
+            @Param("fim") LocalDateTime fim);
+
+    // =====================================================
+    // TAXAS DE ENTREGA DAS VENDAS FINALIZADAS
+    // =====================================================
+
+    @Query("""
+        SELECT COALESCE(SUM(p.taxaEntrega), 0)
+        FROM Pedido p
+        WHERE p.empresaId = :empresaId
+        AND p.status = 'FINALIZADO'
+        AND p.finalizadoEm >= :inicio
+        AND p.finalizadoEm < :fim
+        """)
+    BigDecimal somarTaxasEntregaDasVendas(
+            @Param("empresaId") Long empresaId,
+            @Param("inicio") LocalDateTime inicio,
+            @Param("fim") LocalDateTime fim);
+
+    // =====================================================
+    // DESCONTOS GERAIS DAS VENDAS FINALIZADAS
+    // =====================================================
+
+    /**
+     * Soma somente os descontos gerais dos pedidos.
+     *
+     * Nao inclui os descontos individuais dos itens.
+     */
+    @Query("""
+        SELECT COALESCE(SUM(p.desconto), 0)
+        FROM Pedido p
+        WHERE p.empresaId = :empresaId
+        AND p.status = 'FINALIZADO'
+        AND p.finalizadoEm >= :inicio
+        AND p.finalizadoEm < :fim
+        """)
+    BigDecimal somarDescontosGeraisDasVendas(
+            @Param("empresaId") Long empresaId,
             @Param("inicio") LocalDateTime inicio,
             @Param("fim") LocalDateTime fim);
 

@@ -1430,3 +1430,227 @@
 /* =====================================================
    FIM — GESTAO PROFISSIONAL DE ESTOQUE
 ===================================================== */
+
+/* =====================================================
+   DENSIDADE OPERACIONAL — ESTOQUE
+===================================================== */
+.estoque-premium {
+  gap: 8px;
+}
+.estoque-premium .est-header {
+  padding: 8px 12px;
+  gap: 8px;
+  border-radius: 9px;
+}
+.estoque-premium .est-identidade {
+  gap: 9px;
+  align-items: center;
+}
+.estoque-premium .est-header-icone {
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+}
+.estoque-premium .est-header-icone svg {
+  width: 20px;
+  height: 20px;
+}
+.estoque-premium .est-header-etiqueta {
+  display: none;
+}
+.estoque-premium .est-header h2 {
+  margin: 0;
+  font-size: 17px;
+  letter-spacing: 0;
+}
+.estoque-premium .est-header p {
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.3;
+}
+.estoque-premium .est-header-acoes {
+  gap: 6px;
+}
+.estoque-premium .est-botao {
+  min-height: 32px;
+  padding: 6px 10px;
+  gap: 6px;
+}
+.estoque-premium .est-indicadores {
+  gap: 8px;
+}
+.estoque-premium .est-indicador {
+  min-height: 0;
+  gap: 3px;
+  padding: 9px 11px;
+  border-radius: 8px;
+}
+.estoque-premium .est-indicador:hover {
+  transform: none;
+}
+.estoque-premium .est-indicador-topo > span {
+  font-size: 11px;
+  line-height: 1.25;
+}
+.estoque-premium .est-indicador-icone {
+  width: 25px;
+  height: 25px;
+  border-radius: 6px;
+}
+.estoque-premium .est-indicador-icone svg {
+  width: 15px;
+  height: 15px;
+}
+.estoque-premium .est-indicador > strong {
+  font-size: 23px;
+  line-height: 1.15;
+}
+.estoque-premium .est-indicador > small {
+  font-size: 10px;
+  line-height: 1.25;
+}
+.estoque-premium .est-abas {
+  padding: 4px;
+  gap: 5px;
+  border-radius: 8px;
+}
+.estoque-premium .est-abas button {
+  min-height: 32px;
+  padding: 5px 11px;
+  gap: 6px;
+  font-size: 12px;
+}
+.estoque-premium .est-abas button svg {
+  width: 16px;
+  height: 16px;
+}
+.estoque-premium .est-painel {
+  padding: 9px;
+  gap: 8px;
+  border-radius: 9px;
+}
+.estoque-premium .est-painel-header {
+  gap: 6px;
+}
+.estoque-premium .est-painel-header h3 {
+  font-size: 14px;
+  gap: 6px;
+}
+.estoque-premium .est-painel-header h3 svg {
+  width: 17px;
+  height: 17px;
+}
+.estoque-premium .est-painel-header p {
+  margin-top: 2px;
+  font-size: 11px;
+}
+.estoque-premium .est-contador {
+  padding: 4px 7px;
+}
+.estoque-premium .est-filtros {
+  gap: 7px;
+}
+.estoque-premium .est-filtros input,
+.estoque-premium .est-filtros select {
+  min-height: 34px;
+  padding: 6px 9px;
+}
+.estoque-premium .est-busca input {
+  padding-left: 33px;
+}
+.estoque-premium .est-busca > svg {
+  left: 9px;
+  width: 16px;
+}
+.estoque-premium .est-filtros > .est-botao {
+  min-height: 34px;
+}
+.estoque-premium .est-campo {
+  gap: 3px;
+}
+.estoque-premium .est-tabela-scroll {
+  max-height: 52vh;
+  overflow: auto;
+}
+.estoque-premium .est-tabela {
+  min-width: 980px;
+}
+.estoque-premium .est-tabela th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #24313e;
+  padding: 8px;
+}
+.estoque-premium .est-tabela td {
+  padding: 5px 8px;
+}
+.estoque-premium .est-produto {
+  gap: 6px;
+  min-width: 130px;
+}
+.estoque-premium .est-produto-icone {
+  width: 28px;
+  height: 28px;
+}
+.estoque-premium .est-produto-icone svg {
+  width: 15px;
+  height: 15px;
+}
+.estoque-premium .est-produto > div:last-child {
+  gap: 2px;
+}
+.estoque-premium .est-status {
+  padding: 4px 6px;
+}
+.estoque-premium .est-acoes {
+  gap: 4px;
+}
+.estoque-premium .est-acao {
+  min-height: 30px;
+  padding: 4px 6px;
+  gap: 4px;
+}
+.estoque-premium .est-acao svg {
+  width: 15px;
+  height: 15px;
+}
+.estoque-premium .est-paginacao {
+  padding-top: 6px;
+  gap: 6px;
+}
+.estoque-premium .est-rodape {
+  padding: 5px 9px;
+  gap: 6px;
+  background: transparent;
+  border: 0;
+}
+.estoque-premium .est-alerta {
+  padding: 8px 10px;
+  gap: 8px;
+}
+.estoque-premium .est-alerta p {
+  margin-top: 2px;
+}
+@media (min-width: 1050px) {
+  .estoque-premium .est-indicadores {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@media (max-width: 768px) {
+  .estoque-premium .est-botao,
+  .estoque-premium .est-abas button,
+  .estoque-premium .est-acao {
+    min-height: 44px;
+  }
+  .estoque-premium .est-filtros input,
+  .estoque-premium .est-filtros select {
+    min-height: 44px;
+  }
+  .estoque-premium .est-tabela-scroll {
+    max-height: none;
+  }
+  .estoque-premium .est-header-acoes {
+    width: 100%;
+  }
+}

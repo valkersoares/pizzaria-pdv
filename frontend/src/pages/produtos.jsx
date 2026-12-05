@@ -2,6 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Link } from "react-router-dom";
 
+import Modal from "../components/ui/Modal";
+import Button from "../components/ui/Button";
+import Pagination from "../components/ui/Pagination";
+import StatusBadge from "../components/ui/StatusBadge";
 import GruposAdicionais from "./GruposAdicionais";
 
 import {
@@ -115,7 +119,41 @@ function estoqueZerado(produto) {
 // COMPONENTE PRINCIPAL
 // =====================================================
 
+const TIPOS_PRODUTO = {
+  NAO_CLASSIFICADO: "Não classificado",
+  REVENDA: "Revenda",
+  PRODUCAO_PROPRIA: "Produção própria",
+  COMBO: "Combo",
+  INSUMO: "Insumo",
+};
+const UNIDADES_PRODUTO = {
+  UN: "Unidade",
+  KG: "Quilograma",
+  G: "Grama",
+  L: "Litro",
+  ML: "Mililitro",
+  CX: "Caixa",
+  PCT: "Pacote",
+};
+const normalizarPesquisa = (v) =>
+  String(v ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+
 function CadastroProdutos() {
+  const [modal, setModal] = useState(false);
+  const [codigoInterno, setCodigoInterno] = useState("");
+  const [codigoBarras, setCodigoBarras] = useState("");
+  const [tipoProduto, setTipoProduto] = useState("NAO_CLASSIFICADO");
+  const [unidadeMedida, setUnidadeMedida] = useState("UN");
+  const [categoriaFiltro, setCategoriaFiltro] = useState("");
+  const [tipoFiltro, setTipoFiltro] = useState("");
+  const [situacaoFiltro, setSituacaoFiltro] = useState("");
+  const [pagina, setPagina] = useState(1);
+  const [tamanhoPagina, setTamanhoPagina] = useState(10);
+  const [ordem, setOrdem] = useState("nome");
   const [produtos, setProdutos] = useState([]);
 
   const [categorias, setCategorias] = useState([]);
@@ -207,7 +245,7 @@ function CadastroProdutos() {
       setCategoriaId((anterior) => {
         if (anterior) return anterior;
 
-        return listaCategorias.length ? String(listaCategorias[0].id) : "";
+        return String(listaCategorias.find((c) => c.ativo !== false)?.id ?? "");
       });
     } catch (e) {
       if (
@@ -265,6 +303,10 @@ function CadastroProdutos() {
   // ===================================================
 
   function limpar() {
+    setCodigoInterno("");
+    setCodigoBarras("");
+    setTipoProduto("NAO_CLASSIFICADO");
+    setUnidadeMedida("UN");
     setNome("");
 
     setDescricao("");
@@ -283,7 +325,7 @@ function CadastroProdutos() {
 
     setEditando(null);
 
-    setCategoriaId(categorias.length ? String(categorias[0].id) : "");
+    setCategoriaId(String(categorias.find((c) => c.ativo !== false)?.id ?? ""));
 
     setErro("");
   }
@@ -292,6 +334,11 @@ function CadastroProdutos() {
     if (operacao.current) return;
 
     setEditando(produto);
+    setCodigoInterno(produto.codigoInterno ?? "");
+    setCodigoBarras(produto.codigoBarras ?? "");
+    setTipoProduto(produto.tipoProduto ?? "NAO_CLASSIFICADO");
+    setUnidadeMedida(produto.unidadeMedida ?? "UN");
+    setModal(true);
 
     setNome(produto.nome ?? "");
 
@@ -391,7 +438,22 @@ function CadastroProdutos() {
         );
       }
 
+      if (
+        descricao.trim().length > 255 ||
+        codigoInterno.trim().length > 50 ||
+        codigoBarras.trim().length > 50
+      )
+        throw new Error("Descrição ou código excede o limite permitido.");
+      if (
+        categorias.find((c) => Number(c.id) === idCategoria)?.ativo === false &&
+        Number(editando?.categoriaId) !== idCategoria
+      )
+        throw new Error("Selecione uma categoria ativa.");
       corpo = {
+        codigoInterno: codigoInterno.trim(),
+        codigoBarras: codigoBarras.trim(),
+        tipoProduto,
+        unidadeMedida,
         nome: nomeValidado,
 
         descricao: descricao.trim(),
@@ -447,7 +509,7 @@ function CadastroProdutos() {
         : "Produto cadastrado com sucesso.";
 
       limpar();
-
+      setModal(false);
       setAviso(mensagem);
 
       await carregar();
@@ -458,7 +520,7 @@ function CadastroProdutos() {
 
       if (!e?.response || e.response.status >= 500) {
         setDadosDisponiveis(false);
-
+        setModal(false);
         setErro(
           "Não foi possível confirmar o resultado da operação. Atualize a lista e verifique o produto antes de tentar novamente.",
         );
@@ -584,10 +646,17 @@ function CadastroProdutos() {
   // ===================================================
 
   const filtrados = produtos.filter((p) => {
-    const texto =
-      `${p.nome ?? ""} ${nomeCategoria(p.categoriaId)}`.toLowerCase();
+    const texto = normalizarPesquisa(
+      `${p.nome ?? ""} ${nomeCategoria(p.categoriaId)} ${p.codigoInterno ?? ""} ${p.codigoBarras ?? ""}`,
+    );
+    if (categoriaFiltro && String(p.categoriaId) !== categoriaFiltro)
+      return false;
+    if (tipoFiltro && (p.tipoProduto ?? "NAO_CLASSIFICADO") !== tipoFiltro)
+      return false;
+    if (situacaoFiltro && (p.ativo !== false) !== (situacaoFiltro === "ATIVOS"))
+      return false;
 
-    if (!texto.includes(busca.trim().toLowerCase())) {
+    if (!texto.includes(normalizarPesquisa(busca))) {
       return false;
     }
 
@@ -612,6 +681,46 @@ function CadastroProdutos() {
     }
   });
 
+  filtrados.sort((a, b) =>
+    ordem === "preco"
+      ? Number(a.preco) - Number(b.preco)
+      : ordem === "nome-desc"
+        ? String(b.nome).localeCompare(String(a.nome), "pt-BR")
+        : String(a.nome).localeCompare(String(b.nome), "pt-BR"),
+  );
+  const paginaAtual = Math.min(
+    pagina,
+    Math.max(1, Math.ceil(filtrados.length / tamanhoPagina)),
+  );
+  const paginados = filtrados.slice(
+    (paginaAtual - 1) * tamanhoPagina,
+    paginaAtual * tamanhoPagina,
+  );
+  useEffect(() => {
+    setPagina(1);
+  }, [
+    busca,
+    filtro,
+    categoriaFiltro,
+    tipoFiltro,
+    situacaoFiltro,
+    ordem,
+    tamanhoPagina,
+  ]);
+  useEffect(() => {
+    if (pagina !== paginaAtual) setPagina(paginaAtual);
+  }, [pagina, paginaAtual]);
+  useEffect(() => {
+    if (!aviso) return;
+    const timer = setTimeout(() => setAviso(""), 3500);
+    return () => clearTimeout(timer);
+  }, [aviso]);
+  function fecharModal() {
+    if (operacao.current || ocupado) return;
+    if (!window.confirm("Fechar o cadastro sem salvar?")) return;
+    setModal(false);
+    limpar();
+  }
   const bloqueado = ocupado || carregando || !dadosDisponiveis;
 
   // ===================================================
@@ -634,6 +743,17 @@ function CadastroProdutos() {
         </div>
 
         <div className="prod-header-acoes">
+          <Button
+            icone={Plus}
+            disabled={bloqueado}
+            onClick={() => {
+              limpar();
+              setAviso("");
+              setModal(true);
+            }}
+          >
+            Novo produto
+          </Button>
           <button
             type="button"
             className="botao botao-claro"
@@ -649,14 +769,24 @@ function CadastroProdutos() {
         </div>
       </header>
 
-      {erro && (
+      {erro && !modal && (
         <div className="aviso aviso-erro" role="alert">
           {erro}
         </div>
       )}
 
       {aviso && (
-        <div className="aviso aviso-ok" role="status">
+        <div
+          className="aviso aviso-ok"
+          role="status"
+          style={{
+            position: "fixed",
+            top: 76,
+            right: 16,
+            zIndex: 900,
+            maxWidth: "calc(100vw - 32px)",
+          }}
+        >
           <CheckCircle2 size={18} />
 
           {aviso}
@@ -693,201 +823,282 @@ function CadastroProdutos() {
         </div>
       )}
 
-      <form className="cartao" onSubmit={salvar}>
-        <h3 className="cad-sub">
-          {editando ? <Pencil size={20} /> : <Plus size={20} />}
-
-          {editando ? "Editar produto" : "Novo produto"}
-        </h3>
-
-        <fieldset disabled={bloqueado} className="prod-fieldset">
-          <div className="cad-linha">
-            <div className="campo grande">
-              <label htmlFor="prod-nome">Nome do produto</label>
-
-              <input
-                id="prod-nome"
-                value={nome}
-                maxLength={150}
-                required
-                placeholder="Ex.: Pizza Calabresa"
-                onChange={(e) => setNome(e.target.value)}
-              />
+      <Modal
+        aberto={modal}
+        titulo={editando ? "Editar produto" : "Novo produto"}
+        icone={Package}
+        tamanho="grande"
+        aoFechar={fecharModal}
+        carregando={ocupado}
+        rodape={
+          <>
+            <Button
+              variante="secundario"
+              disabled={ocupado}
+              onClick={fecharModal}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              form="produto-form"
+              carregando={ocupado}
+              disabled={bloqueado}
+            >
+              {editando ? "Salvar alterações" : "Cadastrar produto"}
+            </Button>
+          </>
+        }
+      >
+        <form id="produto-form" onSubmit={salvar}>
+          {erro && (
+            <div className="aviso aviso-erro" role="alert">
+              {erro}
             </div>
-
-            <div className="campo">
-              <label htmlFor="prod-categoria">Categoria</label>
-
-              <select
-                id="prod-categoria"
-                value={categoriaId}
-                required
-                onChange={(e) => setCategoriaId(e.target.value)}
-              >
-                <option value="">Selecione</option>
-
-                {categorias.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nome}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {categoriaId && temTamanho(categoriaId) && (
-            <p className="cad-dica">
-              Esta categoria utiliza tamanhos na seleção de produtos do PDV.
-            </p>
           )}
 
-          <div className="cad-linha">
-            <div className="campo grande">
-              <label htmlFor="prod-descricao">Descrição</label>
+          <fieldset disabled={bloqueado} className="prod-fieldset">
+            <div className="cad-linha">
+              <div className="campo grande">
+                <label htmlFor="prod-nome">Nome do produto</label>
 
-              <input
-                id="prod-descricao"
-                value={descricao}
-                placeholder="Descrição opcional"
-                onChange={(e) => setDescricao(e.target.value)}
-              />
-            </div>
-          </div>
+                <input
+                  id="prod-nome"
+                  value={nome}
+                  maxLength={150}
+                  required
+                  placeholder="Ex.: Pizza Calabresa"
+                  onChange={(e) => setNome(e.target.value)}
+                />
+              </div>
 
-          <div className="cad-linha">
-            <div className="campo">
-              <label htmlFor="prod-preco">Preço de venda (R$)</label>
+              <div className="campo">
+                <label htmlFor="prod-categoria">Categoria</label>
 
-              <input
-                id="prod-preco"
-                type="number"
-                step="0.01"
-                min="0"
-                max="99999999.99"
-                required
-                value={preco}
-                onChange={(e) => setPreco(e.target.value)}
-              />
-            </div>
+                <select
+                  id="prod-categoria"
+                  value={categoriaId}
+                  required
+                  onChange={(e) => setCategoriaId(e.target.value)}
+                >
+                  <option value="">Selecione</option>
 
-            <div className="campo">
-              <label htmlFor="prod-custo">Custo (R$)</label>
-
-              <input
-                id="prod-custo"
-                type="number"
-                step="0.01"
-                min="0"
-                max="99999999.99"
-                value={custo}
-                onChange={(e) => setCusto(e.target.value)}
-              />
+                  {categorias
+                    .filter(
+                      (c) =>
+                        c.ativo !== false ||
+                        Number(c.id) === Number(editando?.categoriaId),
+                    )
+                    .map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.nome}
+                      </option>
+                    ))}
+                </select>
+              </div>
             </div>
 
-            <div className="campo">
-              <label htmlFor="prod-ativo">Situação</label>
+            {categoriaId && temTamanho(categoriaId) && (
+              <p className="cad-dica">
+                Esta categoria utiliza tamanhos na seleção de produtos do PDV.
+              </p>
+            )}
 
-              <select
-                id="prod-ativo"
-                value={String(ativo)}
-                onChange={(e) => setAtivo(e.target.value === "true")}
-              >
-                <option value="true">Ativo</option>
+            <div className="cad-linha">
+              <div className="campo grande">
+                <label htmlFor="prod-descricao">Descrição</label>
 
-                <option value="false">Inativo</option>
-              </select>
+                <input
+                  id="prod-descricao"
+                  value={descricao}
+                  maxLength={255}
+                  placeholder="Descrição opcional"
+                  onChange={(e) => setDescricao(e.target.value)}
+                />
+              </div>
             </div>
-          </div>
-
-          {/* CONFIGURACOES DE ESTOQUE */}
-
-          <div className="prod-secao-estoque">
-            <h3 className="cad-sub">
-              <Boxes size={20} />
-              Configurações de estoque
-            </h3>
 
             <div className="cad-linha">
               <div className="campo">
-                <label htmlFor="prod-controle">Controla estoque</label>
+                <label htmlFor="prod-preco">Preço de venda (R$)</label>
+
+                <input
+                  id="prod-preco"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  max="99999999.99"
+                  required
+                  value={preco}
+                  onChange={(e) => setPreco(e.target.value)}
+                />
+              </div>
+
+              <div className="campo">
+                <label htmlFor="prod-custo">Custo (R$)</label>
+
+                <input
+                  id="prod-custo"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  max="99999999.99"
+                  value={custo}
+                  onChange={(e) => setCusto(e.target.value)}
+                />
+              </div>
+
+              <div className="campo">
+                <label htmlFor="prod-ativo">Situação</label>
 
                 <select
-                  id="prod-controle"
-                  value={String(controlaEstoque)}
-                  onChange={(e) =>
-                    setControlaEstoque(e.target.value === "true")
-                  }
+                  id="prod-ativo"
+                  value={String(ativo)}
+                  onChange={(e) => setAtivo(e.target.value === "true")}
                 >
-                  <option value="false">Não</option>
+                  <option value="true">Ativo</option>
 
-                  <option value="true">Sim</option>
+                  <option value="false">Inativo</option>
                 </select>
-              </div>
-
-              <div className="campo">
-                <label htmlFor="prod-saldo">
-                  {editando ? "Estoque registrado" : "Estoque inicial"}
-                </label>
-
-                <input
-                  id="prod-saldo"
-                  type="number"
-                  step="0.001"
-                  min="0"
-                  max="9999999.999"
-                  value={estoque}
-                  disabled={!controlaEstoque || Boolean(editando)}
-                  onChange={(e) => setEstoque(e.target.value)}
-                />
-              </div>
-
-              <div className="campo">
-                <label htmlFor="prod-minimo">Estoque mínimo</label>
-
-                <input
-                  id="prod-minimo"
-                  type="number"
-                  step="0.001"
-                  min="0"
-                  max="9999999.999"
-                  value={estoqueMinimo}
-                  disabled={!controlaEstoque}
-                  onChange={(e) => setEstoqueMinimo(e.target.value)}
-                />
               </div>
             </div>
 
-            {editando && (
-              <p className="cad-dica">
-                O saldo registrado não pode ser alterado diretamente. Utilize
-                movimentações de estoque para registrar entradas, saídas e
-                ajustes.
-              </p>
-            )}
-          </div>
+            <div className="cad-linha">
+              <div className="campo">
+                <label htmlFor="prod-sku">Código interno (SKU)</label>
+                <input
+                  id="prod-sku"
+                  maxLength={50}
+                  value={codigoInterno}
+                  onChange={(e) => setCodigoInterno(e.target.value)}
+                />
+              </div>
+              <div className="campo">
+                <label htmlFor="prod-barras">Código de barras</label>
+                <input
+                  id="prod-barras"
+                  maxLength={50}
+                  value={codigoBarras}
+                  onChange={(e) => setCodigoBarras(e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="cad-linha">
+              <div className="campo">
+                <label htmlFor="prod-tipo">Tipo de produto</label>
+                <select
+                  id="prod-tipo"
+                  value={tipoProduto}
+                  onChange={(e) => setTipoProduto(e.target.value)}
+                >
+                  {Object.entries(TIPOS_PRODUTO).map(([v, l]) => (
+                    <option key={v} value={v}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="campo">
+                <label htmlFor="prod-unidade">Unidade de medida</label>
+                <select
+                  id="prod-unidade"
+                  value={unidadeMedida}
+                  disabled={!!editando && Number(editando.estoque) !== 0}
+                  onChange={(e) => setUnidadeMedida(e.target.value)}
+                >
+                  {Object.entries(UNIDADES_PRODUTO).map(([v, l]) => (
+                    <option key={v} value={v}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            {preco !== "" &&
+              Number.isFinite(Number(preco)) &&
+              Number.isFinite(Number(custo)) && (
+                <p className="cad-dica">
+                  Lucro bruto unitário estimado:{" "}
+                  {dinheiro(Number(preco) - Number(custo))} · Margem bruta
+                  estimada:{" "}
+                  {Number(preco) > 0
+                    ? (
+                        ((Number(preco) - Number(custo)) / Number(preco)) *
+                        100
+                      ).toFixed(1) + "%"
+                    : "—"}{" "}
+                  (sem despesas e tributos).
+                </p>
+              )}
+            {/* CONFIGURACOES DE ESTOQUE */}
 
-          <div className="rodape-form">
-            <button type="submit" className="botao" disabled={bloqueado}>
-              {ocupado
-                ? "Salvando..."
-                : editando
-                  ? "Salvar alterações"
-                  : "Cadastrar produto"}
-            </button>
+            <div className="prod-secao-estoque">
+              <h3 className="cad-sub">
+                <Boxes size={20} />
+                Configurações de estoque
+              </h3>
 
-            {editando && (
-              <button
-                type="button"
-                className="botao botao-claro"
-                onClick={limpar}
-                disabled={ocupado}
-              >
-                Cancelar
-              </button>
-            )}
-          </div>
-        </fieldset>
-      </form>
+              <div className="cad-linha">
+                <div className="campo">
+                  <label htmlFor="prod-controle">Controla estoque</label>
+
+                  <select
+                    id="prod-controle"
+                    value={String(controlaEstoque)}
+                    onChange={(e) =>
+                      setControlaEstoque(e.target.value === "true")
+                    }
+                  >
+                    <option value="false">Não</option>
+
+                    <option value="true">Sim</option>
+                  </select>
+                </div>
+
+                <div className="campo">
+                  <label htmlFor="prod-saldo">
+                    {editando ? "Estoque registrado" : "Estoque inicial"}
+                  </label>
+
+                  <input
+                    id="prod-saldo"
+                    type="number"
+                    step="0.001"
+                    min="0"
+                    max="9999999.999"
+                    value={estoque}
+                    disabled={!controlaEstoque || Boolean(editando)}
+                    onChange={(e) => setEstoque(e.target.value)}
+                  />
+                </div>
+
+                <div className="campo">
+                  <label htmlFor="prod-minimo">Estoque mínimo</label>
+
+                  <input
+                    id="prod-minimo"
+                    type="number"
+                    step="0.001"
+                    min="0"
+                    max="9999999.999"
+                    value={estoqueMinimo}
+                    disabled={!controlaEstoque}
+                    onChange={(e) => setEstoqueMinimo(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              {editando && (
+                <p className="cad-dica">
+                  O saldo registrado não pode ser alterado diretamente. Utilize
+                  movimentações de estoque para registrar entradas, saídas e
+                  ajustes.
+                </p>
+              )}
+            </div>
+          </fieldset>
+        </form>
+      </Modal>
 
       {/* LISTAGEM DE PRODUTOS */}
 
@@ -899,7 +1110,7 @@ function CadastroProdutos() {
             <Search size={18} />
 
             <input
-              placeholder="Buscar produto ou categoria..."
+              placeholder="Nome, categoria, SKU ou código de barras..."
               aria-label="Buscar produtos"
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
@@ -925,6 +1136,68 @@ function CadastroProdutos() {
           </select>
         </div>
 
+        <div className="cad-linha">
+          <div className="campo">
+            <label>Categoria</label>
+            <select
+              value={categoriaFiltro}
+              onChange={(e) => setCategoriaFiltro(e.target.value)}
+            >
+              <option value="">Todas</option>
+              {categorias.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nome}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="campo">
+            <label>Tipo</label>
+            <select
+              value={tipoFiltro}
+              onChange={(e) => setTipoFiltro(e.target.value)}
+            >
+              <option value="">Todos</option>
+              {Object.entries(TIPOS_PRODUTO).map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="campo">
+            <label>Situação</label>
+            <select
+              value={situacaoFiltro}
+              onChange={(e) => setSituacaoFiltro(e.target.value)}
+            >
+              <option value="">Todas</option>
+              <option value="ATIVOS">Ativos</option>
+              <option value="INATIVOS">Inativos</option>
+            </select>
+          </div>
+          <div className="campo">
+            <label>Ordenar</label>
+            <select value={ordem} onChange={(e) => setOrdem(e.target.value)}>
+              <option value="nome">Nome A–Z</option>
+              <option value="nome-desc">Nome Z–A</option>
+              <option value="preco">Menor preço</option>
+            </select>
+          </div>
+          <Button
+            variante="secundario"
+            onClick={() => {
+              setBusca("");
+              setFiltro("TODOS");
+              setCategoriaFiltro("");
+              setTipoFiltro("");
+              setSituacaoFiltro("");
+              setOrdem("nome");
+            }}
+          >
+            Limpar filtros
+          </Button>
+        </div>
         <div className="prod-tabela-scroll">
           <table className="tabela">
             <thead>
@@ -966,10 +1239,19 @@ function CadastroProdutos() {
               )}
 
               {dadosDisponiveis &&
-                filtrados.map((p) => (
+                paginados.map((p) => (
                   <tr key={p.id} className={emAlerta(p) ? "linha-alerta" : ""}>
                     <td>
                       <strong>{p.nome}</strong>
+                      <small style={{ display: "block" }}>
+                        {[
+                          p.codigoInterno,
+                          p.codigoBarras,
+                          TIPOS_PRODUTO[p.tipoProduto ?? "NAO_CLASSIFICADO"],
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </small>
 
                       {temTamanho(p.categoriaId) && (
                         <small className="cad-marca"> · com tamanhos</small>
@@ -985,7 +1267,7 @@ function CadastroProdutos() {
                     <td>
                       {p.controlaEstoque === true ? (
                         <span className={emAlerta(p) ? "cad-falta" : ""}>
-                          {quantidade(p.estoque)}
+                          {quantidade(p.estoque)} {p.unidadeMedida ?? "UN"}
                         </span>
                       ) : (
                         "—"
@@ -999,15 +1281,10 @@ function CadastroProdutos() {
                     </td>
 
                     <td>
-                      <span
-                        className={
-                          p.ativo === false
-                            ? "prod-status inativo"
-                            : "prod-status ativo"
-                        }
-                      >
-                        {p.ativo === false ? "INATIVO" : "ATIVO"}
-                      </span>
+                      <StatusBadge
+                        status={p.ativo !== false}
+                        tamanho="compacto"
+                      />
                     </td>
 
                     <td>
@@ -1040,6 +1317,14 @@ function CadastroProdutos() {
             </tbody>
           </table>
         </div>
+        <Pagination
+          pagina={paginaAtual}
+          tamanhoPagina={tamanhoPagina}
+          totalRegistros={dadosDisponiveis ? filtrados.length : 0}
+          aoMudarPagina={setPagina}
+          aoMudarTamanho={setTamanhoPagina}
+          carregando={carregando}
+        />
       </section>
     </div>
   );

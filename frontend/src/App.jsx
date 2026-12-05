@@ -24,7 +24,18 @@ import Configuracao from "./pages/configuracao";
 import Empresa from "./pages/empresa";
 import Estoque from "./pages/estoque";
 
+// ==================================================
+// DESIGN SYSTEM E ESTILOS GLOBAIS
+// ==================================================
+
+import "./styles/tokens.css";
 import "./styles/app.css";
+import "./styles/ui.css";
+
+// ==================================================
+// PIZZARIA PDV PRO
+// ROTAS PRINCIPAIS DO SISTEMA
+// ==================================================
 
 export default function App() {
   return (

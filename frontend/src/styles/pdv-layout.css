@@ -1,6 +1,7 @@
 /* ==================================================
    PIZZARIA PDV PRO
    LAYOUT OPERACIONAL PREMIUM
+   ETAPA 14.02.5 - INTEGRACAO DESIGN TOKENS
 ================================================== */
 
 /* ==================================================
@@ -8,24 +9,24 @@
 ================================================== */
 
 .pdvo-shell {
-  --pdvo-fundo: #101114;
-  --pdvo-superficie: #181a1e;
-  --pdvo-superficie-hover: #24272d;
-  --pdvo-borda: #30333a;
+  --pdvo-fundo: var(--ds-pdv-background, #101114);
+  --pdvo-superficie: var(--ds-pdv-surface, #181a1e);
+  --pdvo-superficie-hover: var(--ds-pdv-surface-hover, #24272d);
+  --pdvo-borda: var(--ds-pdv-border, #30333a);
 
-  --pdvo-texto: #f8fafc;
-  --pdvo-texto-secundario: #9ca3af;
+  --pdvo-texto: var(--ds-text-primary, #f8fafc);
+  --pdvo-texto-secundario: var(--ds-text-secondary, #9ca3af);
 
-  --pdvo-primaria: #dc2626;
-  --pdvo-primaria-hover: #b91c1c;
+  --pdvo-primaria: var(--ds-brand, #dc2626);
+  --pdvo-primaria-hover: var(--ds-brand-hover, #b91c1c);
 
-  --pdvo-verde: #22c55e;
-  --pdvo-vermelho: #ef4444;
-  --pdvo-amarelo: #fbbf24;
+  --pdvo-verde: var(--ds-success, #22c55e);
+  --pdvo-vermelho: var(--ds-danger, #ef4444);
+  --pdvo-amarelo: var(--ds-warning-text, #fbbf24);
 
-  --pdvo-sidebar-largura: 100px;
-  --pdvo-header-altura: 64px;
-  --pdvo-footer-altura: 30px;
+  --pdvo-sidebar-largura: var(--ds-pdv-sidebar-width, 100px);
+  --pdvo-header-altura: var(--ds-pdv-header-height, 64px);
+  --pdvo-footer-altura: var(--ds-pdv-footer-height, 30px);
 
   display: grid;
 
@@ -44,9 +45,9 @@
 
   color: var(--pdvo-texto);
 
-  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  font-family: var(--ds-font-family, "Segoe UI", Arial, sans-serif);
 
-  font-size: 16px;
+  font-size: var(--ds-font-lg, 16px);
 
   isolation: isolate;
 }
@@ -970,7 +971,7 @@
 
 @media (max-width: 1024px) {
   .pdvo-shell {
-    --pdvo-sidebar-largura: 80px;
+    --pdvo-sidebar-largura: var(--ds-pdv-sidebar-compact, 80px);
     --pdvo-header-altura: 68px;
   }
 
@@ -1001,7 +1002,7 @@
 
     flex-direction: column;
 
-    --pdvo-sidebar-largura: 100px;
+    --pdvo-sidebar-largura: var(--ds-pdv-sidebar-width, 100px);
   }
 
   .pdvo-sidebar {

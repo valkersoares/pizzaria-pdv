@@ -2842,3 +2842,235 @@
 /* =====================================================
    FIM DA INTEGRACAO FINANCEIRA DO DASHBOARD
 ===================================================== */
+
+/* =====================================================
+   COMPACTACAO GERENCIAL — ETAPA 22.03.11
+   Preserva os componentes e regras existentes.
+===================================================== */
+.dashboard {
+  gap: 8px;
+}
+.dashboard .dashboard-header {
+  padding: 8px 12px;
+  gap: 8px;
+  border-radius: 10px;
+}
+.dashboard .dashboard-header-identificacao {
+  gap: 10px;
+  align-items: center;
+}
+.dashboard .dashboard-header-icone {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+}
+.dashboard .dashboard-header-icone svg {
+  width: 21px;
+  height: 21px;
+}
+.dashboard .dashboard-header-etiqueta {
+  margin-bottom: 2px;
+  letter-spacing: 0.6px;
+}
+.dashboard .dashboard-header h1 {
+  font-size: 18px;
+  letter-spacing: -0.2px;
+}
+.dashboard .dashboard-header p {
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.dashboard .dashboard-header-acoes {
+  gap: 6px;
+}
+.dashboard .dashboard-header-data,
+.dashboard .dashboard-data,
+.dashboard .dashboard-botao-atualizar {
+  min-height: 36px;
+  padding: 6px 10px;
+}
+.dashboard .dashboard-status-atualizacao {
+  padding: 0 3px;
+  gap: 6px;
+  line-height: 1.3;
+}
+.dashboard .dashboard-filtro-periodo {
+  padding: 8px 10px;
+  gap: 6px;
+  border-radius: 10px;
+}
+.dashboard .dashboard-filtro-topo,
+.dashboard .dashboard-filtro-identificacao,
+.dashboard .dashboard-filtro-resumo,
+.dashboard .dashboard-filtro-intervalo,
+.dashboard .dashboard-filtro-acoes {
+  gap: 6px;
+}
+.dashboard .dashboard-filtro-icone {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+}
+.dashboard .dashboard-filtro-icone svg {
+  width: 16px;
+  height: 16px;
+}
+.dashboard .dashboard-filtro-identificacao h2 {
+  font-size: 14px;
+}
+.dashboard .dashboard-filtro-identificacao p {
+  margin-top: 1px;
+  font-size: 11px;
+}
+.dashboard .dashboard-filtro-opcoes {
+  gap: 5px;
+}
+.dashboard .dashboard-filtro-periodo button {
+  min-height: 34px;
+  padding: 5px 9px;
+  gap: 5px;
+}
+.dashboard .dashboard-filtro-resumo {
+  padding: 4px 8px;
+}
+.dashboard .dashboard-filtro-intervalo > div,
+.dashboard .dashboard-filtro-dias {
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.dashboard .dashboard-filtro-dias strong {
+  font-size: 14px;
+}
+.dashboard .dashboard-filtro-personalizado {
+  padding: 8px;
+  gap: 8px;
+}
+.dashboard .dashboard-filtro-campo input {
+  min-height: 36px;
+  padding: 6px 8px;
+}
+.dashboard .dashboard-indicadores {
+  gap: 8px;
+  grid-auto-rows: auto;
+}
+.dashboard .dashboard-indicador {
+  min-height: 88px;
+  padding: 9px 10px;
+  gap: 3px;
+  border-radius: 9px;
+}
+.dashboard .dashboard-indicador-topo {
+  align-items: center;
+  gap: 6px;
+}
+.dashboard .dashboard-indicador-icone {
+  width: 27px;
+  height: 27px;
+  border-radius: 6px;
+}
+.dashboard .dashboard-indicador-icone svg {
+  width: 16px;
+  height: 16px;
+}
+.dashboard .dashboard-indicador-corpo {
+  margin: 2px 0;
+}
+.dashboard .dashboard-indicador-valor {
+  font-size: clamp(19px, 1.5vw, 24px);
+  line-height: 1.2;
+}
+.dashboard .dashboard-indicador-descricao {
+  line-height: 1.3;
+}
+.dashboard .dashboard-indicador:hover {
+  transform: none;
+}
+.dashboard .dashboard-grid,
+.dashboard .dashboard-grid-financeiro,
+.dashboard .dashboard-grid-operacional,
+.dashboard .dashboard-grid-desempenho,
+.dashboard .dashboard-atalhos,
+.dashboard .dashboard-atalhos-grid {
+  gap: 8px;
+}
+.dashboard .dashboard-painel {
+  padding: 12px;
+  gap: 10px;
+  border-radius: 10px;
+}
+.dashboard .dashboard-painel-topo,
+.dashboard .dashboard-painel-identificacao {
+  gap: 8px;
+}
+.dashboard .dashboard-painel-icone,
+.dashboard .dashboard-atalho-icone {
+  width: 32px;
+  height: 32px;
+}
+.dashboard .dashboard-atalho {
+  min-height: 58px;
+  padding: 8px;
+}
+.dashboard .dashboard-grafico-resumo {
+  padding: 8px;
+  gap: 12px;
+}
+.dashboard .dashboard-grafico-resumo > div {
+  gap: 3px;
+}
+.dashboard .dashboard-pagamentos-lista {
+  gap: 8px;
+}
+.dashboard .dashboard-pagamento-item {
+  gap: 6px;
+}
+.dashboard .dashboard-modalidade-card,
+.dashboard .dashboard-mesa-indicador,
+.dashboard .dashboard-ranking-resumo,
+.dashboard .dashboard-pedidos-resumo {
+  padding: 8px;
+  gap: 6px;
+}
+.dashboard .dashboard-ranking-item {
+  padding: 8px 0;
+}
+.dashboard .dashboard-tabela th,
+.dashboard .dashboard-tabela td {
+  padding: 8px 10px;
+}
+.dashboard .dashboard-estado-vazio {
+  min-height: 120px;
+  padding: 12px;
+  gap: 6px;
+}
+.dashboard .dashboard-rodape {
+  padding: 8px 2px;
+}
+@container dashboard-gerencial (min-width: 1101px) {
+  .dashboard .dashboard-indicadores {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@media (max-width: 768px), (pointer: coarse) {
+  .dashboard .dashboard-botao-atualizar,
+  .dashboard .dashboard-filtro-periodo button,
+  .dashboard .dashboard-filtro-campo input {
+    min-height: 44px;
+  }
+}
+@media (max-width: 480px) {
+  .dashboard .dashboard-indicador {
+    min-height: 100px;
+  }
+  .dashboard .dashboard-indicador-valor {
+    font-size: 20px;
+  }
+  .dashboard .dashboard-filtro-intervalo > div,
+  .dashboard .dashboard-filtro-dias {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

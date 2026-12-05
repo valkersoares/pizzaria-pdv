@@ -3,6 +3,12 @@ package br.com.pizzariapdv.controller;
 import br.com.pizzariapdv.model.Produto;
 import br.com.pizzariapdv.model.MovimentacaoEstoque;
 import br.com.pizzariapdv.repository.ProdutoRepository;
+import br.com.pizzariapdv.repository.CategoriaRepository;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.Set;
+import java.util.Locale;
+import java.util.Objects;
 import br.com.pizzariapdv.security.EmpresaAtual;
 import br.com.pizzariapdv.service.EstoqueService;
 import br.com.pizzariapdv.service.BloqueioFinanceiroService;
@@ -23,17 +29,23 @@ import java.util.Map;
 public class ProdutoController {
 
     private final ProdutoRepository repository;
+    private final CategoriaRepository categoriaRepository;
+    private final ObjectMapper objectMapper;
     private final EmpresaAtual empresaAtual;
     private final EstoqueService estoqueService;
     private final BloqueioFinanceiroService bloqueioFinanceiroService;
 
     public ProdutoController(
             ProdutoRepository repository,
+            CategoriaRepository categoriaRepository,
+            ObjectMapper objectMapper,
             EmpresaAtual empresaAtual,
             EstoqueService estoqueService,
             BloqueioFinanceiroService bloqueioFinanceiroService) {
 
         this.repository = repository;
+        this.categoriaRepository = categoriaRepository;
+        this.objectMapper = objectMapper;
         this.empresaAtual = empresaAtual;
         this.estoqueService = estoqueService;
         this.bloqueioFinanceiroService = bloqueioFinanceiroService;
@@ -92,18 +104,21 @@ public class ProdutoController {
     @PostMapping
     @Transactional
     public Produto criar(
-            @RequestBody Produto dados) {
+            @RequestBody JsonNode corpo) {
 
         Long empresa = empresaAtual.idObrigatorio();
 
         bloqueioFinanceiroService.bloquear(empresa);
 
+        Produto dados = lerProduto(corpo);
         validarProduto(dados);
 
         BigDecimal estoqueInicial =
                 validarQuantidade(dados.getEstoque());
 
+        validarCategoria(empresa, dados.getCategoriaId(), null);
         Produto produto = new Produto();
+        aplicarDadosComerciais(empresa, produto, dados, corpo);
 
         produto.setEmpresaId(empresa);
         produto.setCategoriaId(dados.getCategoriaId());
@@ -157,7 +172,7 @@ public class ProdutoController {
 
             @PathVariable Long id,
 
-            @RequestBody Produto dados) {
+            @RequestBody JsonNode corpo) {
 
         Long empresa = empresaAtual.idObrigatorio();
 
@@ -167,28 +182,39 @@ public class ProdutoController {
                 empresa,
                 id);
 
+        Produto dados = lerProduto(corpo);
         validarProduto(dados);
+
+        validarCategoria(empresa, dados.getCategoriaId(), produto.getCategoriaId());
+        if (corpo.hasNonNull("controlaEstoque")
+                && Boolean.FALSE.equals(dados.getControlaEstoque())
+                && produto.getEstoque().signum() != 0) {
+            throw erro("Zere o saldo por movimentacao antes de desativar o controle de estoque.");
+        }
+        aplicarDadosComerciais(empresa, produto, dados, corpo);
 
         produto.setCategoriaId(dados.getCategoriaId());
         produto.setNome(dados.getNome().trim());
         produto.setDescricao(dados.getDescricao());
         produto.setPreco(validarValor(dados.getPreco()));
-        produto.setCusto(validarValor(dados.getCusto()));
+        if (corpo.has("custo")) {
+            produto.setCusto(validarValor(dados.getCusto()));
+        }
 
-        if (dados.getControlaEstoque() != null) {
+        if (corpo.hasNonNull("controlaEstoque")) {
 
             produto.setControlaEstoque(
                     dados.getControlaEstoque());
         }
 
-        if (dados.getEstoqueMinimo() != null) {
+        if (corpo.hasNonNull("estoqueMinimo")) {
 
             produto.setEstoqueMinimo(
                     validarQuantidade(
                             dados.getEstoqueMinimo()));
         }
 
-        if (dados.getAtivo() != null) {
+        if (corpo.hasNonNull("ativo")) {
 
             produto.setAtivo(dados.getAtivo());
         }
@@ -385,6 +411,80 @@ public class ProdutoController {
     // VALIDAR CADASTRO
     // =====================================================
 
+    private Produto lerProduto(JsonNode corpo) {
+        if (corpo == null || !corpo.isObject()) {
+            throw erro("Informe os dados do produto.");
+        }
+        try {
+            return objectMapper.treeToValue(corpo, Produto.class);
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw erro("Dados do produto invalidos.");
+        }
+    }
+
+    private void validarCategoria(Long empresa, Long categoriaId, Long anterior) {
+        if (!categoriaRepository.existsByIdAndEmpresaId(categoriaId, empresa)) {
+            throw erro("Categoria inexistente nesta empresa.");
+        }
+        if (!Objects.equals(categoriaId, anterior)
+                && !categoriaRepository.existsByIdAndEmpresaIdAndAtivoTrue(categoriaId, empresa)) {
+            throw erro("Selecione uma categoria ativa.");
+        }
+    }
+
+    private void aplicarDadosComerciais(Long empresa, Produto produto,
+            Produto dados, JsonNode corpo) {
+        if (corpo.has("codigoInterno")) {
+            String codigo = normalizarCodigo(dados.getCodigoInterno());
+            if (codigo != null) {
+                repository.buscarPorCodigoInterno(empresa, codigo).ifPresent(outro -> {
+                    if (!Objects.equals(outro.getId(), produto.getId())) {
+                        throw new ResponseStatusException(HttpStatus.CONFLICT, "Codigo interno ja cadastrado.");
+                    }
+                });
+            }
+            produto.setCodigoInterno(codigo);
+        }
+        if (corpo.has("codigoBarras")) {
+            String codigo = normalizarCodigo(dados.getCodigoBarras());
+            if (codigo != null) {
+                repository.buscarPorCodigoBarras(empresa, codigo).ifPresent(outro -> {
+                    if (!Objects.equals(outro.getId(), produto.getId())) {
+                        throw new ResponseStatusException(HttpStatus.CONFLICT, "Codigo de barras ja cadastrado.");
+                    }
+                });
+            }
+            produto.setCodigoBarras(codigo);
+        }
+        if (corpo.has("tipoProduto")) {
+            String tipo = validarOpcao(dados.getTipoProduto(), Set.of(
+                    "NAO_CLASSIFICADO", "REVENDA", "PRODUCAO_PROPRIA", "COMBO", "INSUMO"), "Tipo de produto");
+            produto.setTipoProduto(tipo);
+        }
+        if (corpo.has("unidadeMedida")) {
+            String unidade = validarOpcao(dados.getUnidadeMedida(), Set.of(
+                    "UN", "KG", "G", "L", "ML", "CX", "PCT"), "Unidade de medida");
+            if (!Objects.equals(unidade, produto.getUnidadeMedida())
+                    && produto.getEstoque().signum() != 0) {
+                throw erro("Nao altere a unidade de medida enquanto houver saldo em estoque.");
+            }
+            produto.setUnidadeMedida(unidade);
+        }
+    }
+
+    private String normalizarCodigo(String valor) {
+        if (valor == null || valor.isBlank()) return null;
+        String codigo = valor.strip();
+        if (codigo.length() > 50) throw erro("O codigo deve possuir ate 50 caracteres.");
+        return codigo;
+    }
+
+    private String validarOpcao(String valor, Set<String> permitidos, String campo) {
+        String normalizado = valor == null ? "" : valor.strip().toUpperCase(Locale.ROOT);
+        if (!permitidos.contains(normalizado)) throw erro(campo + " invalido.");
+        return normalizado;
+    }
+
     private void validarProduto(Produto produto) {
 
         if (produto == null) {
@@ -402,6 +502,10 @@ public class ProdutoController {
 
             throw erro(
                     "O nome deve possuir ate 150 caracteres.");
+        }
+
+        if (produto.getDescricao() != null && produto.getDescricao().length() > 255) {
+            throw erro("A descricao deve possuir ate 255 caracteres.");
         }
 
         if (produto.getCategoriaId() == null

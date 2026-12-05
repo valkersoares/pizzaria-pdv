@@ -67,6 +67,15 @@ public class Pedido {
     )
     private BigDecimal subtotal = BigDecimal.ZERO;
 
+    @Column(name = "quantidade_pessoas", nullable = false)
+    private Integer quantidadePessoas = 1;
+
+    @Column(name = "taxa_servico_percentual", nullable = false, precision = 5, scale = 2)
+    private BigDecimal taxaServicoPercentual = BigDecimal.ZERO;
+
+    @Column(name = "taxa_servico_valor", nullable = false, precision = 10, scale = 2)
+    private BigDecimal taxaServicoValor = BigDecimal.ZERO;
+
     @Column(
         name = "taxa_entrega",
         nullable = false,
@@ -87,7 +96,7 @@ public class Pedido {
     private BigDecimal desconto = BigDecimal.ZERO;
 
     /**
-     * Subtotal líquido + taxa de entrega - desconto geral.
+     * Subtotal líquido + taxa de serviço + taxa de entrega - desconto geral.
      */
     @Column(
         nullable = false,
@@ -167,6 +176,42 @@ public class Pedido {
         if (total == null) {
             total = BigDecimal.ZERO;
         }
+        validarValoresFinanceiros();
+    }
+
+    @PreUpdate
+    public void validarAtualizacao() {
+        validarValoresFinanceiros();
+    }
+
+    private void validarValoresFinanceiros() {
+        if (quantidadePessoas == null || quantidadePessoas < 1) {
+            throw new IllegalArgumentException("Quantidade de pessoas deve ser maior ou igual a 1.");
+        }
+        taxaServicoPercentual = validarPercentual(taxaServicoPercentual);
+        taxaServicoValor = validarMoeda(taxaServicoValor);
+        subtotal = validarMoeda(subtotal);
+        taxaEntrega = validarMoeda(taxaEntrega);
+        desconto = validarMoeda(desconto);
+        total = validarMoeda(total);
+    }
+
+    private BigDecimal validarMoeda(BigDecimal valor) {
+        if (valor == null || valor.signum() < 0) {
+            throw new IllegalArgumentException("Valor monetario invalido.");
+        }
+        BigDecimal normalizado = normalizarValor(valor);
+        if (normalizado.compareTo(new BigDecimal("99999999.99")) > 0) {
+            throw new IllegalArgumentException("Valor monetario acima do limite permitido.");
+        }
+        return normalizado;
+    }
+
+    private BigDecimal validarPercentual(BigDecimal valor) {
+        if (valor == null || valor.signum() < 0 || valor.compareTo(new BigDecimal("100")) > 0) {
+            throw new IllegalArgumentException("Percentual de servico deve estar entre 0 e 100.");
+        }
+        return normalizarValor(valor);
     }
 
     // =====================================================
@@ -299,13 +344,19 @@ public class Pedido {
             this.desconto
         );
 
+        // Base: consumo liquido dos itens, antes do desconto geral.
+        this.taxaServicoPercentual = validarPercentual(this.taxaServicoPercentual);
+        this.taxaServicoValor = validarMoeda(this.subtotal
+            .multiply(this.taxaServicoPercentual)
+            .movePointLeft(2));
+
         BigDecimal valorFinal = this.subtotal
+            .add(this.taxaServicoValor)
             .add(taxa)
             .subtract(descontoGeral);
 
-        this.total = normalizarValor(
-            valorFinal.max(BigDecimal.ZERO)
-        );
+        this.total = validarMoeda(valorFinal.max(BigDecimal.ZERO));
+        validarValoresFinanceiros();
     }
 
     // =====================================================
@@ -374,6 +425,30 @@ public class Pedido {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public Integer getQuantidadePessoas() {
+        return quantidadePessoas;
+    }
+
+    public void setQuantidadePessoas(Integer quantidadePessoas) {
+        if (quantidadePessoas == null || quantidadePessoas < 1) {
+            throw new IllegalArgumentException("Quantidade de pessoas deve ser maior ou igual a 1.");
+        }
+        this.quantidadePessoas = quantidadePessoas;
+    }
+
+    public BigDecimal getTaxaServicoPercentual() {
+        return taxaServicoPercentual;
+    }
+
+    public void setTaxaServicoPercentual(BigDecimal taxaServicoPercentual) {
+        this.taxaServicoPercentual = validarPercentual(taxaServicoPercentual);
+    }
+
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    public BigDecimal getTaxaServicoValor() {
+        return taxaServicoValor;
     }
 
     public BigDecimal getSubtotal() {

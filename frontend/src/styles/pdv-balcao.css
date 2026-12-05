@@ -4817,3 +4817,1233 @@ input.pdv-desconto-input::placeholder {
     min-width: 120px;
   }
 }
+
+/* Atendimento operacional por mesas — estilos isolados do salão */
+.pdv .pdv-salao {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+}
+.pdv .pdv-salao-barra {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px;
+  background: #181a1e;
+  border: 1px solid #30333a;
+  border-radius: 8px;
+}
+.pdv .pdv-salao-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-right: auto;
+}
+.pdv .pdv-salao-barra .botao {
+  width: auto;
+  min-height: 34px;
+  height: auto;
+  padding: 7px 12px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.3;
+  border-radius: 6px;
+  background: #24272d;
+  border: 1px solid #30333a;
+  color: #e5e7eb;
+}
+.pdv .pdv-salao-barra .pdv-salao-filtro-ativo {
+  background: #7f1d1d;
+  border-color: #dc2626;
+  color: #fff;
+}
+.pdv .pdv-salao-resumo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  padding: 8px 12px;
+  background: #181a1e;
+  border: 1px solid #30333a;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #9ca3af;
+}
+.pdv .pdv-salao-resumo strong {
+  color: #f8fafc;
+  margin-left: 4px;
+}
+.pdv .pdv-salao-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
+  gap: 8px;
+  align-items: start;
+  padding: 2px;
+}
+.pdv .pdv-salao .pdv-salao-mesa {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: 24px 20px 24px;
+  align-content: center;
+  align-items: center;
+  gap: 4px 8px;
+  width: 100%;
+  height: 108px;
+  min-height: 108px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  text-align: left;
+  box-shadow: none;
+}
+.pdv .pdv-salao-mesa .pdv-mesa-titulo {
+  grid-column: 1;
+  grid-row: 1;
+  font-size: 18px;
+  line-height: 1.2;
+}
+.pdv .pdv-salao-mesa .pdv-mesa-linha {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  font-size: 11px;
+  line-height: 1.2;
+  letter-spacing: 0.3px;
+}
+.pdv .pdv-salao-mesa .pdv-mesa-tempo {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  font-size: 11px;
+  padding: 2px 5px;
+  white-space: nowrap;
+}
+.pdv .pdv-salao-mesa:not(.ocupada) .pdv-mesa-tempo {
+  visibility: hidden;
+}
+.pdv .pdv-salao-mesa .pdv-salao-itens {
+  grid-column: 1;
+  grid-row: 3;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+.pdv .pdv-salao-mesa .pdv-mesa-valor {
+  grid-column: 2;
+  grid-row: 3;
+  justify-self: end;
+  margin: 0;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.pdv .pdv-salao-mesa.reservada {
+  border-left-color: #fbbf24;
+}
+.pdv .pdv-salao-mesa.reservada .pdv-mesa-linha {
+  color: #fbbf24;
+}
+.pdv .pdv-salao .pdv-salao-mesa:hover {
+  border-top-color: #71717a;
+  border-right-color: #71717a;
+  border-bottom-color: #71717a;
+  border-left-color: #22c55e;
+  transform: none;
+  background: #24272d;
+}
+.pdv .pdv-salao .pdv-salao-mesa.ocupada:hover {
+  border-left-color: #ef4444;
+}
+.pdv .pdv-salao .pdv-salao-mesa.reservada:hover {
+  border-left-color: #fbbf24;
+}
+.pdv .pdv-salao button:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+}
+.pdv .pdv-salao-grade > .vazio {
+  grid-column: 1 / -1;
+}
+@media (max-width: 600px) {
+  .pdv .pdv-salao-grade {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr));
+  }
+  .pdv .pdv-salao-barra .botao {
+    min-height: 40px;
+  }
+  .pdv .pdv-salao-filtros {
+    width: 100%;
+  }
+  .pdv .pdv-salao-mesa .pdv-mesa-valor {
+    font-size: 13px;
+  }
+}
+
+/* ETAPA 22.03.16.2 — Comanda exclusiva do salão */
+.pdv .pdv-janela.salao-comanda-janela {
+  grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: 88dvh;
+  max-width: 1600px;
+  gap: 8px;
+  padding: 8px;
+  overflow: hidden;
+}
+.pdv .salao-comanda-janela > .pdv-janela-cardapio,
+.pdv .salao-comanda-janela > .pdv-janela-comanda {
+  min-height: 0;
+  min-width: 0;
+  padding: 10px;
+  overflow: hidden;
+}
+.pdv .salao-comanda-janela .pdv-janela-titulo {
+  font-size: 16px;
+  margin: 0 0 6px;
+}
+.pdv .salao-comanda-janela .pdv-cardapio-lista {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.pdv .salao-comanda-janela .pdv-cardapio-lista .pdv-lista-produtos {
+  max-height: none !important;
+  min-height: 0;
+}
+.pdv .salao-comanda-janela .pdv-cardapio-lista .pdv-produto-linha {
+  min-height: 46px;
+  padding: 5px 4px;
+  gap: 8px;
+}
+.pdv .salao-comanda-janela .pdv-cardapio-lista .premium-produto-visual {
+  flex-basis: 30px;
+  width: 30px;
+  height: 30px;
+}
+.pdv .salao-comanda-janela .pdv-cardapio-lista .premium-produto-icone {
+  font-size: 18px;
+}
+.pdv .salao-comanda-janela .pdv-cardapio-lista .premium-produto-nome {
+  font-size: 13px;
+}
+.pdv .salao-comanda-janela .pdv-cardapio-lista .premium-produto-preco {
+  font-size: 14px;
+}
+.pdv .salao-comanda-janela .pdv-cardapio-lista .premium-produto-adicionar {
+  width: 32px;
+  height: 32px;
+}
+.pdv .salao-comanda-janela .pdv-cardapio-lista .pdv-busca {
+  height: 36px;
+  min-height: 36px;
+}
+.pdv .salao-comanda-janela .pdv-cardapio-lista .pdv-cat {
+  min-height: 32px;
+  padding: 6px 9px;
+  font-size: 12px;
+}
+.pdv .salao-comanda-janela .pdv-comanda-unificada {
+  height: 100% !important;
+  gap: 8px;
+  overflow: auto !important;
+}
+.pdv .salao-comanda-janela .pdv-comanda-topo {
+  flex: 0 0 auto;
+  padding: 4px 0 6px;
+}
+.pdv .salao-comanda-janela .pdv-comanda-itens {
+  flex: 0 1 auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: 34dvh !important;
+  overflow: auto !important;
+}
+.pdv .salao-comanda-janela .pdv-tabela-pedido {
+  min-width: 460px;
+  font-size: 12px;
+}
+.pdv .salao-comanda-janela .pdv-tabela-pedido thead th {
+  position: sticky;
+  top: 0;
+  padding: 7px 5px;
+  font-size: 10px;
+}
+.pdv .salao-comanda-janela .pdv-tabela-pedido tbody td {
+  padding: 5px;
+}
+.pdv .salao-comanda-janela .pdv-tabela-pedido .pdv-tabela-vazia {
+  height: 44px;
+  padding: 8px;
+  text-align: center;
+}
+.pdv .salao-comanda-janela .salao-comanda-rodape {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 0 0 auto;
+  margin-top: auto;
+}
+.pdv .salao-comanda-janela .salao-comanda-operacoes,
+.pdv .salao-comanda-janela .salao-comanda-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pdv .salao-comanda-janela .salao-comanda-rodape .botao {
+  flex: 1 1 auto;
+  width: auto;
+  min-height: 34px;
+  height: auto;
+  padding: 7px 10px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.3;
+  white-space: normal;
+  border-radius: 6px;
+}
+.pdv .salao-comanda-janela .salao-comanda-opcoes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-items: end;
+  padding: 8px;
+  border: 1px solid #30333a;
+  border-radius: 6px;
+}
+.pdv .salao-comanda-janela .salao-comanda-opcoes small {
+  grid-column: 1/-1;
+  color: #9ca3af;
+}
+.pdv .salao-comanda-janela .salao-comanda-resumo {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 8px;
+  background: #101114;
+  border: 1px solid #30333a;
+  border-radius: 8px;
+}
+.pdv .salao-comanda-janela .salao-comanda-resumo > span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  color: #9ca3af;
+}
+.pdv .salao-comanda-janela .salao-comanda-resumo > span strong {
+  font-size: 13px;
+  color: #f8fafc;
+}
+.pdv .salao-comanda-janela .salao-comanda-total {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px;
+  background: #16a34a12;
+  border: 1px solid #16a34a55;
+  border-radius: 6px;
+  color: #86efac;
+  font-size: 13px;
+}
+.pdv .salao-comanda-janela .salao-comanda-total strong {
+  font-size: 24px;
+  color: #4ade80;
+}
+.pdv .salao-comanda-janela .salao-comanda-acoes .botao-verde {
+  background: #15803d;
+  color: white;
+  font-weight: 700;
+}
+.pdv .salao-comanda-janela .salao-comanda-acoes .botao {
+  min-height: 40px;
+}
+@media (max-width: 1100px), (max-height: 550px) {
+  .pdv .pdv-janela.salao-comanda-janela {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    height: 94dvh;
+    overflow: auto;
+  }
+  .pdv .salao-comanda-janela > .pdv-janela-cardapio {
+    min-height: 0;
+  }
+  .pdv .salao-comanda-janela .pdv-cardapio-lista .pdv-lista-produtos {
+    max-height: 32dvh !important;
+  }
+  .pdv .salao-comanda-janela .pdv-comanda-unificada {
+    height: auto !important;
+  }
+  .pdv .salao-comanda-janela .salao-comanda-rodape {
+    margin-top: 0;
+  }
+}
+
+/* ETAPA 22.03.16.4.2 — layout profissional do salão */
+.pdv .pdv-janela.salao-comanda-janela {
+  grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: min(76dvh, 680px);
+  max-height: 94dvh;
+  gap: 8px;
+}
+.pdv .salao-comanda-janela .pdv-comanda-unificada {
+  height: 100% !important;
+  overflow: auto !important;
+  gap: 6px;
+}
+.pdv .salao-comanda-janela .pdv-comanda-itens {
+  flex: 0 1 auto !important;
+  max-height: none !important;
+  min-height: 0 !important;
+}
+.pdv .salao-comanda-janela .salao-comanda-rodape {
+  margin-top: 0;
+  gap: 6px;
+}
+.pdv .salao-comanda-janela .pdv-tabela-pedido tbody td {
+  padding: 4px 6px;
+  font-size: 12px;
+  height: 36px;
+}
+.pdv .salao-comanda-janela .pdv-tabela-pedido tbody td:first-child {
+  text-align: left;
+}
+.pdv .salao-comanda-janela .pdv-tabela-produto {
+  font-size: 13px;
+}
+.pdv .salao-comanda-janela .pdv-lista-produtos {
+  display: block !important;
+  overflow: auto;
+}
+.pdv .salao-comanda-janela .salao-catalogo-tabela {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+}
+.pdv .salao-comanda-janela .salao-catalogo-tabela th {
+  position: sticky;
+  top: 0;
+  background: #25272d;
+  color: #9ca3af;
+  text-align: left;
+  padding: 7px 8px;
+  font-size: 11px;
+}
+.pdv .salao-comanda-janela .salao-catalogo-tabela td {
+  padding: 4px 8px;
+  border-bottom: 1px solid #30333a;
+  height: 38px;
+}
+.pdv .salao-comanda-janela .salao-catalogo-tabela td:nth-child(2) {
+  text-align: right;
+  color: #fbbf24;
+  white-space: nowrap;
+}
+.pdv .salao-comanda-janela .salao-catalogo-tabela td:last-child {
+  width: 42px;
+  text-align: center;
+}
+.pdv .salao-comanda-janela .salao-catalogo-tabela small {
+  display: block;
+  color: #9ca3af;
+  font-size: 10px;
+}
+.pdv .salao-comanda-janela .salao-catalogo-tabela button {
+  min-height: 28px;
+  width: 30px;
+  padding: 2px;
+  font-size: 17px;
+}
+.pdv .salao-comanda-janela .salao-item-acoes summary {
+  list-style: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 28px;
+  border: 1px solid #30333a;
+  border-radius: 5px;
+  background: #202227;
+  font-size: 18px;
+}
+.pdv .salao-comanda-janela .salao-item-acoes summary::-webkit-details-marker {
+  display: none;
+}
+.pdv .salao-comanda-janela .salao-item-acoes > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px;
+}
+.pdv .salao-comanda-janela .salao-item-acoes button {
+  padding: 5px;
+  min-height: 28px;
+  background: #202227;
+  color: #f8fafc;
+  border: 1px solid #454851;
+  border-radius: 4px;
+  font-size: 11px;
+  cursor: pointer;
+}
+.pdv .salao-comanda-janela .salao-comanda-operacoes .botao {
+  flex: 0 1 auto;
+  min-height: 32px;
+}
+.pdv .salao-comanda-janela .salao-comanda-resumo {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.4fr);
+  align-items: center;
+}
+.pdv .salao-comanda-janela .salao-comanda-total {
+  grid-column: auto;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 5px 8px;
+  font-size: 11px;
+}
+.pdv .salao-comanda-janela .salao-comanda-total strong {
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1100px), (max-height: 550px) {
+  .pdv .pdv-janela.salao-comanda-janela {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    height: 94dvh;
+    overflow: auto;
+  }
+  .pdv .salao-comanda-janela .pdv-comanda-unificada {
+    height: auto !important;
+  }
+  .pdv .salao-comanda-janela .pdv-comanda-itens {
+    max-height: 40dvh !important;
+  }
+  .pdv .salao-comanda-janela .salao-comanda-resumo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ETAPA 22.03.16.5.2 — prioridade operacional do salão */
+.pdv .pdv-janela.salao-comanda-janela {
+  height: 88dvh;
+  max-height: 94dvh;
+  grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
+}
+.pdv .salao-comanda-janela > .pdv-janela-cardapio,
+.pdv .salao-comanda-janela > .pdv-janela-comanda {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.pdv .salao-comanda-janela .pdv-comanda-unificada {
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  gap: 6px;
+}
+.pdv .salao-comanda-janela .pdv-comanda-itens {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: auto !important;
+}
+.pdv .salao-comanda-janela .pdv-comanda-itens:has(.pdv-tabela-vazia) {
+  flex: 0 0 auto !important;
+}
+.pdv .salao-comanda-janela .pdv-comanda-topo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pdv .salao-comanda-janela .salao-comanda-identificacao {
+  margin-left: auto;
+  color: #9ca3af;
+  font-size: 12px;
+}
+.pdv .salao-comanda-janela .salao-comanda-rodape {
+  position: relative;
+  flex: 0 0 auto;
+  margin-top: auto;
+  gap: 6px;
+}
+.pdv .salao-comanda-janela .salao-comanda-popover {
+  position: absolute;
+  bottom: 100%;
+  right: 0;
+  z-index: 12;
+  width: min(420px, 100%);
+  max-height: 40dvh;
+  overflow: auto;
+  padding: 12px;
+  background: #202227;
+  border: 1px solid #454851;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px #0008;
+}
+.pdv .salao-comanda-janela .salao-comanda-popover:not(.salao-comanda-opcoes) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pdv .salao-comanda-janela .salao-comanda-resumo {
+  padding: 6px 8px;
+  gap: 8px;
+}
+.pdv .salao-comanda-janela .salao-comanda-total {
+  padding: 4px 8px;
+}
+.pdv .salao-comanda-janela .salao-comanda-acoes .botao {
+  flex: 1 1 0;
+  min-height: 38px;
+}
+.pdv .salao-comanda-janela .salao-comanda-acoes .botao-verde {
+  flex: 1.4 1 0;
+}
+.pdv .salao-comanda-janela .pdv-cardapio-lista {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.pdv .salao-comanda-janela .pdv-cardapio-lista .pdv-lista-produtos {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+.pdv .salao-comanda-janela .pdv-cardapio-lista .pdv-produto-linha {
+  min-height: 46px;
+}
+@media (max-width: 1100px), (max-height: 550px) {
+  .pdv .pdv-janela.salao-comanda-janela {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    height: 94dvh;
+    overflow: auto;
+  }
+  .pdv .salao-comanda-janela .pdv-comanda-unificada {
+    flex: none;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  .pdv .salao-comanda-janela .pdv-comanda-itens {
+    flex: 0 1 auto !important;
+    max-height: 40dvh !important;
+  }
+  .pdv .salao-comanda-janela .pdv-cardapio-lista .pdv-lista-produtos {
+    max-height: 32dvh !important;
+  }
+  .pdv .salao-comanda-janela .salao-comanda-popover {
+    position: static;
+    width: 100%;
+  }
+}
+
+/* ETAPA 22.03.17.2 — Salão Premium / tema branco-gelo isolado */
+.pdv .pdv-salao,
+.pdv .pdv-janela.salao-comanda-janela {
+  color-scheme: light;
+  color: #1e293b;
+  background: #f1f5f9;
+  --premium-fundo: #f1f5f9;
+  --premium-painel: #fff;
+  --premium-card: #f8fafc;
+  --premium-borda: #cbd5e1;
+  --premium-texto: #1e293b;
+  --premium-texto-secundario: #475569;
+  --premium-preco: #166534;
+  scrollbar-color: #94a3b8 #f1f5f9;
+}
+.pdv .pdv-salao {
+  padding: 12px;
+  border-radius: 10px;
+  flex: 1;
+}
+.pdv .pdv-salao :is(.pdv-salao-barra, .pdv-salao-resumo) {
+  background: #fff;
+  border-color: #cbd5e1;
+  color: #475569;
+}
+.pdv .pdv-salao .pdv-salao-resumo strong {
+  color: #1e293b;
+}
+.pdv .pdv-salao .pdv-salao-barra .botao {
+  background: #fff;
+  border-color: #cbd5e1;
+  color: #334155;
+}
+.pdv .pdv-salao .pdv-salao-barra .pdv-salao-filtro-ativo {
+  background: #1e293b;
+  color: #fff;
+  border-color: #1e293b;
+}
+.pdv .pdv-salao .pdv-salao-mesa {
+  background: #fff;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+  border-left: 5px solid #16a34a;
+}
+.pdv .pdv-salao .pdv-salao-mesa.ocupada {
+  border-left-color: #dc2626;
+  background: #fff7f7;
+}
+.pdv .pdv-salao .pdv-salao-mesa.reservada {
+  border-left-color: #d97706;
+  background: #fffbeb;
+}
+.pdv .pdv-salao .pdv-salao-mesa:hover {
+  background: #e2e8f0;
+}
+.pdv .pdv-salao .pdv-mesa-titulo {
+  color: #1e293b;
+}
+.pdv .pdv-salao .pdv-mesa-linha {
+  color: #166534;
+}
+.pdv .pdv-salao .ocupada .pdv-mesa-linha {
+  color: #b91c1c;
+}
+.pdv .pdv-salao .reservada .pdv-mesa-linha {
+  color: #92400e;
+}
+.pdv .pdv-salao :is(.pdv-salao-itens, .vazio) {
+  color: #475569;
+}
+.pdv .pdv-salao .pdv-mesa-valor {
+  color: #166534;
+}
+.pdv .pdv-salao .pdv-mesa-tempo {
+  position: static;
+  background: #e2e8f0;
+  color: #334155;
+}
+.pdv .pdv-janela.salao-comanda-janela {
+  border-color: #cbd5e1;
+  gap: 10px;
+  padding: 10px;
+}
+.pdv
+  .salao-comanda-janela
+  :is(
+    .pdv-janela-cardapio,
+    .pdv-janela-comanda,
+    .pdv-comanda-unificada,
+    .pdv-comanda-topo,
+    .pdv-catalogo
+  ) {
+  background: #fff;
+  color: #1e293b;
+  border-color: #cbd5e1;
+}
+.pdv .salao-comanda-janela :is(.pdv-janela-cardapio, .pdv-janela-comanda) {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+}
+.pdv .salao-comanda-janela :is(h3, .pdv-tabela-produto, .premium-produto-nome) {
+  color: #1e293b !important;
+}
+.pdv
+  .salao-comanda-janela
+  :is(
+    small,
+    .pdv-numero,
+    .salao-comanda-identificacao,
+    .pdv-cardapio-resultados,
+    .pdv-campo span,
+    .premium-produto-categoria
+  ) {
+  color: #475569 !important;
+}
+.pdv .salao-comanda-janela :is(input, select, textarea, .pdv-busca) {
+  background: #fff !important;
+  color: #1e293b !important;
+  border-color: #94a3b8 !important;
+}
+.pdv .salao-comanda-janela input::placeholder {
+  color: #64748b;
+}
+.pdv
+  .salao-comanda-janela
+  :is(
+    .pdv-cat,
+    .botao-claro,
+    .pdv-fechar-x,
+    .premium-busca-limpar,
+    .pdv-tabela-qtd button,
+    .salao-item-acoes summary,
+    .salao-item-acoes button
+  ) {
+  background: #f8fafc !important;
+  color: #334155 !important;
+  border-color: #cbd5e1 !important;
+}
+.pdv .salao-comanda-janela .pdv-cat.escolhida {
+  background: #b91c1c !important;
+  color: #fff !important;
+  border-color: #b91c1c !important;
+}
+.pdv
+  .salao-comanda-janela
+  .pdv-cardapio-lista
+  :is(.pdv-produto-linha, .premium-produto, .premium-produto-visual) {
+  background: #fff !important;
+  border-color: #cbd5e1 !important;
+  color: #1e293b;
+}
+.pdv .salao-comanda-janela .premium-produto-preco {
+  color: #166534 !important;
+}
+.pdv .salao-comanda-janela .premium-produto-adicionar {
+  background: #fff1f2 !important;
+  color: #b91c1c !important;
+  border-color: #fca5a5 !important;
+}
+.pdv .salao-comanda-janela :is(.pdv-comanda-itens, .salao-consumo-lista) {
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+}
+.pdv .salao-comanda-janela .pdv-tabela-pedido {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+}
+.pdv .salao-comanda-janela .pdv-tabela-pedido thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #e2e8f0 !important;
+  color: #334155 !important;
+  border-color: #cbd5e1;
+}
+.pdv .salao-comanda-janela .pdv-tabela-pedido tbody td {
+  background: transparent !important;
+  color: #1e293b !important;
+  border-color: #e2e8f0;
+  padding: 7px 6px;
+}
+.pdv .salao-comanda-janela .pdv-tabela-pedido tbody tr {
+  background: #fff;
+}
+.pdv .salao-comanda-janela .pdv-tabela-pedido tbody tr:nth-child(even) {
+  background: #f8fafc;
+}
+.pdv .salao-comanda-janela .pdv-tabela-pedido tbody tr:hover {
+  background: #eaf0f7;
+}
+.pdv .salao-comanda-janela .salao-comanda-abas {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 4px;
+  padding: 4px;
+  background: #e2e8f0;
+  border-radius: 7px;
+}
+.pdv .salao-comanda-janela .salao-comanda-abas button {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+  min-height: 36px;
+  padding: 6px;
+  margin: 0;
+  font-size: 12px;
+  white-space: normal;
+  border: 1px solid transparent;
+  border-radius: 5px;
+}
+.pdv .salao-comanda-janela .salao-comanda-abas button[aria-pressed="true"] {
+  background: #1e293b !important;
+  color: #fff !important;
+  border-color: #1e293b !important;
+}
+.pdv .salao-comanda-janela .salao-consumo-painel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 0;
+  min-height: 0;
+}
+.pdv
+  .salao-comanda-janela
+  .salao-consumo-painel
+  > :is(h3, p, .salao-consumo-lista) {
+  grid-column: 1/-1;
+  margin: 0;
+}
+.pdv .salao-comanda-janela .salao-consumo-painel > .pdv-busca {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 8px;
+  height: 36px;
+}
+.pdv .salao-comanda-janela .salao-consumo-painel > button {
+  width: auto;
+  margin: 0;
+  min-height: 36px;
+  padding: 6px 10px;
+}
+.pdv .salao-comanda-janela .salao-consumo-painel > p {
+  font-size: 12px;
+  color: #475569;
+}
+.pdv .salao-comanda-janela .salao-consumo-lista {
+  align-self: stretch;
+  min-height: 0;
+  overflow: auto;
+}
+.pdv .salao-comanda-janela .salao-consumo-lista table {
+  min-width: 530px;
+}
+.pdv .salao-comanda-janela .salao-conferencia-painel {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+}
+.pdv .salao-comanda-janela .salao-conferencia-painel p {
+  margin: 0;
+  padding: 10px 0;
+  border-bottom: 1px solid #e2e8f0;
+}
+.pdv .salao-comanda-janela .salao-conferencia-painel strong {
+  color: #166534;
+  font-size: 20px;
+}
+.pdv .salao-comanda-janela .salao-comanda-popover {
+  background: #fff;
+  border-color: #cbd5e1;
+  color: #1e293b;
+  box-shadow: 0 8px 24px #1e293b26;
+}
+.pdv
+  .salao-comanda-janela:has(
+    .salao-comanda-abas button:nth-child(4)[aria-pressed="true"]
+  )
+  .salao-comanda-popover {
+  position: static;
+  width: 100%;
+  max-height: 35dvh;
+  box-shadow: none;
+}
+.pdv .salao-comanda-janela .salao-comanda-resumo {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+.pdv .salao-comanda-janela .salao-comanda-resumo > span {
+  color: #475569;
+}
+.pdv .salao-comanda-janela .salao-comanda-resumo > span strong {
+  color: #1e293b;
+}
+.pdv .salao-comanda-janela .salao-comanda-total {
+  background: #dcfce7;
+  border-color: #86efac;
+  color: #166534;
+}
+.pdv .salao-comanda-janela .salao-comanda-total strong {
+  color: #166534;
+}
+.pdv .salao-comanda-janela button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.pdv .salao-comanda-janela :is(button, input, select, summary):focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+@media (max-width: 1100px), (max-height: 550px) {
+  .pdv .salao-comanda-janela .salao-consumo-painel {
+    flex: none;
+    grid-template-rows: auto auto auto auto auto;
+  }
+  .pdv .salao-comanda-janela .salao-consumo-lista {
+    max-height: 40dvh;
+  }
+  .pdv .salao-comanda-janela .salao-conferencia-painel {
+    flex: none;
+  }
+}
+@media (max-width: 600px) {
+  .pdv .salao-comanda-janela .salao-comanda-abas {
+    flex-wrap: wrap;
+  }
+  .pdv .salao-comanda-janela .salao-comanda-abas button {
+    flex-basis: 45%;
+  }
+  .pdv .salao-comanda-janela .salao-consumo-painel {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+  .pdv .salao-comanda-janela .salao-comanda-opcoes {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ETAPA 22.03.17.4 — Salão híbrido: estrutura escura, trabalho claro */
+.pdv .pdv-salao,
+.pdv .pdv-janela.salao-comanda-janela {
+  background: #101114;
+  color: #f8fafc;
+  border-color: #30333a;
+  color-scheme: dark;
+}
+.pdv .pdv-salao :is(.pdv-salao-barra, .pdv-salao-resumo) {
+  background: #181a1e;
+  border-color: #30333a;
+  color: #cbd5e1;
+}
+.pdv .pdv-salao .pdv-salao-resumo strong {
+  color: #f8fafc;
+}
+.pdv .pdv-salao .pdv-salao-barra .botao {
+  background: #24272d;
+  border-color: #454851;
+  color: #f8fafc;
+}
+.pdv .pdv-salao .pdv-salao-barra .pdv-salao-filtro-ativo {
+  background: #b91c1c;
+  border-color: #dc2626;
+  color: #fff;
+}
+.pdv .pdv-salao .pdv-salao-mesa {
+  color-scheme: light;
+  height: 96px;
+  min-height: 96px;
+}
+.pdv .pdv-salao .pdv-salao-grade {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr));
+}
+.pdv .pdv-salao .pdv-salao-grade > .vazio {
+  color: #cbd5e1;
+}
+.pdv .salao-comanda-janela > .pdv-janela-cardapio:has(> .pdv-cardapio-lista),
+.pdv .salao-comanda-janela > .pdv-janela-comanda {
+  background: #181a1e;
+  border-color: #30333a;
+  padding: 10px;
+}
+.pdv .salao-comanda-janela .pdv-janela-cardapio > h3.pdv-janela-titulo {
+  color: #f8fafc !important;
+  font-size: 16px;
+  margin: 0 0 8px;
+}
+.pdv .salao-comanda-janela .pdv-cardapio-lista {
+  --premium-fundo: #f1f5f9;
+  --premium-painel: #fff;
+  --premium-card: #f8fafc;
+  --premium-borda: #cbd5e1;
+  --premium-texto: #1e293b;
+  --premium-texto-secundario: #475569;
+  --premium-preco: #166534;
+  color-scheme: light;
+  background: #f1f5f9;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  padding: 8px;
+}
+.pdv .salao-comanda-janela .pdv-cardapio-lista .pdv-cardapio-resultados {
+  background: #e2e8f0;
+  border-color: #cbd5e1;
+  padding: 7px 8px;
+}
+.pdv .salao-comanda-janela .pdv-cardapio-resultados strong {
+  color: #1e293b !important;
+  font-size: 13px;
+}
+.pdv .salao-comanda-janela .pdv-cardapio-lista .pdv-lista-produtos {
+  background: #fff;
+}
+.pdv .salao-comanda-janela .pdv-cardapio-lista .pdv-produto-linha:hover {
+  background: #eaf0f7 !important;
+}
+.pdv .salao-comanda-janela .pdv-comanda-unificada {
+  background: #181a1e;
+  border-color: #30333a;
+  color: #f8fafc;
+}
+.pdv .salao-comanda-janela .pdv-comanda-topo {
+  background: #181a1e;
+  border-color: #454851;
+}
+.pdv .salao-comanda-janela .pdv-comanda-topo h3 {
+  color: #f8fafc !important;
+}
+.pdv
+  .salao-comanda-janela
+  .pdv-comanda-topo
+  :is(small, .pdv-numero, .salao-comanda-identificacao) {
+  color: #cbd5e1 !important;
+}
+.pdv .salao-comanda-janela .salao-comanda-abas {
+  background: #101114;
+}
+.pdv .salao-comanda-janela .salao-comanda-abas button {
+  background: #24272d !important;
+  color: #f8fafc !important;
+  border-color: #454851 !important;
+}
+.pdv .salao-comanda-janela .salao-comanda-abas button[aria-pressed="true"] {
+  background: #b91c1c !important;
+  border-color: #dc2626 !important;
+}
+.pdv
+  .salao-comanda-janela
+  :is(
+    .pdv-comanda-itens,
+    .salao-consumo-painel,
+    .salao-conferencia-painel,
+    .salao-comanda-popover
+  ) {
+  color-scheme: light;
+  color: #1e293b;
+}
+.pdv .salao-comanda-janela .salao-consumo-painel {
+  background: #f1f5f9;
+  border-radius: 7px;
+  padding: 8px;
+}
+.pdv .salao-comanda-janela .pdv-tabela-pedido thead th {
+  background: #334155 !important;
+  color: #fff !important;
+}
+.pdv .salao-comanda-janela .salao-comanda-rodape {
+  background: #181a1e;
+}
+.pdv .salao-comanda-janela .salao-comanda-resumo {
+  background: #24272d;
+  border-color: #454851;
+}
+.pdv .salao-comanda-janela .salao-comanda-resumo > span {
+  color: #cbd5e1;
+}
+.pdv .salao-comanda-janela .salao-comanda-resumo > span strong {
+  color: #f8fafc;
+}
+.pdv
+  .salao-comanda-janela
+  :is(.salao-comanda-acoes, .salao-comanda-operacoes)
+  .botao:not(.botao-verde):not(.botao-vermelho) {
+  background: #24272d !important;
+  color: #f8fafc !important;
+  border-color: #454851 !important;
+}
+.pdv
+  .salao-comanda-janela
+  :is(.pdv-lista-produtos, .pdv-comanda-itens, .salao-consumo-lista) {
+  scrollbar-width: thin;
+  scrollbar-color: #94a3b8 #f1f5f9;
+}
+.pdv
+  .salao-comanda-janela
+  :is(
+    .pdv-lista-produtos,
+    .pdv-comanda-itens,
+    .salao-consumo-lista
+  )::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.pdv
+  .salao-comanda-janela
+  :is(
+    .pdv-lista-produtos,
+    .pdv-comanda-itens,
+    .salao-consumo-lista
+  )::-webkit-scrollbar-thumb {
+  background: #94a3b8;
+  border-radius: 6px;
+}
+
+/* ETAPA 22.03.18.2 — Operações da mesa: setores compactos */
+.pdv .salao-comanda-janela .salao-operacoes-painel {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 10px;
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 12px;
+  background: #f1f5f9;
+  color: #1e293b;
+  overflow: auto;
+  color-scheme: light;
+}
+.pdv .salao-comanda-janela .salao-operacoes-painel > h3 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.4;
+}
+.pdv .salao-comanda-janela .salao-operacoes-grade {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  align-items: stretch;
+  min-width: 0;
+}
+.pdv .salao-comanda-janela .salao-operacoes-grade > section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+}
+.pdv .salao-comanda-janela .salao-operacoes-grade h4 {
+  margin: 0;
+  padding-bottom: 7px;
+  border-bottom: 1px solid #e2e8f0;
+  color: #1e293b;
+  font-size: 14px;
+  font-weight: 700;
+}
+.pdv .salao-comanda-janela .salao-operacoes-grade label {
+  margin: 0;
+  gap: 4px;
+}
+.pdv .salao-comanda-janela .salao-operacoes-grade :is(input, select, button) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  height: auto;
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 13px;
+  border-radius: 6px;
+  line-height: 1.35;
+}
+.pdv .salao-comanda-janela .salao-operacoes-grade button {
+  white-space: normal;
+  font-weight: 600;
+}
+.pdv .salao-comanda-janela .salao-operacoes-grade button:hover:not(:disabled) {
+  background: #e2e8f0 !important;
+  border-color: #94a3b8 !important;
+}
+.pdv .salao-comanda-janela .salao-operacoes-grade small {
+  display: block;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1100px), (max-height: 550px) {
+  .pdv .salao-comanda-janela .salao-operacoes-painel {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+}
+@media (max-width: 600px) {
+  .pdv .salao-comanda-janela .salao-operacoes-grade {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}

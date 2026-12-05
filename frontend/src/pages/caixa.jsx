@@ -218,6 +218,7 @@ function LinhaFinanceira({ titulo, valor, destaque = false }) {
 // ==================================================
 
 export default function Caixa() {
+  const [aba, setAba] = useState("GERAL");
   const [turno, setTurno] = useState(null);
 
   const [turnoConhecido, setTurnoConhecido] = useState(false);
@@ -763,18 +764,19 @@ export default function Caixa() {
       {/* CABECALHO */}
 
       <header className="cx-header-premium">
-        <div className="cx-header-identidade">
-          <div className="cx-header-icone">
-            <Wallet size={28} />
-          </div>
-
-          <div>
-            <h1>Controle de caixa</h1>
-            <p>Gestão financeira e movimentações do expediente</p>
-          </div>
-        </div>
+        <nav className="cx-abas" aria-label="Seções do caixa">
+          {[["GERAL", "Visão geral", Wallet], ["MOV", "Movimentações", ArrowDownCircle], ["VENDAS", "Vendas", ReceiptText], ["TURNO", "Turno", Clock], ["HIST", "Histórico", History]].map(([id, nome, Icone]) => (
+            <button key={id} type="button" aria-pressed={aba === id} className={aba === id ? "cx-aba ativa" : "cx-aba"} onClick={() => setAba(id)}>
+              <Icone size={16} /> {nome}
+            </button>
+          ))}
+        </nav>
 
         <div className="cx-header-acoes">
+          <div className="cx-atualizacao">
+        <Clock size={14} />
+        Última atualização: {ultimaAtualizacao ? hora(ultimaAtualizacao) : "—"}
+      </div>
           <span
             className={
               "cx-status " +
@@ -809,11 +811,6 @@ export default function Caixa() {
           </button>
         </div>
       </header>
-
-      <div className="cx-atualizacao">
-        <Clock size={14} />
-        Última atualização: {ultimaAtualizacao ? hora(ultimaAtualizacao) : "—"}
-      </div>
 
       {/* MENSAGENS */}
 
@@ -926,6 +923,8 @@ export default function Caixa() {
         />
       </section>
 
+      {aba === "GERAL" && (
+        <div className="cx-resumo-grid">
       {/* RECEBIMENTOS */}
 
       <section className="cx-painel">
@@ -991,6 +990,11 @@ export default function Caixa() {
         </div>
       </section>
 
+        </div>
+      )}
+
+      {aba === "TURNO" && (
+        <div className="cx-secao">
       {/* ABERTURA */}
 
       {turnoConhecido && !caixaAberto && operador && (
@@ -1047,6 +1051,11 @@ export default function Caixa() {
         </form>
       )}
 
+        </div>
+      )}
+
+      {aba === "MOV" && (
+        <div className="cx-secao">
       {/* TURNO ATUAL */}
 
       {caixaAberto && (
@@ -1158,6 +1167,11 @@ export default function Caixa() {
         </div>
       )}
 
+        </div>
+      )}
+
+      {aba === "TURNO" && (
+        <div className="cx-secao">
       {/* FECHAMENTO */}
 
       {caixaAberto && operador && (
@@ -1343,6 +1357,11 @@ export default function Caixa() {
         </section>
       )}
 
+        </div>
+      )}
+
+      {aba === "VENDAS" && (
+        <div className="cx-secao">
       {/* VENDAS FINALIZADAS */}
 
       <section className="cx-painel">
@@ -1449,6 +1468,11 @@ export default function Caixa() {
         </div>
       </section>
 
+        </div>
+      )}
+
+      {aba === "HIST" && (
+        <div className="cx-secao">
       {/* HISTORICO */}
 
       <section className="cx-painel">
@@ -1543,6 +1567,11 @@ export default function Caixa() {
         </div>
       </section>
 
+        </div>
+      )}
+
+      {aba === "MOV" && !caixaAberto && <section className="cx-painel"><p>{turnoConhecido ? "Abra um turno para realizar movimentações." : "Situação do turno indisponível."}</p><button type="button" className="cx-btn" onClick={() => setAba("TURNO")}>Consultar turno</button></section>}
+      {aba === "TURNO" && (!turnoConhecido || !operador) && !conferencia && <section className="cx-painel"><p>{!turnoConhecido ? "Situação do turno indisponível." : "Seu perfil não permite abrir ou fechar o caixa."}</p></section>}
       {/* MODAL PROFISSIONAL DE ESTORNO */}
 
       {estornando && (

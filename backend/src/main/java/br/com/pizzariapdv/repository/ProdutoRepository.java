@@ -32,6 +32,43 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long> {
             Long empresaId);
 
     // =====================================================
+    // IDENTIFICACAO COMERCIAL
+    // =====================================================
+
+    @Query("""
+        SELECT p
+        FROM Produto p
+        WHERE p.empresaId = :empresaId
+        AND UPPER(TRIM(p.codigoInterno)) =
+            UPPER(TRIM(:codigoInterno))
+        """)
+    Optional<Produto> buscarPorCodigoInterno(
+            @Param("empresaId") Long empresaId,
+            @Param("codigoInterno") String codigoInterno);
+
+    @Query("""
+        SELECT p
+        FROM Produto p
+        WHERE p.empresaId = :empresaId
+        AND TRIM(p.codigoBarras) = TRIM(:codigoBarras)
+        """)
+    Optional<Produto> buscarPorCodigoBarras(
+            @Param("empresaId") Long empresaId,
+            @Param("codigoBarras") String codigoBarras);
+
+    // =====================================================
+    // CLASSIFICACAO COMERCIAL
+    // =====================================================
+
+    List<Produto> findByEmpresaIdAndTipoProduto(
+            Long empresaId,
+            String tipoProduto);
+
+    List<Produto> findByEmpresaIdAndTipoProdutoAndAtivoTrue(
+            Long empresaId,
+            String tipoProduto);
+
+    // =====================================================
     // CONTROLE TRANSACIONAL DE ESTOQUE
     // =====================================================
 

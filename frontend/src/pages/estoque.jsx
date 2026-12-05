@@ -5,7 +5,6 @@ import { Link } from "react-router-dom";
 import {
   Package,
   Boxes,
-  Warehouse,
   AlertTriangle,
   PackageX,
   CircleDollarSign,
@@ -30,6 +29,8 @@ import api, {
 } from "../services/api";
 
 import ModalEstoque from "../components/modals/ModalEstoque";
+
+import "../styles/estoque.css";
 
 // =====================================================
 // PIZZARIA PDV PRO
@@ -254,9 +255,30 @@ function Indicador({
   icone: Icone,
   cor = "azul",
   carregando = false,
+  aoFiltrar,
+  selecionado = false,
 }) {
+  const Tag = aoFiltrar ? "button" : "article";
   return (
-    <article className={`est-indicador ${cor}`}>
+    <Tag
+      className={`est-indicador est-indicador-horizontal ${cor}`}
+      title={descricao}
+      aria-label={`${titulo}: ${carregando ? "Carregando" : valor}. ${descricao}`}
+      {...(aoFiltrar
+        ? {
+            type: "button",
+            onClick: aoFiltrar,
+            disabled: carregando,
+            "aria-pressed": selecionado,
+            style: {
+              textAlign: "left",
+              cursor: "pointer",
+              outline: selecionado ? "2px solid currentColor" : undefined,
+              color: "var(--est-cor)",
+            },
+          }
+        : {})}
+    >
       <div className="est-indicador-topo">
         <span>{titulo}</span>
 
@@ -266,9 +288,7 @@ function Indicador({
       </div>
 
       <strong>{carregando ? "..." : valor}</strong>
-
-      <small>{descricao}</small>
-    </article>
+    </Tag>
   );
 }
 
@@ -300,6 +320,12 @@ export default function Estoque() {
   const [erro, setErro] = useState("");
 
   const [sucesso, setSucesso] = useState("");
+
+  useEffect(() => {
+    if (!sucesso) return;
+    const timer = setTimeout(() => setSucesso(""), 3500);
+    return () => clearTimeout(timer);
+  }, [sucesso]);
 
   const [ultimaAtualizacao, setUltimaAtualizacao] = useState(null);
 
@@ -556,7 +582,13 @@ export default function Estoque() {
   const produtosFiltrados = produtos
     .filter((produto) => {
       const texto = normalizarTexto(
-        [produto.id, produto.nome, nomeCategoria(produto)].join(" "),
+        [
+          produto.id,
+          produto.nome,
+          produto.codigoInterno,
+          produto.codigoBarras,
+          nomeCategoria(produto),
+        ].join(" "),
       );
 
       const correspondeBusca = !termoBusca || texto.includes(termoBusca);
@@ -827,23 +859,31 @@ export default function Estoque() {
   // ===================================================
 
   return (
-    <div className="estoque-premium">
+    <div className="estoque-premium estoque-alta-densidade">
       {/* CABECALHO */}
 
       <header className="est-header">
-        <div className="est-identidade">
-          <div className="est-header-icone">
-            <Warehouse size={30} />
-          </div>
+        <nav className="est-abas" aria-label="Seções do estoque">
+          <button
+            type="button"
+            aria-pressed={aba === "INVENTARIO"}
+            className={aba === "INVENTARIO" ? "ativo" : ""}
+            onClick={() => setAba("INVENTARIO")}
+          >
+            <ClipboardList size={20} />
+            Inventário
+          </button>
 
-          <div>
-            <span className="est-header-etiqueta">GESTÃO OPERACIONAL</span>
-
-            <h2>Controle de estoque</h2>
-
-            <p>Gerencie inventário, reposições, perdas e movimentações.</p>
-          </div>
-        </div>
+          <button
+            type="button"
+            aria-pressed={aba === "HISTORICO"}
+            className={aba === "HISTORICO" ? "ativo" : ""}
+            onClick={() => setAba("HISTORICO")}
+          >
+            <History size={20} />
+            Histórico de movimentações
+          </button>
+        </nav>
 
         <div className="est-header-acoes">
           <Link to="/produtos" className="est-botao secundario">
@@ -879,7 +919,18 @@ export default function Estoque() {
       )}
 
       {sucesso && (
-        <div className="est-alerta verde" role="status">
+        <div
+          className="est-alerta verde"
+          role="status"
+          style={{
+            position: "fixed",
+            right: 16,
+            bottom: 64,
+            zIndex: 900,
+            maxWidth: "min(420px, calc(100vw - 32px))",
+            background: "#173126",
+          }}
+        >
           <CheckCircle2 size={22} />
 
           <div>
@@ -892,54 +943,88 @@ export default function Estoque() {
 
       {/* INDICADORES */}
 
-      <section className="est-indicadores">
-        <Indicador
-          titulo="Produtos monitorados"
-          valor={
-            produtosDisponiveis ? quantidade(produtosControlados.length) : "—"
-          }
-          descricao="Produtos ativos com controle"
-          icone={Boxes}
-          cor="azul"
-          carregando={carregando}
-        />
+      {aba === "INVENTARIO" && (
+        <section className="est-indicadores">
+          <Indicador
+            titulo="Monitorados"
+            selecionado={situacaoFiltro === "CONTROLADOS"}
+            aoFiltrar={() => {
+              setSituacaoFiltro(
+                situacaoFiltro === "CONTROLADOS" ? "TODOS" : "CONTROLADOS",
+              );
+              setPaginaInventario(1);
+            }}
+            valor={
+              produtosDisponiveis ? quantidade(produtosControlados.length) : "—"
+            }
+            descricao="Produtos ativos com controle"
+            icone={Boxes}
+            cor="azul"
+            carregando={carregando}
+          />
 
-        <Indicador
-          titulo="Estoque normal"
-          valor={produtosDisponiveis ? quantidade(produtosNormais.length) : "—"}
-          descricao="Acima do estoque mínimo"
-          icone={CheckCircle2}
-          cor="verde"
-          carregando={carregando}
-        />
+          <Indicador
+            titulo="Normal"
+            selecionado={situacaoFiltro === "NORMAL"}
+            aoFiltrar={() => {
+              setSituacaoFiltro(
+                situacaoFiltro === "NORMAL" ? "TODOS" : "NORMAL",
+              );
+              setPaginaInventario(1);
+            }}
+            valor={
+              produtosDisponiveis ? quantidade(produtosNormais.length) : "—"
+            }
+            descricao="Acima do estoque mínimo"
+            icone={CheckCircle2}
+            cor="verde"
+            carregando={carregando}
+          />
 
-        <Indicador
-          titulo="Estoque baixo"
-          valor={produtosDisponiveis ? quantidade(produtosBaixos.length) : "—"}
-          descricao="Necessitam reposição"
-          icone={AlertTriangle}
-          cor="amarelo"
-          carregando={carregando}
-        />
+          <Indicador
+            titulo="Baixo"
+            selecionado={situacaoFiltro === "BAIXO"}
+            aoFiltrar={() => {
+              setSituacaoFiltro(situacaoFiltro === "BAIXO" ? "TODOS" : "BAIXO");
+              setPaginaInventario(1);
+            }}
+            valor={
+              produtosDisponiveis ? quantidade(produtosBaixos.length) : "—"
+            }
+            descricao="Necessitam reposição"
+            icone={AlertTriangle}
+            cor="amarelo"
+            carregando={carregando}
+          />
 
-        <Indicador
-          titulo="Estoque zerado"
-          valor={produtosDisponiveis ? quantidade(produtosZerados.length) : "—"}
-          descricao="Sem saldo disponível"
-          icone={PackageX}
-          cor="vermelho"
-          carregando={carregando}
-        />
+          <Indicador
+            titulo="Zerado"
+            selecionado={situacaoFiltro === "ZERADO"}
+            aoFiltrar={() => {
+              setSituacaoFiltro(
+                situacaoFiltro === "ZERADO" ? "TODOS" : "ZERADO",
+              );
+              setPaginaInventario(1);
+            }}
+            valor={
+              produtosDisponiveis ? quantidade(produtosZerados.length) : "—"
+            }
+            descricao="Sem saldo disponível"
+            icone={PackageX}
+            cor="vermelho"
+            carregando={carregando}
+          />
 
-        <Indicador
-          titulo="Valor do estoque"
-          valor={produtosDisponiveis ? dinheiro(valorTotalEstoque) : "—"}
-          descricao="Estimativa pelo custo cadastrado"
-          icone={CircleDollarSign}
-          cor="roxo"
-          carregando={carregando}
-        />
-      </section>
+          <Indicador
+            titulo="Valor em estoque"
+            valor={produtosDisponiveis ? dinheiro(valorTotalEstoque) : "—"}
+            descricao="Estimativa pelo custo cadastrado"
+            icone={CircleDollarSign}
+            cor="roxo"
+            carregando={carregando}
+          />
+        </section>
+      )}
 
       {/* ALERTAS GERENCIAIS */}
 
@@ -997,49 +1082,12 @@ export default function Estoque() {
 
       {/* NAVEGACAO INTERNA */}
 
-      <nav className="est-abas" aria-label="Seções do estoque">
-        <button
-          type="button"
-          aria-pressed={aba === "INVENTARIO"}
-          className={aba === "INVENTARIO" ? "ativo" : ""}
-          onClick={() => setAba("INVENTARIO")}
-        >
-          <ClipboardList size={20} />
-          Inventário
-        </button>
-
-        <button
-          type="button"
-          aria-pressed={aba === "HISTORICO"}
-          className={aba === "HISTORICO" ? "ativo" : ""}
-          onClick={() => setAba("HISTORICO")}
-        >
-          <History size={20} />
-          Histórico de movimentações
-        </button>
-      </nav>
-
       {/* ================================================
           INVENTARIO
       ================================================ */}
 
       {aba === "INVENTARIO" && (
-        <section className="est-painel">
-          <div className="est-painel-header">
-            <div>
-              <h3>
-                <Boxes size={22} />
-                Inventário de produtos
-              </h3>
-
-              <p>Consulte saldos e registre movimentações de mercadorias.</p>
-            </div>
-
-            <span className="est-contador">
-              {produtosDisponiveis ? produtosFiltrados.length : "—"} registro(s)
-            </span>
-          </div>
-
+        <section className="est-painel" aria-label="Inventário de produtos">
           {/* FILTROS */}
 
           <div className="est-filtros">
@@ -1049,7 +1097,7 @@ export default function Estoque() {
               <input
                 type="search"
                 aria-label="Pesquisar produtos"
-                placeholder="Pesquisar produto..."
+                placeholder="Nome, SKU ou código de barras..."
                 value={busca}
                 onChange={(e) => {
                   setBusca(e.target.value);
@@ -1112,6 +1160,9 @@ export default function Estoque() {
             >
               Limpar filtros
             </button>
+            <span className="est-contador" role="status">
+              {produtosDisponiveis ? produtosFiltrados.length : "—"} registro(s)
+            </span>
           </div>
 
           {/* TABELA */}
@@ -1184,14 +1235,13 @@ export default function Estoque() {
                       >
                         <td>
                           <div className="est-produto">
-                            <div className="est-produto-icone">
-                              <Package size={19} />
-                            </div>
-
                             <div>
                               <strong>{produto.nome}</strong>
 
-                              <small>Código: #{produto.id}</small>
+                              <small>
+                                {produto.codigoInterno || `#${produto.id}`} ·{" "}
+                                {produto.unidadeMedida || "UN"}
+                              </small>
                             </div>
                           </div>
                         </td>
@@ -1326,23 +1376,7 @@ export default function Estoque() {
       ================================================ */}
 
       {aba === "HISTORICO" && (
-        <section className="est-painel">
-          <div className="est-painel-header">
-            <div>
-              <h3>
-                <History size={22} />
-                Histórico de movimentações
-              </h3>
-
-              <p>Acompanhe entradas, saídas, ajustes, vendas e estornos.</p>
-            </div>
-
-            <span className="est-contador">
-              {historicoDisponivel ? historicoFiltrado.length : "—"}{" "}
-              movimentação(ões)
-            </span>
-          </div>
-
+        <section className="est-painel" aria-label="Histórico de movimentações">
           {/* FILTROS DO HISTORICO */}
 
           <div className="est-filtros">
@@ -1397,9 +1431,7 @@ export default function Estoque() {
                 </option>
               ))}
             </select>
-          </div>
 
-          <div className="est-filtros est-periodo">
             <div className="est-campo">
               <label htmlFor="est-data-inicial">Data inicial</label>
 
@@ -1437,6 +1469,10 @@ export default function Estoque() {
             >
               Limpar filtros
             </button>
+            <span className="est-contador" role="status">
+              {historicoDisponivel ? historicoFiltrado.length : "—"}{" "}
+              movimentação(ões)
+            </span>
           </div>
 
           {periodoInvalido && (
@@ -1525,16 +1561,18 @@ export default function Estoque() {
 
                         <td>
                           <div className="est-produto">
-                            <div className="est-produto-icone">
-                              <Package size={18} />
-                            </div>
-
                             <div>
                               <strong>
                                 {nomeProduto(movimento.produtoId)}
                               </strong>
 
-                              <small>#{movimento.produtoId}</small>
+                              <small>
+                                {produtos.find(
+                                  (p) =>
+                                    String(p.id) ===
+                                    String(movimento.produtoId),
+                                )?.codigoInterno || `#${movimento.produtoId}`}
+                              </small>
                             </div>
                           </div>
                         </td>
