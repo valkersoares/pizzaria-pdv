@@ -767,20 +767,7 @@ export default function GruposAdicionais() {
 
                 <textarea
                   id="grupo-descricao"
-                  style={{
-                    width: "100%",
-                    boxSizing: "border-box",
-                    minHeight: 88,
-                    padding: "11px 13px",
-                    color: "var(--prod-texto)",
-                    background: "var(--prod-fundo)",
-                    border: "1px solid var(--prod-borda)",
-                    borderRadius: 8,
-                    font: "inherit",
-                    fontSize: 13,
-                    resize: "vertical",
-                    colorScheme: "dark",
-                  }}
+                  className="grupo-textarea"
                   value={form.descricao}
                   maxLength={250}
                   rows={3}
@@ -999,9 +986,7 @@ export default function GruposAdicionais() {
 
                     <td>
                       <span
-                        style={{
-                          color: grupo.ativo === false ? "#94a3b8" : "#4ade80",
-                        }}
+                        className={`grupo-status ${grupo.ativo === false ? "inativo" : "ativo"}`}
                       >
                         {grupo.ativo === false ? "Inativo" : "Ativo"}
                       </span>
@@ -1236,9 +1221,7 @@ export default function GruposAdicionais() {
 
                         <td>
                           <span
-                            style={{
-                              color: disponivelItem ? "#4ade80" : "#94a3b8",
-                            }}
+                            className={`grupo-status ${disponivelItem ? "ativo" : "inativo"}`}
                           >
                             {item.ativo === false
                               ? "Desvinculado"

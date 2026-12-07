@@ -3,6 +3,8 @@ package br.com.pizzariapdv.controller;
 import br.com.pizzariapdv.model.Produto;
 import br.com.pizzariapdv.model.MovimentacaoEstoque;
 import br.com.pizzariapdv.repository.ProdutoRepository;
+import br.com.pizzariapdv.repository.PedidoRepository;
+import br.com.pizzariapdv.service.ReservaEstoqueService;
 import br.com.pizzariapdv.repository.CategoriaRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -29,6 +31,8 @@ import java.util.Map;
 public class ProdutoController {
 
     private final ProdutoRepository repository;
+    private final PedidoRepository pedidoRepository;
+    private final ReservaEstoqueService reservaEstoqueService;
     private final CategoriaRepository categoriaRepository;
     private final ObjectMapper objectMapper;
     private final EmpresaAtual empresaAtual;
@@ -41,9 +45,13 @@ public class ProdutoController {
             ObjectMapper objectMapper,
             EmpresaAtual empresaAtual,
             EstoqueService estoqueService,
-            BloqueioFinanceiroService bloqueioFinanceiroService) {
+            BloqueioFinanceiroService bloqueioFinanceiroService,
+            PedidoRepository pedidoRepository,
+            ReservaEstoqueService reservaEstoqueService) {
 
         this.repository = repository;
+        this.pedidoRepository = pedidoRepository;
+        this.reservaEstoqueService = reservaEstoqueService;
         this.categoriaRepository = categoriaRepository;
         this.objectMapper = objectMapper;
         this.empresaAtual = empresaAtual;
@@ -95,6 +103,27 @@ public class ProdutoController {
         return repository.findByIdAndEmpresaId(id, empresa)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    // =====================================================
+    // DISPONIBILIDADE DE ESTOQUE
+    // =====================================================
+
+    @GetMapping("/estoque/disponibilidade")
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ, readOnly = true)
+    public List<Map<String, Object>> listarDisponibilidade() {
+        Long empresa = empresaAtual.idObrigatorio();
+        return repository.findByEmpresaId(empresa).stream()
+                .map(produto -> reservaEstoqueService.consultarDisponibilidade(
+                        empresa, produto.getId()))
+                .toList();
+    }
+
+    @GetMapping("/{id}/estoque/disponibilidade")
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ, readOnly = true)
+    public Map<String, Object> consultarDisponibilidade(@PathVariable Long id) {
+        return reservaEstoqueService.consultarDisponibilidade(
+                empresaAtual.idObrigatorio(), id);
     }
 
     // =====================================================
@@ -186,10 +215,30 @@ public class ProdutoController {
         validarProduto(dados);
 
         validarCategoria(empresa, dados.getCategoriaId(), produto.getCategoriaId());
-        if (corpo.hasNonNull("controlaEstoque")
-                && Boolean.FALSE.equals(dados.getControlaEstoque())
-                && produto.getEstoque().signum() != 0) {
-            throw erro("Zere o saldo por movimentacao antes de desativar o controle de estoque.");
+        if (corpo.hasNonNull("controlaEstoque")) {
+            boolean controleAtual = Boolean.TRUE.equals(produto.getControlaEstoque());
+            boolean novoControle = Boolean.TRUE.equals(dados.getControlaEstoque());
+
+            if (controleAtual && !novoControle) {
+                reservaEstoqueService.validarDesativacaoControleEstoque(empresa, id);
+                if (produto.getEstoque().signum() != 0) {
+                    throw erro("Zere o saldo por movimentacao antes de desativar o controle de estoque.");
+                }
+            }
+
+            if (!controleAtual && novoControle) {
+                // O bloqueio da empresa permanece ativo durante toda a transacao.
+                // Pedidos existentes sem reservas devem ser encerrados antes da ativacao.
+                boolean possuiPedidoAtivo = pedidoRepository.buscarPedidosAtivos(empresa)
+                        .stream()
+                        .anyMatch(pedido -> pedido.getItens().stream()
+                                .anyMatch(item -> id.equals(item.getProdutoId())));
+                if (possuiPedidoAtivo) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT,
+                            "Encerre os pedidos ativos que possuem este produto antes de habilitar o controle de estoque.");
+                }
+                reservaEstoqueService.validarDesativacaoControleEstoque(empresa, id);
+            }
         }
         aplicarDadosComerciais(empresa, produto, dados, corpo);
 

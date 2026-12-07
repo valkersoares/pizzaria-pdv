@@ -105,6 +105,19 @@ export default function Layout() {
   // ==================================================
 
   const paginaAtual = obterPaginaAtual(local.pathname);
+  const rotasGestao = [
+    "/dashboard",
+    "/produtos",
+    "/categorias",
+    "/estoque",
+    "/relatorios",
+    "/empresa",
+    "/impressora",
+  ];
+
+  const temaGestaoClaro = rotasGestao.some(
+    (rota) => local.pathname === rota || local.pathname.startsWith(`${rota}/`),
+  );
 
   // ==================================================
   // RELOGIO
@@ -264,6 +277,7 @@ export default function Layout() {
 
   return (
     <div
+      data-tema={temaGestaoClaro ? "gestao-claro" : undefined}
       className={[
         "app-shell",
         "app-shell-administrativo",

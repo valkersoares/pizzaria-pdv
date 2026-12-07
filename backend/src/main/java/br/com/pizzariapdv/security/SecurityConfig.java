@@ -520,6 +520,13 @@ public class SecurityConfig {
 
                 // =========================================
 
+                // Consulta operacional de disponibilidade (somente leitura).
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/produtos/estoque/disponibilidade",
+                    "/api/produtos/*/estoque/disponibilidade"
+                ).hasAnyRole(OPERACAO)
+
                 .requestMatchers(
 
                     "/api/produtos/estoque/**",
@@ -537,6 +544,10 @@ public class SecurityConfig {
                 // =========================================
 
                 .requestMatchers(
+
+                    "/api/pagamentos/estorno",
+
+                    "/api/pagamentos/estorno/parcial",
 
                     "/api/pagamentos/estorno/**",
 
@@ -732,6 +743,23 @@ public class SecurityConfig {
 
                 // =========================================
 
+                // OPERACOES FINANCEIRAS DO PDV
+
+                // =========================================
+
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/pagamentos/pedido/*/resumo"
+                ).hasAnyRole(OPERACAO)
+
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/api/pagamentos/parcial",
+                    "/api/pagamentos/quitacao"
+                ).hasAnyRole(OPERACAO)
+
+                // =========================================
+
                 // PEDIDOS E PAGAMENTOS
 
                 // =========================================
@@ -751,10 +779,20 @@ public class SecurityConfig {
                 // =========================================
 
                 .requestMatchers(
-
+                    HttpMethod.GET,
+                    "/api/clientes",
                     "/api/clientes/**"
-
                 ).hasAnyRole(OPERACAO)
+
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/api/clientes"
+                ).hasAnyRole(OPERACAO)
+
+                .requestMatchers(
+                    "/api/clientes",
+                    "/api/clientes/**"
+                ).hasAnyRole(GESTAO)
 
                 // =========================================
 

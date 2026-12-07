@@ -8,7 +8,6 @@ import PageHeader from "../components/ui/PageHeader";
 import Button from "../components/ui/Button";
 import StatusBadge from "../components/ui/StatusBadge";
 import DataTable from "../components/ui/DataTable";
-import Pagination from "../components/ui/Pagination";
 import FilterBar from "../components/ui/FilterBar";
 import Modal from "../components/ui/Modal";
 
@@ -85,8 +84,6 @@ export default function Categorias() {
   const [ordenacao, setOrdenacao] = useState(null);
   const [busca, setBusca] = useState("");
   const [filtros, setFiltros] = useState(FILTROS_PADRAO);
-  const [pagina, setPagina] = useState(1);
-  const [tamanhoPagina, setTamanhoPagina] = useState(10);
   const [erroConsulta, setErroConsulta] = useState("");
 
   const [nome, setNome] = useState("");
@@ -130,9 +127,6 @@ export default function Categorias() {
 
       const lista = asLista(resposta.data);
       setCategorias(lista);
-      setPagina((atual) =>
-        Math.min(atual, Math.max(1, Math.ceil(lista.length / tamanhoPagina))),
-      );
 
       return true;
     } catch (e) {
@@ -468,7 +462,6 @@ export default function Categorias() {
   function ordenarCategorias(novaOrdenacao) {
     if (!bloqueado && !bloqueioOperacao.current) {
       setOrdenacao(novaOrdenacao);
-      setPagina(1);
     }
   }
 
@@ -476,21 +469,18 @@ export default function Categorias() {
   function mudarBusca(valor) {
     if (bloqueado || bloqueioOperacao.current) return;
     setBusca(valor);
-    setPagina(1);
   }
 
   function mudarFiltro(chave, valor) {
     if (bloqueado || bloqueioOperacao.current) return;
     if (!Object.hasOwn(FILTROS_PADRAO, chave)) return;
     setFiltros((atuais) => ({ ...atuais, [chave]: valor }));
-    setPagina(1);
   }
 
   function limparFiltros() {
     if (bloqueado || bloqueioOperacao.current) return;
     setBusca("");
     setFiltros(FILTROS_PADRAO);
-    setPagina(1);
   }
 
   const termo = normalizarBusca(busca);
@@ -536,40 +526,11 @@ export default function Categorias() {
     : categoriasFiltradas;
 
   // ==================================================
-  // PAGINACAO LOCAL (APOS A ORDENACAO)
-  // ==================================================
-
-  const totalRegistros = categoriasOrdenadas.length;
-  const totalPaginas = Math.max(1, Math.ceil(totalRegistros / tamanhoPagina));
-  const paginaAtual = Math.min(pagina, totalPaginas);
-  useEffect(() => {
-    if (pagina !== paginaAtual) setPagina(paginaAtual);
-  }, [pagina, paginaAtual]);
-
-  const inicioPagina = (paginaAtual - 1) * tamanhoPagina;
-  const categoriasPaginadas = categoriasOrdenadas.slice(
-    inicioPagina,
-    inicioPagina + tamanhoPagina,
-  );
-
-  function mudarPagina(novaPagina) {
-    if (bloqueado || bloqueioOperacao.current) return;
-    setPagina(Math.max(1, Math.min(novaPagina, totalPaginas)));
-  }
-
-  function mudarTamanhoPagina(novoTamanho) {
-    if (bloqueado || bloqueioOperacao.current) return;
-    if (![10, 25, 50, 100].includes(novoTamanho)) return;
-    setTamanhoPagina(novoTamanho);
-    setPagina(1);
-  }
-
-  // ==================================================
   // INTERFACE
   // ==================================================
 
   return (
-    <div aria-busy={bloqueado}>
+    <div className="categorias-gestao" aria-busy={bloqueado}>
       {/* CABECALHO PADRONIZADO */}
 
       <PageHeader
@@ -755,10 +716,9 @@ export default function Categorias() {
       <DataTable
         titulo="Categorias cadastradas"
         colunas={colunas}
-        dados={categoriasPaginadas}
+        dados={categoriasOrdenadas}
         chaveRegistro="id"
         densidade="compacta"
-        cabecalhoFixo
         carregando={carregando}
         erro={erroConsulta}
         textoCarregando="Carregando categorias..."
@@ -770,18 +730,6 @@ export default function Categorias() {
         larguraMinima={680}
         ordenacao={ordenacao}
         aoOrdenar={ordenarCategorias}
-        rodape={
-          <Pagination
-            pagina={paginaAtual}
-            tamanhoPagina={tamanhoPagina}
-            totalRegistros={totalRegistros}
-            aoMudarPagina={mudarPagina}
-            aoMudarTamanho={mudarTamanhoPagina}
-            carregando={carregando}
-            disabled={bloqueado}
-            rotulo="Paginação de categorias"
-          />
-        }
       />
     </div>
   );

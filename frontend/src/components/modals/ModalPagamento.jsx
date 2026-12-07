@@ -19,6 +19,10 @@ import { FORMAS_PAGAMENTO, mensagemErro } from "../../services/api";
 
 import "../../styles/modal-pagamento.css";
 
+// ==================================================
+// FORMAS DE PAGAMENTO
+// ==================================================
+
 const ICONES = {
   DINHEIRO: Banknote,
   PIX: QrCode,
@@ -26,6 +30,10 @@ const ICONES = {
   CREDITO: CreditCard,
   VOUCHER: Ticket,
 };
+
+// ==================================================
+// FUNCOES FINANCEIRAS
+// ==================================================
 
 function dinheiro(valor) {
   return Number(valor || 0).toLocaleString("pt-BR", {
@@ -58,8 +66,15 @@ function centavos(valor) {
   return resultado;
 }
 
+// ==================================================
+// MODAL DE PAGAMENTO
+// ==================================================
+
 export default function ModalPagamento({
   total = 0,
+  totalPagoAnterior = 0,
+  saldoPendente = null,
+  permitirParcial = false,
   pedidoId = null,
   modalidade = "BALCAO",
   ocupado = false,
@@ -81,8 +96,26 @@ export default function ModalPagamento({
 
   const bloqueado = ocupado || processando;
 
-  const totalCentavos = centavos(total);
-  const totalValido = totalCentavos !== null && totalCentavos > 0;
+  const parcialHabilitado = permitirParcial === true && modalidade === "MESA";
+
+  // ==================================================
+  // RESUMO FINANCEIRO
+  // ==================================================
+
+  const totalComandaCentavos = centavos(total);
+
+  const pagoAnteriorCentavos = centavos(totalPagoAnterior);
+
+  const totalCentavos = centavos(
+    saldoPendente === null ? total : saldoPendente,
+  );
+
+  const totalValido =
+    totalComandaCentavos !== null &&
+    pagoAnteriorCentavos !== null &&
+    totalCentavos !== null &&
+    totalCentavos > 0 &&
+    pagoAnteriorCentavos + totalCentavos === totalComandaCentavos;
 
   const totalPago = pagamentos.reduce(
     (soma, pagamento) => soma + pagamento.valor,
@@ -122,15 +155,30 @@ export default function ModalPagamento({
       : forma !== "DINHEIRO" ||
         (recebidoCentavos !== null && recebidoCentavos >= totalCentavos));
 
+  const podeRegistrarParcial =
+    parcialHabilitado &&
+    totalValido &&
+    !bloqueado &&
+    modo === "COMBINADO" &&
+    pagamentos.length > 0 &&
+    totalPago > 0 &&
+    totalPago < totalCentavos;
+
+  // ==================================================
+  // CONTROLE DO MODAL
+  // ==================================================
+
   useEffect(() => {
     const elementoAnterior = document.activeElement;
     const overflowAnterior = document.body.style.overflow;
 
     document.body.style.overflow = "hidden";
+
     dialogoRef.current?.focus();
 
     return () => {
       document.body.style.overflow = overflowAnterior;
+
       elementoAnterior?.focus?.();
     };
   }, []);
@@ -175,6 +223,10 @@ export default function ModalPagamento({
     return () => document.removeEventListener("keydown", teclado);
   }, [bloqueado, aoFechar]);
 
+  // ==================================================
+  // COMPOSICAO DOS PAGAMENTOS
+  // ==================================================
+
   function trocarModo(novoModo) {
     if (bloqueado || novoModo === modo) return;
 
@@ -193,6 +245,8 @@ export default function ModalPagamento({
   }
 
   function escolherForma(novaForma) {
+    if (bloqueado) return;
+
     setForma(novaForma);
     setRecebido("");
     setErroLocal("");
@@ -223,8 +277,16 @@ export default function ModalPagamento({
     setErroLocal("");
   }
 
-  async function confirmar() {
-    if (!podeConfirmar || bloqueio.current) return;
+  // ==================================================
+  // CONFIRMACAO FINANCEIRA
+  // ==================================================
+
+  async function confirmar(parcial = false) {
+    if (bloqueio.current || bloqueado) return;
+
+    if (parcial && !podeRegistrarParcial) return;
+
+    if (!parcial && !podeConfirmar) return;
 
     if (typeof aoConfirmar !== "function") {
       setErroLocal("Pagamento ainda não integrado.");
@@ -255,7 +317,9 @@ export default function ModalPagamento({
               valorRecebido: pagamento.recebido / 100,
             }));
 
-      await aoConfirmar(lista);
+      await aoConfirmar(lista, {
+        parcial,
+      });
     } catch (e) {
       setErroLocal(mensagemErro(e));
     } finally {
@@ -263,6 +327,10 @@ export default function ModalPagamento({
       setProcessando(false);
     }
   }
+
+  // ==================================================
+  // INTERFACE
+  // ==================================================
 
   return createPortal(
     <div className="mp-fundo">
@@ -307,10 +375,33 @@ export default function ModalPagamento({
         </header>
 
         <div className="mp-corpo">
+          {/* RESUMO FINANCEIRO */}
+
+          {parcialHabilitado && (
+            <div className="mp-resumo">
+              <div>
+                <span>Total da comanda</span>
+
+                <strong>{dinheiro((totalComandaCentavos ?? 0) / 100)}</strong>
+              </div>
+
+              <div>
+                <span>Já recebido</span>
+
+                <strong>{dinheiro((pagoAnteriorCentavos ?? 0) / 100)}</strong>
+              </div>
+            </div>
+          )}
+
           <div className="mp-total">
-            <span>TOTAL A RECEBER</span>
-            <strong>{dinheiro(total)}</strong>
+            <span>
+              {parcialHabilitado ? "SALDO A RECEBER" : "TOTAL A RECEBER"}
+            </span>
+
+            <strong>{dinheiro((totalCentavos ?? 0) / 100)}</strong>
           </div>
+
+          {/* MODALIDADES DE PAGAMENTO */}
 
           <div className="mp-modos">
             <button
@@ -328,7 +419,9 @@ export default function ModalPagamento({
               className={modo === "COMBINADO" ? "ativo" : ""}
               onClick={() => trocarModo("COMBINADO")}
             >
-              Pagamento combinado
+              {parcialHabilitado
+                ? "Combinado / Parcial"
+                : "Pagamento combinado"}
             </button>
           </div>
 
@@ -350,11 +443,14 @@ export default function ModalPagamento({
                   onClick={() => escolherForma(item.valor)}
                 >
                   <Icone size={25} />
+
                   <span>{item.nome}</span>
                 </button>
               );
             })}
           </div>
+
+          {/* VALOR DO PAGAMENTO */}
 
           {modo === "COMBINADO" && (
             <div className="mp-campo">
@@ -383,6 +479,8 @@ export default function ModalPagamento({
             </div>
           )}
 
+          {/* PAGAMENTO EM DINHEIRO */}
+
           {forma === "DINHEIRO" && (
             <div className="mp-dinheiro">
               <div className="mp-campo">
@@ -402,7 +500,9 @@ export default function ModalPagamento({
                   <button
                     type="button"
                     className="mp-secundario"
-                    disabled={bloqueado || valorAtual === null}
+                    disabled={
+                      bloqueado || valorAtual === null || valorAtual <= 0
+                    }
                     onClick={() => setRecebido((valorAtual / 100).toFixed(2))}
                   >
                     Valor exato
@@ -412,10 +512,13 @@ export default function ModalPagamento({
 
               <div className="mp-troco">
                 <span>Troco</span>
+
                 <strong>{dinheiro(trocoAtual / 100)}</strong>
               </div>
             </div>
           )}
+
+          {/* PAGAMENTOS COMBINADOS E PARCIAIS */}
 
           {modo === "COMBINADO" && (
             <>
@@ -473,25 +576,42 @@ export default function ModalPagamento({
               <div className="mp-resumo">
                 <div>
                   <span>Total informado</span>
+
                   <strong>{dinheiro(totalPago / 100)}</strong>
                 </div>
 
                 <div>
                   <span>Saldo restante</span>
+
                   <strong>{dinheiro(restante / 100)}</strong>
                 </div>
 
                 <div>
                   <span>Troco total</span>
+
                   <strong>{dinheiro(trocoAcumulado / 100)}</strong>
                 </div>
               </div>
+
+              {parcialHabilitado && totalPago > 0 && restante > 0 && (
+                <div className="mp-seguranca">
+                  <ShieldCheck size={19} />
+
+                  <span>
+                    O recebimento parcial mantém a comanda aberta com o saldo
+                    restante.
+                  </span>
+                </div>
+              )}
             </>
           )}
 
+          {/* VALIDACOES E MENSAGENS */}
+
           {!totalValido && (
             <div className="mp-erro" role="alert">
-              Total do pedido inválido para pagamento.
+              Os valores financeiros do pedido estão inválidos ou
+              inconsistentes.
             </div>
           )}
 
@@ -510,6 +630,8 @@ export default function ModalPagamento({
           </div>
         </div>
 
+        {/* ACOES FINANCEIRAS */}
+
         <footer className="mp-footer">
           <button
             type="button"
@@ -520,15 +642,30 @@ export default function ModalPagamento({
             Voltar
           </button>
 
+          {parcialHabilitado && modo === "COMBINADO" && (
+            <button
+              type="button"
+              className="mp-secundario"
+              disabled={!podeRegistrarParcial}
+              onClick={() => confirmar(true)}
+            >
+              Registrar parcial
+            </button>
+          )}
+
           <button
             type="button"
             className="mp-confirmar"
             disabled={!podeConfirmar}
-            onClick={confirmar}
+            onClick={() => confirmar(false)}
           >
             <CheckCircle2 size={21} />
 
-            {bloqueado ? "Processando pagamento..." : "Confirmar pagamento"}
+            {bloqueado
+              ? "Processando pagamento..."
+              : parcialHabilitado
+                ? "Quitar comanda"
+                : "Confirmar pagamento"}
           </button>
         </footer>
       </section>

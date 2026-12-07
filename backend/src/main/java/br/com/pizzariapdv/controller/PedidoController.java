@@ -4,6 +4,7 @@ import br.com.pizzariapdv.model.*;
 import br.com.pizzariapdv.repository.*;
 import br.com.pizzariapdv.security.EmpresaAtual;
 import br.com.pizzariapdv.service.BloqueioFinanceiroService;
+import br.com.pizzariapdv.service.ReservaEstoqueService;
 
 import jakarta.persistence.EntityManager;
 
@@ -45,6 +46,7 @@ public class PedidoController {
     private static final BigDecimal PERCENTUAL_MAXIMO =
             new BigDecimal("100.00");
 
+    private final ClienteRepository clienteRepository;
     private final PedidoRepository pedidoRepository;
     private final ProdutoRepository produtoRepository;
     private final TamanhoRepository tamanhoRepository;
@@ -54,8 +56,10 @@ public class PedidoController {
     private final EmpresaAtual empresaAtual;
     private final EntityManager entityManager;
     private final BloqueioFinanceiroService bloqueioFinanceiroService;
+    private final ReservaEstoqueService reservaEstoqueService;
 
     public PedidoController(
+            ClienteRepository clienteRepository,
             PedidoRepository pedidoRepository,
             ProdutoRepository produtoRepository,
             TamanhoRepository tamanhoRepository,
@@ -64,8 +68,10 @@ public class PedidoController {
             PagamentoRepository pagamentoRepository,
             EmpresaAtual empresaAtual,
             EntityManager entityManager,
-            BloqueioFinanceiroService bloqueioFinanceiroService) {
+            BloqueioFinanceiroService bloqueioFinanceiroService,
+            ReservaEstoqueService reservaEstoqueService) {
 
+        this.clienteRepository = clienteRepository;
         this.pedidoRepository = pedidoRepository;
         this.produtoRepository = produtoRepository;
         this.tamanhoRepository = tamanhoRepository;
@@ -75,6 +81,7 @@ public class PedidoController {
         this.empresaAtual = empresaAtual;
         this.entityManager = entityManager;
         this.bloqueioFinanceiroService = bloqueioFinanceiroService;
+        this.reservaEstoqueService = reservaEstoqueService;
     }
 
     // =====================================================
@@ -151,8 +158,7 @@ public class PedidoController {
         pedido.setTipo(tipo);
         pedido.setStatus("ABERTO");
 
-        pedido.setClienteId(dados.getClienteId());
-        pedido.setClienteNome(dados.getClienteNome());
+        vincularCliente(pedido, empresa, dados.getClienteId(), dados.getClienteNome());
         pedido.setEntregadorId(dados.getEntregadorId());
         pedido.setObservacao(dados.getObservacao());
 
@@ -170,7 +176,7 @@ public class PedidoController {
                 throw erro("Informe a mesa do pedido.");
             }
 
-            buscarMesa(dados.getMesaId(), empresa);
+            validarMesaDisponivel(dados.getMesaId(), empresa);
 
             pedido.setMesaId(dados.getMesaId());
 
@@ -197,6 +203,8 @@ public class PedidoController {
 
         Pedido salvo =
                 pedidoRepository.saveAndFlush(pedido);
+
+        reservaEstoqueService.sincronizarReservas(empresa, salvo.getId());
 
         ocuparMesa(salvo);
 
@@ -241,12 +249,8 @@ public class PedidoController {
                     validarValor(dados.taxaEntrega()));
         }
 
-        if (dados.clienteNome() != null) {
-            pedido.setClienteNome(dados.clienteNome());
-        }
-
-        if (dados.clienteId() != null) {
-            pedido.setClienteId(dados.clienteId());
+        if (dados.clienteId() != null || dados.clienteNome() != null) {
+            vincularCliente(pedido, empresa, dados.clienteId(), dados.clienteNome());
         }
 
         if (dados.observacao() != null) {
@@ -290,8 +294,11 @@ public class PedidoController {
 
         validarTotais(pedido);
 
-        return ResponseEntity.ok(
-                pedidoRepository.saveAndFlush(pedido));
+        Pedido salvo = pedidoRepository.saveAndFlush(pedido);
+
+        reservaEstoqueService.sincronizarReservas(empresa, salvo.getId());
+
+        return ResponseEntity.ok(salvo);
     }
 
     // =====================================================
@@ -479,8 +486,11 @@ public class PedidoController {
 
         validarTotais(pedido);
 
-        return ResponseEntity.ok(
-                pedidoRepository.save(pedido));
+        Pedido salvo = pedidoRepository.saveAndFlush(pedido);
+
+        reservaEstoqueService.sincronizarReservas(empresa, salvo.getId());
+
+        return ResponseEntity.ok(salvo);
     }
 
     // =====================================================
@@ -507,13 +517,13 @@ public class PedidoController {
 
         validarPedidoEditavel(pedido);
 
-        buscarMesa(novaMesaId, empresa);
-
         Long mesaAnterior = pedido.getMesaId();
 
         if (novaMesaId.equals(mesaAnterior)) {
             return ResponseEntity.ok(pedido);
         }
+
+        validarMesaDisponivel(novaMesaId, empresa);
 
         pedido.setMesaId(novaMesaId);
 
@@ -666,8 +676,8 @@ public class PedidoController {
         }
 
         if ("FINALIZADO".equals(pedido.getStatus())
-                || pagamentoRepository.existsByPedidoId(
-                        pedido.getId())) {
+                || pagamentoRepository.existsByPedidoIdAndEmpresaId(
+                        pedido.getId(), pedido.getEmpresaId())) {
 
             throw conflito(
                     "Pedidos com registros financeiros "
@@ -685,6 +695,9 @@ public class PedidoController {
         Pedido salvo =
                 pedidoRepository.saveAndFlush(pedido);
 
+        reservaEstoqueService.liberarReservas(
+                salvo.getEmpresaId(), salvo.getId());
+
         liberarMesaSeDisponivel(
                 salvo.getMesaId(),
                 salvo.getEmpresaId());
@@ -695,6 +708,29 @@ public class PedidoController {
     // =====================================================
     // PREPARAR ITEM COM DADOS CONFIAVEIS
     // =====================================================
+
+    // Identificacao do cliente: ID validado na empresa autenticada.
+    // Nome sem ID identifica atendimento avulso; nome vazio remove o vinculo.
+    private void vincularCliente(Pedido pedido, Long empresa,
+                                 Long clienteId, String nomeAvulso) {
+        String nome;
+        if (clienteId != null) {
+            Cliente cliente = clienteRepository.findByIdAndEmpresaId(clienteId, empresa)
+                    .orElseThrow(() -> erro("Cliente nao encontrado."));
+            nome = cliente.getNome();
+            if (nome == null || nome.isBlank()) {
+                throw erro("Cadastro do cliente sem nome valido.");
+            }
+        } else {
+            nome = nomeAvulso;
+        }
+        nome = nome == null ? null : nome.trim();
+        if (nome != null && nome.length() > 120) {
+            throw erro("Nome do cliente deve possuir no maximo 120 caracteres.");
+        }
+        pedido.setClienteId(clienteId);
+        pedido.setClienteNome(nome == null || nome.isEmpty() ? null : nome);
+    }
 
     private ItemPedido prepararItem(
             ItemPedido dados,
@@ -1066,18 +1102,22 @@ public class PedidoController {
                     "Este pedido ja foi encerrado.");
         }
 
-        if (pagamentoRepository.existsByPedidoId(
-                pedido.getId())) {
+        validarSaldoRecebido(pedido, false);
 
-            throw conflito(
-                    "Pedidos com registros financeiros "
-                    + "nao podem ser alterados.");
-        }
     }
 
     // =====================================================
     // CONTROLE DE MESAS
     // =====================================================
+
+    private void validarMesaDisponivel(Long mesaId, Long empresa) {
+        Mesa mesa = buscarMesa(mesaId, empresa);
+        if (!"LIVRE".equals(mesa.getStatus())
+                || pedidoRepository.existsByEmpresaIdAndMesaIdAndStatusIn(
+                        empresa, mesaId, STATUS_ATIVOS)) {
+            throw conflito("Mesa indisponivel ou com comanda ativa.");
+        }
+    }
 
     private Mesa buscarMesa(
             Long mesaId,
@@ -1142,6 +1182,24 @@ public class PedidoController {
     // VALIDACAO FINANCEIRA
     // =====================================================
 
+    private void validarSaldoRecebido(Pedido pedido, boolean aposEdicao) {
+        if (pedido.getId() == null) {
+            return;
+        }
+        BigDecimal saldo = pagamentoRepository.somarSaldoDoPedido(
+                pedido.getId(), pedido.getEmpresaId());
+        if (saldo == null || saldo.signum() < 0
+                || saldo.compareTo(pedido.getTotal()) > 0) {
+            throw conflito("Total inferior ao valor recebido ou saldo financeiro inconsistente.");
+        }
+        // A quitacao exige o fluxo financeiro que tambem baixa o estoque.
+        if (aposEdicao && saldo.signum() > 0
+                && saldo.compareTo(pedido.getTotal()) == 0) {
+            throw conflito("A alteracao deixaria o pedido quitado sem finalizacao. "
+                    + "Estorne o valor necessario antes de alterar o total.");
+        }
+    }
+
     private void validarTotais(Pedido pedido) {
 
         validarValor(pedido.getSubtotal());
@@ -1151,6 +1209,7 @@ public class PedidoController {
         validarValor(pedido.getDesconto());
 
         validarValor(pedido.getTotal());
+        validarSaldoRecebido(pedido, true);
 
         BigDecimal limite =
                 pedido.getSubtotal()

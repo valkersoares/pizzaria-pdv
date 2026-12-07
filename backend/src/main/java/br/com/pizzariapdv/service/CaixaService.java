@@ -3,6 +3,9 @@ package br.com.pizzariapdv.service;
 import br.com.pizzariapdv.model.MovimentacaoCaixa;
 import br.com.pizzariapdv.model.Pagamento;
 import br.com.pizzariapdv.model.Produto;
+import br.com.pizzariapdv.model.Pedido;
+import br.com.pizzariapdv.repository.PedidoRepository;
+import br.com.pizzariapdv.security.EmpresaAtual;
 
 import br.com.pizzariapdv.repository.MovimentacaoCaixaRepository;
 import br.com.pizzariapdv.repository.PagamentoRepository;
@@ -19,12 +22,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 
 @Service
 public class CaixaService {
@@ -43,17 +44,23 @@ public class CaixaService {
     private final MovimentacaoCaixaRepository movimentacaoRepository;
     private final PagamentoRepository pagamentoRepository;
     private final ProdutoRepository produtoRepository;
+    private final PedidoRepository pedidoRepository;
+    private final EmpresaAtual empresaAtual;
     private final BloqueioFinanceiroService bloqueioFinanceiroService;
 
     public CaixaService(
             MovimentacaoCaixaRepository movimentacaoRepository,
             PagamentoRepository pagamentoRepository,
             ProdutoRepository produtoRepository,
+            PedidoRepository pedidoRepository,
+            EmpresaAtual empresaAtual,
             BloqueioFinanceiroService bloqueioFinanceiroService) {
 
         this.movimentacaoRepository = movimentacaoRepository;
         this.pagamentoRepository = pagamentoRepository;
         this.produtoRepository = produtoRepository;
+        this.pedidoRepository = pedidoRepository;
+        this.empresaAtual = empresaAtual;
         this.bloqueioFinanceiroService = bloqueioFinanceiroService;
     }
 
@@ -83,6 +90,7 @@ public class CaixaService {
             BigDecimal valor,
             String descricao) {
 
+        validarOperador(empresaId, usuarioId);
         bloqueioFinanceiroService.bloquear(empresaId);
 
         if (turnoAberto(empresaId) != null) {
@@ -104,7 +112,7 @@ public class CaixaService {
                 descricaoPadrao(
                         descricao,
                         "Abertura de caixa"),
-                LocalDateTime.now());
+                LocalDateTime.now(), null);
     }
 
     // =====================================================
@@ -119,6 +127,7 @@ public class CaixaService {
             BigDecimal valor,
             String descricao) {
 
+        validarOperador(empresaId, usuarioId);
         bloqueioFinanceiroService.bloquear(empresaId);
 
         String tipoNormalizado =
@@ -165,7 +174,7 @@ public class CaixaService {
                 descricaoPadrao(
                         descricao,
                         tipoNormalizado),
-                agora);
+                agora, abertura.getId());
     }
 
     // =====================================================
@@ -221,6 +230,7 @@ public class CaixaService {
             BigDecimal valorInformado,
             String descricao) {
 
+        validarOperador(empresaId, usuarioId);
         bloqueioFinanceiroService.bloquear(empresaId);
 
         MovimentacaoCaixa abertura =
@@ -236,16 +246,10 @@ public class CaixaService {
                 LocalDateTime.now();
 
         List<MovimentacaoCaixa> movimentacoes =
-                movimentacaoRepository.buscarPorPeriodo(
-                        empresaId,
-                        inicio,
-                        fim);
+                movimentacoesDoTurno(empresaId, abertura, fim);
 
         List<Pagamento> pagamentos =
-                pagamentoRepository.buscarPorPeriodo(
-                        empresaId,
-                        inicio,
-                        fim);
+                pagamentosDoTurno(empresaId, abertura, fim);
 
         Map<String, BigDecimal> porForma =
                 totalizarPorForma(pagamentos);
@@ -313,7 +317,7 @@ public class CaixaService {
                         FECHAMENTO,
                         validarValor(informado, true),
                         historico,
-                        fim);
+                        fim, abertura.getId());
 
         Map<String, Object> resultado =
                 new LinkedHashMap<>();
@@ -324,7 +328,12 @@ public class CaixaService {
         resultado.put("turnoFim", fim);
         resultado.put("valorAbertura", valorAbertura);
 
-        resultado.put("vendasTotal", liquido);
+        resultado.put("vendasTotal", liquido); // Compatibilidade: recebimentos liquidos.
+        resultado.put("recebimentosBrutos", bruto);
+        resultado.put("recebimentosLiquidos", liquido);
+        resultado.put("valorVendasFinalizadas", totalVendas(vendasFinalizadas(empresaId, inicio, fim)));
+        resultado.put("quantidadePedidosComRecebimento", contarVendas(pagamentos));
+        resultado.put("quantidadePagamentosSemTurno", pagamentos.stream().filter(p -> p.getTurnoCaixaId() == null).count());
         resultado.put("vendasDinheiro", dinheiroLiquido);
 
         resultado.put("faturamentoBruto", bruto);
@@ -349,7 +358,7 @@ public class CaixaService {
 
         resultado.put(
                 "quantidadeVendas",
-                contarVendas(pagamentos));
+                vendasFinalizadas(empresaId, inicio, fim).size());
 
         resultado.put(
                 "quantidadePedidosEstornados",
@@ -378,6 +387,43 @@ public class CaixaService {
                 LocalDateTime.now());
     }
 
+    // Registros vinculados ao turno e legados sem vinculo sao conjuntos disjuntos.
+    private List<Pagamento> pagamentosDoTurno(Long empresaId,
+            MovimentacaoCaixa abertura, LocalDateTime fim) {
+        List<Pagamento> registros = new ArrayList<>(
+                pagamentoRepository.buscarPorTurnoCaixa(empresaId, abertura.getId()));
+        registros.addAll(pagamentoRepository.buscarSemTurnoPorPeriodo(
+                empresaId, abertura.getCriadoEm(), fim));
+        return registros;
+    }
+
+    private List<MovimentacaoCaixa> movimentacoesDoTurno(Long empresaId,
+            MovimentacaoCaixa abertura, LocalDateTime fim) {
+        List<MovimentacaoCaixa> registros = new ArrayList<>(
+                movimentacaoRepository.buscarMovimentacoesDoTurno(empresaId, abertura.getId()));
+        registros.addAll(movimentacaoRepository.buscarSemTurnoPorPeriodo(
+                empresaId, abertura.getCriadoEm(), fim));
+        return registros;
+    }
+
+    private List<Pedido> vendasFinalizadas(Long empresaId, LocalDateTime inicio,
+            LocalDateTime fim) {
+        return pedidoRepository.buscarVendasFinalizadasPorPeriodo(empresaId, inicio, fim);
+    }
+
+    private BigDecimal totalVendas(List<Pedido> vendas) {
+        return vendas.stream().map(p -> nz(p.getTotal())).reduce(ZERO, BigDecimal::add);
+    }
+
+    private void validarOperador(Long empresaId, Long usuarioId) {
+        if (empresaId == null || empresaId <= 0 || usuarioId == null || usuarioId <= 0
+                || !empresaId.equals(empresaAtual.id())
+                || !usuarioId.equals(empresaAtual.usuarioId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Empresa ou operador incompatível com a sessão.");
+        }
+    }
+
     private BigDecimal calcularSaldoGaveta(
             Long empresaId,
             MovimentacaoCaixa abertura,
@@ -387,16 +433,10 @@ public class CaixaService {
                 abertura.getCriadoEm();
 
         List<MovimentacaoCaixa> movimentacoes =
-                movimentacaoRepository.buscarPorPeriodo(
-                        empresaId,
-                        inicio,
-                        fim);
+                movimentacoesDoTurno(empresaId, abertura, fim);
 
         List<Pagamento> pagamentos =
-                pagamentoRepository.buscarPorPeriodo(
-                        empresaId,
-                        inicio,
-                        fim);
+                pagamentosDoTurno(empresaId, abertura, fim);
 
         BigDecimal dinheiro =
                 somarRecebimentosDinheiro(pagamentos)
@@ -451,13 +491,14 @@ public class CaixaService {
         BigDecimal liquido =
                 bruto.subtract(estornos);
 
-        long quantidadeVendas =
-                contarVendas(pagamentos);
+        List<Pedido> vendas = vendasFinalizadas(empresaId, inicio, fim);
+        BigDecimal valorVendas = totalVendas(vendas);
+        long quantidadeVendas = vendas.size();
 
         BigDecimal ticketMedio =
                 quantidadeVendas == 0
                         ? ZERO
-                        : bruto.divide(
+                        : valorVendas.divide(
                                 BigDecimal.valueOf(
                                         quantidadeVendas),
                                 2,
@@ -476,6 +517,10 @@ public class CaixaService {
         resultado.put("data", dia.toString());
 
         resultado.put("faturamento", liquido);
+        resultado.put("recebimentosBrutos", bruto);
+        resultado.put("recebimentosLiquidos", liquido);
+        resultado.put("valorVendasFinalizadas", valorVendas);
+        resultado.put("quantidadePedidosComRecebimento", contarVendas(pagamentos));
         resultado.put("faturamentoBruto", bruto);
         resultado.put("faturamentoLiquido", liquido);
         resultado.put("totalEstornos", estornos);
@@ -523,25 +568,11 @@ public class CaixaService {
             Long empresaId,
             LocalDate data) {
 
-        List<Pagamento> pagamentos;
-
-        if (data == null) {
-
-            pagamentos =
-                    pagamentoRepository.buscarPorEmpresa(
-                            empresaId);
-
-        } else {
-
-            pagamentos =
-                    pagamentoRepository.buscarPorPeriodo(
-                            empresaId,
-                            data.atStartOfDay(),
-                            data.plusDays(1).atStartOfDay());
-        }
-
-        Set<Long> pedidosProcessados =
-                new HashSet<>();
+        List<Pedido> vendas = data == null
+                ? pedidoRepository.findByEmpresaId(empresaId).stream()
+                        .filter(p -> "FINALIZADO".equals(p.getStatus())).toList()
+                : vendasFinalizadas(empresaId, data.atStartOfDay(),
+                        data.plusDays(1).atStartOfDay());
 
         Map<Long, Long> quantidades =
                 new LinkedHashMap<>();
@@ -549,29 +580,7 @@ public class CaixaService {
         Map<Long, BigDecimal> valores =
                 new LinkedHashMap<>();
 
-        for (Pagamento pagamento : pagamentos) {
-
-            if (nz(pagamento.getValor()).signum() <= 0) {
-                continue;
-            }
-
-            var pedido = pagamento.getPedido();
-
-            if (pedido == null
-                    || pedido.getId() == null
-                    || !empresaId.equals(
-                            pedido.getEmpresaId())) {
-
-                continue;
-            }
-
-            if (!"FINALIZADO".equals(pedido.getStatus())) {
-                continue;
-            }
-
-            if (!pedidosProcessados.add(pedido.getId())) {
-                continue;
-            }
+        for (Pedido pedido : vendas) {
 
             if (pedido.getItens() == null) {
                 continue;
@@ -788,13 +797,15 @@ public class CaixaService {
             String tipo,
             BigDecimal valor,
             String descricao,
-            LocalDateTime criadoEm) {
+            LocalDateTime criadoEm,
+            Long turnoCaixaId) {
 
         MovimentacaoCaixa movimentacao =
                 new MovimentacaoCaixa();
 
         movimentacao.setEmpresaId(empresaId);
         movimentacao.setUsuarioId(usuarioId);
+        movimentacao.setTurnoCaixaId(turnoCaixaId);
         movimentacao.setTipo(tipo);
         movimentacao.setValor(valor);
         movimentacao.setDescricao(descricao);

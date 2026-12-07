@@ -516,11 +516,12 @@ function DashboardGerencial() {
           </Button>
           <Button
             tamanho="compacto"
-            variante="sucesso"
+            variante="secundario"
             icone={RefreshCw}
             carregando={consultando}
             textoCarregando="Atualizando..."
             onClick={atualizar}
+            disabled={consultando}
           >
             Atualizar
           </Button>
@@ -553,7 +554,7 @@ function DashboardGerencial() {
 
           {possuiDados && ultimaAtualizacao && (
             <small>
-              Atualizado às {horaBrasil(ultimaAtualizacao)} · Auto: 60 s
+              Última consulta: {horaBrasil(ultimaAtualizacao)} · Auto: 60 s
             </small>
           )}
         </div>
@@ -596,7 +597,7 @@ function DashboardGerencial() {
 
       {/* DADOS INCOMPLETOS */}
 
-      {dadosIncompletos && (
+      {dadosIncompletos && !erro && !consultando && (
         <div className="dashboard-erro" role="status">
           <CircleAlert size={24} />
 
@@ -616,9 +617,10 @@ function DashboardGerencial() {
       <section
         className="dashboard-indicadores"
         aria-label="Indicadores financeiros e operacionais"
+        aria-busy={consultando}
       >
         {(secao === "geral"
-          ? indicadores.slice(0, 5)
+          ? [indicadores[1], indicadores[3], indicadores[4], indicadores[11]]
           : secao === "financeiro"
             ? indicadores.slice(0, 11)
             : indicadores.slice(11)
@@ -637,7 +639,7 @@ function DashboardGerencial() {
 
       {/* ACESSO RAPIDO */}
 
-      {secao === "operacional" && (
+      {secao === "geral" && (
         <section
           className="dashboard-atalhos"
           aria-label="Atalhos operacionais"
@@ -674,7 +676,7 @@ function DashboardGerencial() {
         <>
           {/* ANALISE FINANCEIRA */}
 
-          {secao !== "operacional" && (
+          {secao === "financeiro" && (
             <section className="dashboard-grid-financeiro">
               {(evolucaoVendas !== null || carregando) && (
                 <GraficoFaturamento
@@ -698,36 +700,15 @@ function DashboardGerencial() {
           )}
 
           {/* ANALISE OPERACIONAL */}
-          {secao === "operacional" && (
+          {secao !== "financeiro" && (
             <>
-              <section className="dashboard-grid-operacional">
-                {(porModalidade !== null || carregando) && (
-                  <GraficoModalidades
-                    dados={porModalidade ?? {}}
-                    carregando={carregando && !possuiDados}
-                    periodo={rotuloPeriodo}
-                  />
-                )}
-
+              <section className="dashboard-grid-operacional dashboard-prioridade-salao">
                 {(ocupacaoMesas !== null || carregando) && (
                   <OcupacaoMesas
                     dados={ocupacaoMesas ?? {}}
                     carregando={carregando && !possuiDados}
                   />
                 )}
-              </section>
-
-              {/* ANALISE DE DESEMPENHO */}
-
-              <section className="dashboard-grid-desempenho">
-                {(rankingProdutos !== null || carregando) && (
-                  <RankingProdutos
-                    dados={rankingProdutos ?? []}
-                    carregando={carregando && !possuiDados}
-                    periodo={rotuloPeriodo}
-                  />
-                )}
-
                 {(pedidosRecentes !== null || carregando) && (
                   <PedidosRecentes
                     dados={pedidosRecentes ?? []}
@@ -736,28 +717,28 @@ function DashboardGerencial() {
                   />
                 )}
               </section>
+
+              {secao === "operacional" && (
+                <section className="dashboard-grid-desempenho">
+                  {porModalidade !== null && (
+                    <GraficoModalidades
+                      dados={porModalidade}
+                      carregando={false}
+                      periodo={rotuloPeriodo}
+                    />
+                  )}
+                  {rankingProdutos !== null && (
+                    <RankingProdutos
+                      dados={rankingProdutos}
+                      carregando={false}
+                      periodo={rotuloPeriodo}
+                    />
+                  )}
+                </section>
+              )}
             </>
           )}
         </>
-      )}
-
-      {secao === "geral" && (
-        <section
-          className="dashboard-grid-operacional"
-          aria-label="Resumo operacional atual"
-        >
-          {indicadores.slice(11).map((indicador) => (
-            <IndicadorCard
-              key={indicador.titulo}
-              titulo={indicador.titulo}
-              valor={indicador.valor}
-              descricao={indicador.descricao}
-              icone={indicador.icone}
-              cor={indicador.cor}
-              carregando={carregando && !possuiDados}
-            />
-          ))}
-        </section>
       )}
     </div>
   );

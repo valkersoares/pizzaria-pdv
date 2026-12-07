@@ -1,3 +1,16 @@
+import {
+  Plus,
+  Minus,
+  Trash2,
+  Search,
+  MoreHorizontal,
+  Printer,
+  Percent,
+  Save,
+  CreditCard,
+  MessageSquare,
+  X,
+} from "lucide-react";
 import { useEffect, useState, useMemo, useRef } from "react";
 import { useOutletContext } from "react-router-dom";
 import api, {
@@ -5,7 +18,11 @@ import api, {
   pagamentosApi,
   caixaApi,
   podeEstornar,
+  gerarChaveIdempotencia,
+  usuarioLogado,
 } from "../services/api";
+import PdvRetirada from "../components/pdv/PdvRetirada";
+import ConfiguradorProduto from "../components/modals/ConfiguradorProduto";
 import ModalPagamento from "../components/modals/ModalPagamento";
 import ModalDescontoPedido from "../components/modals/ModalDescontoPedido";
 import ModalDescontoItem from "../components/modals/ModalDescontoItem";
@@ -19,7 +36,6 @@ const MOTIVOS_CANCELAMENTO = [
   "Item indisponível",
   "Outro",
 ];
-const MINUTOS_ALERTA = 15;
 
 function dinheiro(v) {
   const n = Number(v || 0);
@@ -61,6 +77,71 @@ export default function Pdv() {
   const [mesas, setMesas] = useState([]);
   const [categorias, setCategorias] = useState([]);
   const [produtos, setProdutos] = useState([]);
+  const [disponibilidade, setDisponibilidade] = useState(null);
+  const consultaEstoque = useRef(0);
+
+  async function atualizarDisponibilidade() {
+    const sequencia = ++consultaEstoque.current;
+    try {
+      const r = await api.get("/produtos/estoque/disponibilidade");
+      if (!Array.isArray(r.data)) throw new Error("Disponibilidade inválida.");
+      const mapa = new Map(r.data.map((d) => [Number(d.produtoId), d]));
+      if (sequencia === consultaEstoque.current) setDisponibilidade(mapa);
+      return mapa;
+    } catch (e) {
+      if (sequencia === consultaEstoque.current) setDisponibilidade(null);
+      throw e;
+    }
+  }
+
+  // Itens gravados já possuem reserva no servidor; contar apenas os novos.
+  function saldoParaInclusao(produto, mapa = disponibilidade) {
+    const cadastro =
+      produtos.find((p) => Number(p.id) === Number(produto.id)) || produto;
+    const dado = mapa?.get(Number(produto.id));
+    if (cadastro.controlaEstoque === false && dado?.controlaEstoque !== true)
+      return Infinity;
+    if (!dado || dado.saldoInconsistente || dado.estoqueDisponivel == null)
+      return null;
+    if (dado.controlaEstoque === false && cadastro.controlaEstoque !== true)
+      return Infinity;
+    if (dado.controlaEstoque !== true) return null;
+    const saldo = Number(dado.estoqueDisponivel);
+    if (!Number.isFinite(saldo) || saldo < 0) return null;
+    const pendentes = itens
+      .filter(
+        (i) => !i.jaGravado && Number(i.produto.id) === Number(produto.id),
+      )
+      .reduce((n, i) => n + Number(i.quantidade), 0);
+    return Math.round(saldo * 1000) - Math.round(pendentes * 1000);
+  }
+
+  function validarInclusao(produto, quantidade = 1) {
+    const saldo = saldoParaInclusao(produto);
+    if (saldo === null || saldo < quantidade * 1000) {
+      setErro(
+        saldo === null
+          ? "Disponibilidade não verificada: " + produto.nome
+          : "Estoque disponível insuficiente: " + produto.nome,
+      );
+      return false;
+    }
+    return true;
+  }
+
+  async function conferirEstoqueAntesDeSalvar() {
+    if (!itens.some((i) => !i.jaGravado)) return;
+    const mapa = await atualizarDisponibilidade();
+    for (const item of itens.filter((i) => !i.jaGravado)) {
+      const saldo = saldoParaInclusao(item.produto, mapa);
+      if (saldo === null || saldo < 0)
+        throw new Error(
+          "Confira a disponibilidade de " +
+            item.produto.nome +
+            " antes de salvar.",
+        );
+    }
+  }
   const [tamanhos, setTamanhos] = useState([]);
   const [adicionais, setAdicionais] = useState([]);
   const [pedidosAbertos, setPedidosAbertos] = useState([]);
@@ -103,7 +184,46 @@ export default function Pdv() {
   const [mesa, setMesa] = useState(null);
   const [painelAberto, setPainelAberto] = useState(false);
 
-  const [cliente, setCliente] = useState("");
+  const [cliente, definirCliente] = useState("");
+  const [clienteId, setClienteId] = useState(null);
+  const [pesquisaCliente, setPesquisaCliente] = useState(false);
+  const [resultadosCliente, setResultadosCliente] = useState([]);
+  const [estadoPesquisaCliente, setEstadoPesquisaCliente] = useState("");
+  function setCliente(nome) {
+    definirCliente(nome);
+    setClienteId(null);
+    setResultadosCliente([]);
+    setPesquisaCliente(false);
+  }
+  useEffect(() => {
+    if (!pesquisaCliente || clienteId !== null || cliente.trim().length < 2)
+      return;
+    let ativo = true;
+    const controller = new AbortController();
+    setEstadoPesquisaCliente("Buscando...");
+    const timer = setTimeout(async () => {
+      try {
+        const r = await api.get("/clientes/pesquisa", {
+          params: { termo: cliente.trim() },
+          signal: controller.signal,
+        });
+        if (ativo) {
+          setResultadosCliente(Array.isArray(r.data) ? r.data : []);
+          setEstadoPesquisaCliente(
+            r.data?.length ? "" : "Nenhum cadastro encontrado.",
+          );
+        }
+      } catch {
+        if (ativo)
+          setEstadoPesquisaCliente("Não foi possível consultar clientes.");
+      }
+    }, 300);
+    return () => {
+      ativo = false;
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [pesquisaCliente, cliente, clienteId]);
   const [telefone, setTelefone] = useState("");
   const [endereco, setEndereco] = useState("");
   const [taxaEntrega, setTaxaEntrega] = useState(0);
@@ -132,6 +252,127 @@ export default function Pdv() {
 
   const [fechando, setFechando] = useState(false);
   const pagamentoEmCurso = useRef(false);
+  const [resumoPagamento, setResumoPagamento] = useState(null);
+
+  const usuarioFinanceiro = usuarioLogado();
+  const chaveFinanceira = usuarioFinanceiro
+    ? `pizzaria.pdv.recebimento.v1.${usuarioFinanceiro.empresaId}`
+    : null;
+  function lerOperacaoFinanceira() {
+    if (!chaveFinanceira) throw new Error("Sessão indisponível.");
+    const texto = localStorage.getItem(chaveFinanceira);
+    if (!texto) return null;
+    const op = JSON.parse(texto);
+    if (
+      !op ||
+      op.empresaId !== usuarioFinanceiro.empresaId ||
+      !Number.isSafeInteger(op.id) ||
+      op.id <= 0 ||
+      typeof op.chave !== "string" ||
+      !op.chave ||
+      typeof op.parcial !== "boolean" ||
+      !Array.isArray(op.pagamentos) ||
+      !op.pagamentos.length
+    )
+      throw new Error(
+        "Registro financeiro local inválido. Solicite conferência gerencial.",
+      );
+    return op;
+  }
+  const [recuperacao, setRecuperacao] = useState(() => {
+    try {
+      return lerOperacaoFinanceira();
+    } catch (e) {
+      return { falha: e.message };
+    }
+  });
+  const operacaoFinanceiraPendente = useRef(null);
+  function persistirOperacao(op) {
+    if (!chaveFinanceira) throw new Error("Sessão indisponível.");
+    const anterior = lerOperacaoFinanceira();
+    if (anterior && anterior.chave !== op.chave)
+      throw new Error("Existe outro recebimento pendente neste navegador.");
+    localStorage.setItem(chaveFinanceira, JSON.stringify(op));
+    operacaoFinanceiraPendente.current = op;
+    setRecuperacao(op);
+  }
+  function concluirOperacao(op) {
+    if (lerOperacaoFinanceira()?.chave !== op.chave)
+      throw new Error(
+        "Registro financeiro local alterado. Confira a operação.",
+      );
+    localStorage.removeItem(chaveFinanceira);
+    operacaoFinanceiraPendente.current = null;
+    setRecuperacao(null);
+  }
+  useEffect(() => {
+    function sincronizar(e) {
+      if (e.key !== chaveFinanceira && e.key !== null) return;
+      try {
+        setRecuperacao(lerOperacaoFinanceira());
+      } catch (erro) {
+        setRecuperacao({ falha: erro.message });
+      }
+    }
+    window.addEventListener("storage", sincronizar);
+    return () => window.removeEventListener("storage", sincronizar);
+  }, [chaveFinanceira]);
+  async function recuperarRecebimento() {
+    if (pagamentoEmCurso.current || ocupado) return;
+    pagamentoEmCurso.current = true;
+    setOcupado(true);
+    setErro("");
+    try {
+      const op = lerOperacaoFinanceira();
+      if (!op || op.operadorId !== usuarioLogado()?.id)
+        throw new Error(
+          "Entre com o operador original para recuperar o recebimento.",
+        );
+      if (!op.confirmado) {
+        if (op.parcial)
+          await pagamentosApi.registrarParcial(op.id, op.pagamentos, op.chave);
+        else await pagamentosApi.quitar(op.id, op.pagamentos, op.chave);
+        op.confirmado = true;
+        persistirOperacao(op);
+      }
+      const resumo = await pagamentosApi.resumo(op.id);
+      if (
+        Number(resumo.pedidoId) !== op.id ||
+        resumo.saldoInconsistente ||
+        resumo.saldoPendente == null ||
+        !Number.isFinite(Number(resumo.saldoPendente))
+      )
+        throw new Error("Não foi possível conciliar o recebimento.");
+      if (
+        !op.parcial &&
+        (resumo.status !== "FINALIZADO" ||
+          !resumo.quitado ||
+          Number(resumo.saldoPendente) !== 0)
+      )
+        throw new Error(
+          "Quitação ainda não conciliada. Solicite conferência gerencial.",
+        );
+      if (op.parcial && !["ABERTO", "FINALIZADO"].includes(resumo.status))
+        throw new Error(
+          "Situação do pedido alterada. Solicite conferência gerencial.",
+        );
+      concluirOperacao(op);
+      trocarModo(modo);
+      setResumoPagamento(null);
+      setAviso(
+        "Recebimento do pedido nº " +
+          op.id +
+          " confirmado. Saldo atual: " +
+          dinheiro(resumo.saldoPendente),
+      );
+      await carregar();
+    } catch (e) {
+      setErro(mensagemErro(e));
+    } finally {
+      pagamentoEmCurso.current = false;
+      setOcupado(false);
+    }
+  }
   const estornoEmCurso = useRef(false);
   const [modalEstorno, setModalEstorno] = useState(null);
   const [numeroEstorno, setNumeroEstorno] = useState("");
@@ -167,12 +408,19 @@ export default function Pdv() {
 
   useEffect(() => {
     carregar();
-    const t = setInterval(() => carregarFila(), 30000);
-    return () => clearInterval(t);
+    const t = setInterval(() => {
+      carregarFila();
+      atualizarDisponibilidade().catch(() => {});
+    }, 30000);
+    return () => {
+      clearInterval(t);
+      consultaEstoque.current++;
+    };
   }, []);
 
   async function carregar() {
     await carregarFila();
+    await atualizarDisponibilidade().catch(() => {});
     try {
       const [m, c, p, t, ab] = await Promise.all([
         api.get("/mesas"),
@@ -281,10 +529,12 @@ export default function Pdv() {
       entregador ||
       cupom ||
       Number(pessoas) !== 1 ||
-      cliente !== (pedido?.clienteNome || ""),
+      cliente !== (pedido?.clienteNome || "") ||
+      (modo === "BALCAO" && clienteId !== (pedido?.clienteId ?? null)),
     );
   const bloqueado = Boolean(
     ocupado ||
+    recuperacao ||
     fechando ||
     modalAdicionais ||
     modalCancelar ||
@@ -423,8 +673,9 @@ export default function Pdv() {
   function adicionar(produto, tamanho, adics, observacao = "") {
     if (modo === "MESA" && !mesa) {
       setErro("Escolha uma mesa antes de lançar o item.");
-      return;
+      return false;
     }
+    if (!validarInclusao(produto)) return false;
     setErro("");
 
     const base =
@@ -432,23 +683,61 @@ export default function Pdv() {
     const somaAd = (adics || []).reduce((s, a) => s + Number(a.preco || 0), 0);
     const preco = Math.round((base + somaAd + Number.EPSILON) * 100) / 100;
 
-    setItens([
-      ...itens,
-      {
-        produto,
-        tamanho: tamanho || null,
-        adicionais: adics || [],
-        quantidade: 1,
-        precoUnitario: preco,
-        total: preco,
-        descontoValor: 0,
-        descontoPercentual: 0,
-        observacao: observacao.slice(0, 250),
-        jaGravado: false,
-      },
-    ]);
+    // Agrupar somente itens locais, sem descontos, com configuração idêntica.
+    // Itens gravados mantêm sua identidade e reserva no servidor.
+    const novo = {
+      produto,
+      tamanho: tamanho || null,
+      adicionais: adics || [],
+      quantidade: 1,
+      precoUnitario: preco,
+      total: preco,
+      descontoValor: 0,
+      descontoPercentual: 0,
+      observacao: observacao.slice(0, 250),
+      jaGravado: false,
+    };
+    const chave = (i) =>
+      JSON.stringify([
+        Number(i.produto.id),
+        i.tamanho?.id == null ? null : Number(i.tamanho.id),
+        (i.adicionais || [])
+          .map((a) =>
+            JSON.stringify([Number(a.id), Number(a.preco || 0), a.nome || ""]),
+          )
+          .sort(),
+        Math.round(Number(i.precoUnitario) * 100),
+        i.observacao || "",
+      ]);
+    const indice =
+      modo === "BALCAO"
+        ? itens.findIndex(
+            (i) =>
+              !i.jaGravado &&
+              !Number(i.descontoValor || 0) &&
+              !Number(i.descontoPercentual || 0) &&
+              chave(i) === chave(novo),
+          )
+        : -1;
+    if (indice >= 0) {
+      try {
+        const item = itens[indice];
+        const atualizado = calcularItem(
+          { ...item, quantidade: Number(item.quantidade) + 1 },
+          "VALOR",
+          0,
+        );
+        setItens(itens.map((i, n) => (n === indice ? atualizado : i)));
+      } catch (e) {
+        setErro(e.message);
+        return false;
+      }
+    } else {
+      setItens([...itens, novo]);
+    }
     if (modo === "MESA") setAbaSalao("ATENDIMENTO");
     setAviso("Item adicionado: " + produto.nome);
+    return true;
   }
 
   // Pizza = categoria com temTamanho, ou categoria cujo nome fala em pizza
@@ -470,6 +759,7 @@ export default function Pdv() {
 
   function abrirAdicionais(produto) {
     if (bloqueado) return;
+    if (!validarInclusao(produto)) return;
     if (!produtoEhPizza(produto)) {
       adicionar(produto, null, []);
       return;
@@ -639,7 +929,8 @@ export default function Pdv() {
     return {
       mesaId: modo === "MESA" ? mesa.id : null,
       tipo: b ? "BALCAO" : d ? "DELIVERY" : "MESA",
-      clienteNome: b || d ? cliente : null,
+      clienteNome: b || d ? cliente.trim() : null,
+      clienteId: b ? clienteId : null,
       status: "ABERTO",
       subtotal,
       desconto: Number(desconto || 0),
@@ -692,6 +983,7 @@ export default function Pdv() {
     setOcupado(true);
 
     try {
+      await conferirEstoqueAntesDeSalvar();
       if (!pedido) {
         const r = await api.post("/pedidos", corpoDoPedido());
         setPedido(r.data);
@@ -712,26 +1004,201 @@ export default function Pdv() {
       setOcupado(false);
     }
   }
+  async function prepararPedidoParaPagamento() {
+    await conferirEstoqueAntesDeSalvar();
+    let alvo = pedido;
+
+    if (!alvo) {
+      const resposta = await api.post("/pedidos", corpoDoPedido());
+
+      alvo = resposta.data;
+
+      setPedido(alvo);
+      setItens(normalizarItens(alvo.itens));
+    } else {
+      for (const item of novos) {
+        const resposta = await api.post("/pedidos/" + alvo.id + "/itens", {
+          produtoId: item.produto.id,
+          tamanhoId: item.tamanho?.id ?? null,
+          quantidade: item.quantidade,
+          precoUnitario: item.precoUnitario,
+          total: item.total,
+
+          descontoValor:
+            item.descontoPercentual > 0 ? 0 : Number(item.descontoValor || 0),
+
+          descontoPercentual: Number(item.descontoPercentual || 0),
+
+          observacao: item.observacao || null,
+
+          adicionais: (item.adicionais || []).map((adicional) => ({
+            adicionalId: adicional.id,
+            quantidade: 1,
+          })),
+        });
+
+        alvo = resposta.data;
+
+        setPedido(alvo);
+        const itensGravados = normalizarItens(alvo.itens);
+
+        setItens((anteriores) => {
+          const pendentes = anteriores.filter((i) => !i.jaGravado);
+
+          return [...itensGravados, ...pendentes.slice(1)];
+        });
+      }
+
+      if (
+        novos.length > 0 ||
+        Number(alvo.desconto || 0) !== Number(desconto || 0) ||
+        Number(alvo.taxaEntrega || 0) !== Number(taxaEntrega || 0) ||
+        (modo !== "MESA" && (alvo.clienteNome || "") !== cliente.trim()) ||
+        (modo === "BALCAO" && (alvo.clienteId ?? null) !== clienteId)
+      ) {
+        const resposta = await api.put("/pedidos/" + alvo.id, corpoDoPedido());
+
+        alvo = resposta.data;
+      }
+    }
+
+    const resposta = await api.get("/pedidos/" + alvo.id);
+
+    alvo = resposta.data;
+
+    setPedido(alvo);
+    setItens(normalizarItens(alvo.itens));
+
+    if (alvo.status !== "ABERTO") {
+      throw new Error("O pedido não está aberto para recebimento.");
+    }
+
+    const valorServidor = Number(alvo.total);
+
+    if (
+      !Number.isFinite(valorServidor) ||
+      Math.abs(valorServidor - total) > 0.005
+    ) {
+      throw new Error(
+        "O total do servidor difere da comanda. Confira os valores antes de receber.",
+      );
+    }
+
+    return alvo;
+  }
 
   async function abrirPagamento() {
-    if (ocupado || pagamentoEmCurso.current || !itens.length) return;
-    if (modo === "MESA" && !mesa) return setErro("Escolha uma mesa.");
-    if (total <= 0)
+    if (ocupado || fechando || pagamentoEmCurso.current || !itens.length) {
+      return;
+    }
+
+    if (modo === "MESA" && !mesa) {
+      return setErro("Escolha uma mesa.");
+    }
+
+    if (total <= 0) {
       return setErro("Pedidos com total zerado ainda não podem ser recebidos.");
-    if (!descontoGeralValido()) return setErro("Desconto geral inválido.");
-    if (servico)
+    }
+
+    if (!descontoGeralValido()) {
+      return setErro("Desconto geral inválido.");
+    }
+
+    if (servico) {
       return setErro(
         "Desmarque a taxa de serviço: ainda não é registrada pelo servidor.",
       );
+    }
+
     pagamentoEmCurso.current = true;
+
     setOcupado(true);
     setErro("");
+    setResumoPagamento(null);
+
     try {
+      // Verifica a disponibilidade do caixa.
+
       const turno = await caixaApi.turno();
-      if (turno?.turnoAberto !== true)
+
+      if (turno?.turnoAberto !== true) {
         throw new Error("Abra o caixa antes de receber pagamentos.");
+      }
+
+      // Impede a preparação de outro recebimento
+      // enquanto existir uma operação pendente.
+
+      if (lerOperacaoFinanceira() || operacaoFinanceiraPendente.current) {
+        throw new Error(
+          "Existe uma operação financeira pendente de confirmação.",
+        );
+      }
+
+      // Prepara e confere o pedido.
+
+      const alvo = await prepararPedidoParaPagamento();
+
+      // Consulta o resumo financeiro no servidor.
+
+      const resumo = await pagamentosApi.resumo(alvo.id);
+
+      if (!resumo || Number(resumo.pedidoId) !== Number(alvo.id)) {
+        throw new Error("Resumo financeiro do pedido indisponível.");
+      }
+
+      if (resumo.status !== "ABERTO") {
+        throw new Error("O pedido não está aberto para recebimento.");
+      }
+
+      if (resumo.saldoInconsistente === true) {
+        throw new Error("O pedido possui uma inconsistência financeira.");
+      }
+
+      const totalPedido = Number(resumo.total);
+      const totalPago = Number(resumo.totalPago);
+      const saldo = Number(resumo.saldoPendente);
+
+      if (
+        resumo.total == null ||
+        resumo.totalPago == null ||
+        resumo.saldoPendente == null ||
+        !Number.isFinite(totalPedido) ||
+        !Number.isFinite(totalPago) ||
+        !Number.isFinite(saldo) ||
+        totalPedido <= 0 ||
+        totalPago < 0 ||
+        saldo < 0
+      ) {
+        throw new Error("Os valores financeiros do pedido são inválidos.");
+      }
+
+      const totalCentavos = Math.round(totalPedido * 100);
+
+      const pagoCentavos = Math.round(totalPago * 100);
+
+      const saldoCentavos = Math.round(saldo * 100);
+
+      if (
+        totalCentavos !== Math.round(Number(alvo.total) * 100) ||
+        pagoCentavos + saldoCentavos !== totalCentavos
+      ) {
+        throw new Error("Os valores financeiros do pedido não conferem.");
+      }
+
+      if (resumo.quitado === true || saldoCentavos <= 0) {
+        throw new Error("O pedido não possui saldo pendente para recebimento.");
+      }
+
+      setResumoPagamento({
+        ...resumo,
+        total: totalCentavos / 100,
+        totalPago: pagoCentavos / 100,
+        saldoPendente: saldoCentavos / 100,
+      });
+
       setFechando(true);
     } catch (e) {
+      setResumoPagamento(null);
       setErro(mensagemErro(e));
     } finally {
       pagamentoEmCurso.current = false;
@@ -739,73 +1206,100 @@ export default function Pdv() {
     }
   }
 
-  async function receber(pagamentos) {
-    if (pagamentoEmCurso.current || ocupado || !itens.length) {
-      throw new Error("Operação indisponível no momento.");
-    }
+  async function receber(pagamentos, opcoes = {}) {
+    if (pagamentoEmCurso.current || ocupado || !pedido?.id || !resumoPagamento)
+      throw new Error("Operação indisponível.");
+    const parcial = opcoes.parcial === true;
+    if (parcial && modo !== "MESA")
+      throw new Error("Parcial permitido apenas em mesas.");
+    const id = pedido.id;
+    const saldo = Math.round(Number(resumoPagamento.saldoPendente) * 100);
+    const soma = pagamentos.reduce(
+      (n, p) => n + Math.round(Number(p.valor) * 100),
+      0,
+    );
+    if (
+      !Number.isSafeInteger(soma) ||
+      soma <= 0 ||
+      (parcial ? soma >= saldo : soma !== saldo)
+    )
+      throw new Error("Valor incompatível com o saldo pendente.");
+    const assinatura = JSON.stringify({ id, parcial, pagamentos });
     pagamentoEmCurso.current = true;
-    setErro("");
     setOcupado(true);
+    setErro("");
     try {
-      const turno = await caixaApi.turno();
-      if (turno?.turnoAberto !== true) throw new Error("O caixa está fechado.");
-      let alvo = pedido;
-      if (!alvo) {
-        const r = await api.post("/pedidos", corpoDoPedido());
-        alvo = r.data;
-        setPedido(alvo);
-        setItens(normalizarItens(alvo.itens));
-      } else {
-        for (const i of novos) {
-          const r = await api.post("/pedidos/" + alvo.id + "/itens", {
-            produtoId: i.produto.id,
-            tamanhoId: i.tamanho?.id ?? null,
-            quantidade: i.quantidade,
-            precoUnitario: i.precoUnitario,
-            total: i.total,
-            descontoValor:
-              i.descontoPercentual > 0 ? 0 : Number(i.descontoValor || 0),
-            descontoPercentual: Number(i.descontoPercentual || 0),
-            observacao: i.observacao || null,
-            adicionais: (i.adicionais || []).map((a) => ({
-              adicionalId: a.id,
-              quantidade: 1,
-            })),
-          });
-          alvo = r.data;
-          setPedido(alvo);
-          setItens((prev) => {
-            const pendentes = prev.filter((x) => !x.jaGravado);
-            return [...normalizarItens(alvo.itens), ...pendentes.slice(1)];
-          });
-        }
-        const r = await api.put("/pedidos/" + alvo.id, corpoDoPedido());
-        alvo = r.data;
-        setPedido(alvo);
-        setItens(normalizarItens(alvo.itens));
-      }
-      const valor = Number(alvo.total);
-      if (!Number.isFinite(valor) || Math.abs(valor - total) > 0.005) {
+      let operacao = lerOperacaoFinanceira();
+      if (
+        operacao &&
+        (operacao.assinatura !== assinatura ||
+          operacao.operadorId !== usuarioFinanceiro?.id)
+      )
         throw new Error(
-          "O total do servidor difere da comanda. Confira os valores antes de pagar.",
+          "Recebimento pendente. Repita os mesmos valores e formas.",
         );
+      if (!operacao) {
+        const turno = await caixaApi.turno();
+        if (turno?.turnoAberto !== true)
+          throw new Error("O caixa está fechado.");
+        const atual = await pagamentosApi.resumo(id);
+        if (
+          atual.status !== "ABERTO" ||
+          atual.saldoInconsistente ||
+          atual.quitado ||
+          Math.round(Number(atual.saldoPendente) * 100) !== saldo ||
+          Math.round(Number(atual.total) * 100) !==
+            Math.round(Number(resumoPagamento.total) * 100)
+        )
+          throw new Error("Saldo alterado. Reabra o pagamento.");
+        operacao = {
+          assinatura,
+          id: Number(id),
+          parcial,
+          pagamentos,
+          empresaId: usuarioFinanceiro.empresaId,
+          operadorId: usuarioFinanceiro.id,
+          chave: gerarChaveIdempotencia(),
+          confirmado: false,
+        };
+        persistirOperacao(operacao);
       }
-      const soma = pagamentos.reduce(
-        (acc, p) => acc + Math.round(p.valor * 100),
-        0,
-      );
-      if (soma !== Math.round(valor * 100)) {
-        throw new Error("Os pagamentos não correspondem ao total do pedido.");
+      if (!operacao.confirmado) {
+        if (parcial)
+          await pagamentosApi.registrarParcial(id, pagamentos, operacao.chave);
+        else await pagamentosApi.quitar(id, pagamentos, operacao.chave);
+        operacao.confirmado = true;
+        persistirOperacao(operacao);
       }
-      const resultado =
-        pagamentos.length === 1
-          ? await pagamentosApi.registrar(alvo.id, pagamentos[0])
-          : await pagamentosApi.registrarCombinado(alvo.id, pagamentos);
-      const forma = pagamentos.length === 1 ? pagamentos[0].forma : "COMBINADO";
-      const troco = Number(resultado.troco || 0);
-
-      const numero = alvo.id;
-
+      const resumo = await pagamentosApi.resumo(id);
+      if (
+        Number(resumo.pedidoId) !== Number(id) ||
+        resumo.saldoInconsistente ||
+        resumo.saldoPendente == null
+      )
+        throw new Error("Não foi possível conciliar o recebimento.");
+      if (parcial && resumo.status === "ABERTO" && !resumo.quitado) {
+        const r = await api.get("/pedidos/" + id);
+        setPedido(r.data);
+        setItens(normalizarItens(r.data.itens));
+        setResumoPagamento(resumo);
+        concluirOperacao(operacao);
+        setFechando(false);
+        setAviso(
+          "Recebimento parcial registrado. Saldo: " +
+            dinheiro(resumo.saldoPendente),
+        );
+        await carregar();
+        return;
+      }
+      if (
+        resumo.status !== "FINALIZADO" ||
+        resumo.quitado !== true ||
+        Number(resumo.saldoPendente) !== 0
+      )
+        throw new Error("Recebimento ainda não conciliado.");
+      concluirOperacao(operacao);
+      setResumoPagamento(null);
       setItens([]);
       setPedido(null);
       setCupom("");
@@ -816,28 +1310,32 @@ export default function Pdv() {
       setEntregador("");
       setDesconto(0);
       setServico(false);
+      setPessoas(1);
       setFechando(false);
-
-      setSenha(numero);
+      setSenha(id);
+      const troco =
+        pagamentos.reduce(
+          (n, p) =>
+            n +
+            Math.round(
+              (Number(p.valorRecebido ?? p.valor) - Number(p.valor)) * 100,
+            ),
+          0,
+        ) / 100;
       setAviso(
         "Pedido nº " +
-          numero +
-          " recebido em " +
-          forma +
-          ": " +
-          dinheiro(valor) +
-          (troco > 0 ? " — troco " + dinheiro(troco) : ""),
+          id +
+          " quitado." +
+          (troco > 0 ? " Troco: " + dinheiro(troco) : ""),
       );
-
       if (modo === "MESA") {
         setPainelAberto(false);
         setMesa(null);
       }
       if (modo === "DELIVERY") setPainelAberto(false);
-
       await carregar();
     } catch (e) {
-      setErro(e.response ? mensagemErro(e) : e.message || mensagemErro(e));
+      setErro(mensagemErro(e));
       throw e;
     } finally {
       pagamentoEmCurso.current = false;
@@ -1003,45 +1501,7 @@ export default function Pdv() {
   const delivery = modo === "DELIVERY";
   const podeLancar = balcao || delivery || !!mesa;
 
-  const totalFila = filaBalcao.reduce((s, p) => s + Number(p.total || 0), 0);
   const medidorFila = abaBalcao === "ATENDER" ? filaBalcao.length : 0;
-
-  useEffect(() => {
-    function atalhos(e) {
-      if (
-        (balcao && abaBalcao !== "ATENDER") ||
-        fechando ||
-        modalAdicionais ||
-        modalCancelar ||
-        modalEstorno ||
-        modalDesconto ||
-        modalDescontoGeral ||
-        consultarEstorno ||
-        modalObservacao ||
-        ocupado ||
-        e.repeat ||
-        e.ctrlKey ||
-        e.altKey ||
-        e.metaKey
-      )
-        return;
-      const campos = { F2: buscaRef, F4: clienteRef };
-      if (e.key === "F6") {
-        e.preventDefault();
-        abrirDescontoGeral();
-        return;
-      }
-      if (campos[e.key]) {
-        e.preventDefault();
-        campos[e.key].current?.focus();
-      } else if (e.key === "F10") {
-        e.preventDefault();
-        if (itens.length && !ocupado) abrirPagamento();
-      }
-    }
-    window.addEventListener("keydown", atalhos);
-    return () => window.removeEventListener("keydown", atalhos);
-  });
 
   // Icone e cor por tipo de categoria
   function iconeDaCategoria(nome) {
@@ -1092,7 +1552,6 @@ export default function Pdv() {
             aria-label="Buscar produtos"
           />
 
-          {!busca && <kbd className="pdv-cardapio-atalho">F2</kbd>}
           {busca.length > 0 && (
             <button
               type="button"
@@ -1178,7 +1637,12 @@ export default function Pdv() {
               key={p.id}
               produto={p}
               configuravel={produtoEhPizza(p)}
-              bloqueado={bloqueado}
+              bloqueado={
+                bloqueado ||
+                saldoParaInclusao(p) === null ||
+                saldoParaInclusao(p) < 1000
+              }
+              saldoEstoque={saldoParaInclusao(p)}
               categoriaNome={categoriaDoProduto(p)?.nome}
               onAdicionar={abrirAdicionais}
               premium
@@ -1196,6 +1660,11 @@ export default function Pdv() {
     if (!item || item.jaGravado) return;
     try {
       const quantidade = Math.max(1, Number(item.quantidade) + delta);
+      if (
+        delta > 0 &&
+        !validarInclusao(item.produto, quantidade - Number(item.quantidade))
+      )
+        return;
       const atualizado = calcularItem(
         { ...item, quantidade },
         item.descontoPercentual > 0 ? "PERCENTUAL" : "VALOR",
@@ -1473,7 +1942,7 @@ export default function Pdv() {
             <input
               ref={clienteRef}
               type="text"
-              placeholder="Consumidor final (F4)"
+              placeholder="Consumidor final"
               value={cliente}
               onChange={(e) => setCliente(e.target.value)}
             />
@@ -1550,7 +2019,9 @@ export default function Pdv() {
                             <div className="pdv-tabela-qtd">
                               <button
                                 type="button"
-                                disabled={it.jaGravado || ocupado}
+                                disabled={
+                                  it.jaGravado || (balcao ? bloqueado : ocupado)
+                                }
                                 onClick={() => alterarQtd(i, -1)}
                                 aria-label="Diminuir quantidade"
                               >
@@ -1561,7 +2032,9 @@ export default function Pdv() {
 
                               <button
                                 type="button"
-                                disabled={it.jaGravado || ocupado}
+                                disabled={
+                                  it.jaGravado || (balcao ? bloqueado : ocupado)
+                                }
                                 onClick={() => alterarQtd(i, 1)}
                                 aria-label="Aumentar quantidade"
                               >
@@ -1645,7 +2118,7 @@ export default function Pdv() {
                             <button
                               type="button"
                               className="pdv-tabela-remover"
-                              disabled={ocupado}
+                              disabled={balcao ? bloqueado : ocupado}
                               onClick={() => pedirCancelamento(i)}
                               title="Remover produto"
                               aria-label={`Remover ${it.produto.nome}`}
@@ -1749,7 +2222,7 @@ export default function Pdv() {
                   disabled={bloqueado || !itens.length}
                   onClick={abrirDescontoGeral}
                 >
-                  Desconto geral (F6)
+                  Desconto geral
                 </button>
                 <small>
                   Cupom de desconto e taxa de serviço: integração pendente.
@@ -1788,7 +2261,7 @@ export default function Pdv() {
                   disabled={bloqueado || !itens.length}
                   onClick={abrirDescontoGeral}
                 >
-                  Desconto (F6)
+                  Desconto
                 </button>
                 <button
                   type="button"
@@ -1848,7 +2321,7 @@ export default function Pdv() {
                 disabled={bloqueado || !itens.length}
                 onClick={abrirPagamento}
               >
-                Receber (F10)
+                Receber
               </button>
             </div>
           </div>
@@ -1914,7 +2387,7 @@ export default function Pdv() {
               </>
             )}
 
-            {(balcao || delivery || modo === "MESA") && (
+            {!balcao && (
               <button
                 type="button"
                 className="botao botao-claro pdv-cupom-atalho"
@@ -1942,7 +2415,7 @@ export default function Pdv() {
             )}
             <div className="pdv-linha-dupla">
               <div className="pdv-campo">
-                <span>Desconto geral (F6)</span>
+                <span>{balcao ? "Desconto do pedido" : "Desconto geral"}</span>
                 <button
                   type="button"
                   className="botao botao-claro pdv-item-desconto"
@@ -2034,14 +2507,20 @@ export default function Pdv() {
                 <button
                   type="button"
                   className="premium-finalizar"
-                  disabled={itens.length === 0 || ocupado}
+                  disabled={
+                    itens.length === 0 || (balcao ? bloqueado : ocupado)
+                  }
                   onClick={abrirPagamento}
                 >
                   <span className="premium-finalizar-icone">✓</span>
 
-                  <span>{ocupado ? "Processando..." : "Finalizar pedido"}</span>
-
-                  <kbd>F10</kbd>
+                  <span>
+                    {ocupado
+                      ? "Processando..."
+                      : balcao
+                        ? "Receber pagamento"
+                        : "Finalizar pedido"}
+                  </span>
                 </button>
               </div>
             }
@@ -2058,7 +2537,11 @@ export default function Pdv() {
             {pedido && (
               <>
                 <button
-                  className="botao botao-verde botao-largo pdv-finalizar"
+                  className={
+                    balcao
+                      ? "botao botao-claro botao-largo pdv-finalizar"
+                      : "botao botao-verde botao-largo pdv-finalizar"
+                  }
                   disabled={
                     bloqueado ||
                     (!novos.length &&
@@ -2128,79 +2611,56 @@ export default function Pdv() {
     );
   }
 
-  function FilaRetirada() {
+  if (recuperacao)
     return (
-      <div>
-        <div className="pdv-fila-cabecalho">
-          <span className="pdv-fila-resumo">
-            {filaBalcao.length === 0
-              ? "Nenhum pedido aguardando retirada"
-              : filaBalcao.length +
-                " pedido(s) aguardando · " +
-                dinheiro(totalFila)}
-          </span>
-          <button
-            className="botao botao-claro"
-            onClick={carregarFila}
-            disabled={ocupado}
-          >
-            Atualizar
-          </button>
-        </div>
-
-        {filaBalcao.length === 0 && (
-          <p className="vazio">
-            Quando um pedido de balcão for recebido, ele aparece aqui até ser
-            entregue.
-          </p>
-        )}
-
-        <div className="pdv-fila-lista">
-          {filaBalcao.map((p) => {
-            const m = minutosDesde(p.finalizadoEm || p.criadoEm);
-            const atrasado = m !== null && m >= MINUTOS_ALERTA;
-            return (
-              <div
-                key={p.id}
-                className={"pdv-fila-item" + (atrasado ? " atrasado" : "")}
-              >
-                <div className="pdv-fila-senha">{p.id}</div>
-                <div className="pdv-fila-dados">
-                  <strong>{p.clienteNome || "Cliente"}</strong>
-                  <span>{dinheiro(p.total)}</span>
-                </div>
-                <div
-                  className={"pdv-fila-tempo" + (atrasado ? " atrasado" : "")}
-                >
-                  {tempoTexto(p.finalizadoEm || p.criadoEm)}
-                </div>
-                <button
-                  className="botao botao-verde"
-                  onClick={() => entregar(p)}
-                  disabled={ocupado}
-                >
-                  Entregue
-                </button>
-                {podeEstornar() && (
-                  <button
-                    type="button"
-                    className="botao botao-vermelho"
-                    disabled={ocupado}
-                    onClick={() => abrirEstorno(p.id)}
-                  >
-                    Estornar
-                  </button>
+      <div className="pdv">
+        <section className="aviso aviso-erro" role="alert">
+          <h2>Recebimento pendente de confirmação</h2>
+          {recuperacao.falha ? (
+            <p>{recuperacao.falha}</p>
+          ) : (
+            <>
+              <p>
+                Pedido nº {recuperacao.id} ·{" "}
+                {recuperacao.parcial ? "Parcial" : "Quitação"}
+              </p>
+              <p>
+                Valor:{" "}
+                {dinheiro(
+                  recuperacao.pagamentos.reduce(
+                    (n, p) => n + Number(p.valor),
+                    0,
+                  ),
                 )}
-              </div>
-            );
-          })}
-        </div>
+              </p>
+              <p>
+                Não cobre novamente o cliente. A recuperação utiliza a chave
+                original.
+              </p>
+              <button
+                type="button"
+                className="botao"
+                disabled={
+                  ocupado || recuperacao.operadorId !== usuarioFinanceiro?.id
+                }
+                onClick={recuperarRecebimento}
+              >
+                {ocupado ? "Conferindo..." : "Recuperar recebimento"}
+              </button>
+              {recuperacao.operadorId !== usuarioFinanceiro?.id && (
+                <p>Entre com o operador original.</p>
+              )}
+            </>
+          )}
+          {erro && <p>{erro}</p>}
+        </section>
       </div>
     );
-  }
 
   return (
-    <div className={`pdv${balcao ? " pdv-balcao-premium" : ""}`}>
+    <div
+      className={`pdv${balcao ? " pdv-balcao-premium" + (abaBalcao === "ATENDER" ? " bc-active" : "") : ""}`}
+    >
       {erro && <div className="aviso aviso-erro">{erro}</div>}
       {aviso && (
         <div
@@ -2265,20 +2725,18 @@ export default function Pdv() {
         </div>
       )}
 
-      {podeEstornar() &&
-        !(modo === "MESA" && !painelAberto) &&
-        !(balcao && abaBalcao === "ATENDER") && (
-          <button
-            className="botao botao-claro"
-            disabled={bloqueado}
-            onClick={() => {
-              setErro("");
-              setConsultarEstorno(true);
-            }}
-          >
-            Estornar venda
-          </button>
-        )}
+      {podeEstornar() && !(modo === "MESA" && !painelAberto) && !balcao && (
+        <button
+          className="botao botao-claro"
+          disabled={bloqueado}
+          onClick={() => {
+            setErro("");
+            setConsultarEstorno(true);
+          }}
+        >
+          Estornar venda
+        </button>
+      )}
       {podeEstornar() && consultarEstorno && (
         <div
           className="pdv-janela-fundo"
@@ -2509,55 +2967,62 @@ export default function Pdv() {
       )}
 
       {balcao && abaBalcao === "RETIRADA" && (
-        <div className="cartao">
-          <h2 className="app-titulo">Fila de retirada</h2>
-          {FilaRetirada()}
-        </div>
+        <PdvRetirada
+          pedidos={filaBalcao}
+          bloqueado={bloqueado}
+          aoAtualizar={carregarFila}
+          aoEntregar={entregar}
+          aoImprimir={imprimirCupom}
+          aoEstornar={podeEstornar() ? abrirEstorno : null}
+          aoConsultarEstorno={
+            podeEstornar()
+              ? () => {
+                  setErro("");
+                  setConsultarEstorno(true);
+                }
+              : null
+          }
+        />
       )}
 
       {balcao && abaBalcao === "ATENDER" && (
-        <div className="pdv-corpo">
-          <div className="pdv-catalogo cartao">
-            <h2 className="app-titulo">Cardápio</h2>
-            {Cardapio()}
-          </div>
-          <div className="pdv-comanda cartao">
-            <div className="pdv-carrinho-topo">
-              <div className="premium-carrinho-identidade">
-                <span className="premium-carrinho-icone">🛒</span>
-
-                <div>
-                  <h3>Pedido atual</h3>
-                  <small>Atendimento balcão</small>
-                </div>
-              </div>
-              <span className="premium-carrinho-contador">
-                {itens.reduce(
-                  (soma, item) => soma + Number(item.quantidade || 0),
-                  0,
-                )}{" "}
-                itens
-              </span>{" "}
-              <div className="pdv-operacoes">
+        <div className="bc-workspace">
+          <section className="bc-panel bc-order" aria-label="Pedido atual">
+            <header className="bc-head">
+              <strong>{pedido ? `Pedido #${pedido.id}` : "Novo pedido"}</strong>
+              <span className="bc-muted">
+                {itens.reduce((n, i) => n + Number(i.quantidade), 0)} un. ·{" "}
+                {pendente ? "Não salvo" : pedido ? "Salvo" : "Em atendimento"}
+              </span>
+              <div className="bc-menu-wrap">
                 <button
                   type="button"
-                  className="botao botao-claro"
+                  className="bc-btn"
                   disabled={bloqueado}
                   aria-expanded={mostrarOperacoes}
                   onClick={() => setMostrarOperacoes((v) => !v)}
                 >
-                  Operações ▾
+                  <MoreHorizontal size={17} /> Operações
                 </button>
                 {mostrarOperacoes && (
-                  <div className="pdv-operacoes-menu">
+                  <div className="bc-menu">
+                    <button
+                      className="bc-btn"
+                      disabled={bloqueado}
+                      onClick={() => {
+                        setMostrarCupom((v) => !v);
+                        setMostrarOperacoes(false);
+                      }}
+                    >
+                      Cupom de desconto
+                    </button>
                     {podeEstornar() && (
                       <button
-                        type="button"
-                        className="botao botao-claro"
+                        className="bc-btn bc-danger"
                         disabled={bloqueado}
                         onClick={() => {
-                          setErro("");
                           setMostrarOperacoes(false);
+                          setErro("");
                           setConsultarEstorno(true);
                         }}
                       >
@@ -2565,30 +3030,409 @@ export default function Pdv() {
                       </button>
                     )}
                     <button
-                      className="pdv-carrinho-limpar"
-                      title="Limpar pedido"
-                      disabled={ocupado || !!pedido || !itens.length}
+                      className="bc-btn bc-danger"
+                      disabled={bloqueado || !!pedido || !itens.length}
                       onClick={() => {
-                        if (!window.confirm("Limpar os itens deste pedido?"))
-                          return;
-                        setMostrarOperacoes(false);
-                        setDesconto(0);
-                        setServico(false);
-                        setItens([]);
-                        setPedido(null);
-                        setCliente("");
-                        setErro("");
-                        setAviso("");
+                        if (window.confirm("Limpar os itens deste pedido?")) {
+                          setItens([]);
+                          setDesconto(0);
+                          setCliente("");
+                          setCupom("");
+                          setMostrarOperacoes(false);
+                          setErro("");
+                          setAviso("");
+                        }
                       }}
                     >
                       Limpar pedido
                     </button>
+                    <button
+                      className="bc-btn"
+                      disabled={bloqueado || !(pedido?.id || senha)}
+                      onClick={() => {
+                        setMostrarOperacoes(false);
+                        verCupom();
+                      }}
+                    >
+                      Consultar comprovante
+                    </button>
                   </div>
                 )}
               </div>
+            </header>
+            <div style={{ position: "relative", zIndex: 5 }}>
+              <div className="bc-client">
+                <span>Cliente</span>
+                <input
+                  aria-label="Nome ou telefone do cliente"
+                  disabled={bloqueado}
+                  maxLength={120}
+                  value={cliente}
+                  placeholder="Consumidor final — nome ou telefone"
+                  onChange={(e) => {
+                    setCliente(e.target.value);
+                    setPesquisaCliente(true);
+                  }}
+                />
+                <button
+                  type="button"
+                  className="bc-btn"
+                  disabled={
+                    bloqueado || clienteId !== null || cliente.trim().length < 2
+                  }
+                  aria-label="Pesquisar cliente"
+                  onClick={() => setPesquisaCliente((v) => !v)}
+                >
+                  <Search size={16} />
+                </button>
+                <button
+                  type="button"
+                  className="bc-btn"
+                  disabled={bloqueado || !cliente}
+                  aria-label="Remover cliente"
+                  onClick={() => setCliente("")}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+              {pesquisaCliente &&
+                !bloqueado &&
+                clienteId === null &&
+                cliente.trim().length >= 2 && (
+                  <div
+                    style={{
+                      position: "absolute",
+                      top: "100%",
+                      left: 0,
+                      right: 0,
+                      maxHeight: 220,
+                      overflowY: "auto",
+                      background: "#202227",
+                      border: "1px solid #454850",
+                      borderRadius: 8,
+                      padding: 8,
+                      boxShadow: "0 8px 20px #0008",
+                    }}
+                  >
+                    {estadoPesquisaCliente && (
+                      <div role="status" className="bc-muted">
+                        {estadoPesquisaCliente}
+                      </div>
+                    )}
+                    {resultadosCliente.map((c) => (
+                      <button
+                        type="button"
+                        key={c.id}
+                        className="bc-btn"
+                        style={{
+                          display: "flex",
+                          width: "100%",
+                          justifyContent: "space-between",
+                          marginBottom: 4,
+                        }}
+                        onClick={() => {
+                          definirCliente(c.nome);
+                          setClienteId(c.id);
+                          setPesquisaCliente(false);
+                          setResultadosCliente([]);
+                        }}
+                      >
+                        <span>{c.nome}</span>
+                        <small>{c.telefone || ""}</small>
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      className="bc-btn"
+                      style={{ width: "100%" }}
+                      onClick={() => setPesquisaCliente(false)}
+                    >
+                      Usar nome avulso / fechar pesquisa
+                    </button>
+                  </div>
+                )}
             </div>
-            <div className="pdv-carrinho-corpo">{Comanda()}</div>
-          </div>
+            {mostrarCupom && (
+              <label className="bc-client">
+                <span>Cupom</span>
+                <input
+                  disabled={bloqueado}
+                  value={cupom}
+                  onChange={(e) => setCupom(e.target.value)}
+                  placeholder="Código do cupom"
+                />
+                <button
+                  className="bc-btn"
+                  onClick={() => setMostrarCupom(false)}
+                  aria-label="Ocultar cupom"
+                >
+                  <X size={16} />
+                </button>
+              </label>
+            )}
+            <div
+              className="bc-scroll"
+              ref={listaItensRef}
+              tabIndex={0}
+              aria-label="Itens do pedido"
+            >
+              <table className="bc-table">
+                <thead>
+                  <tr>
+                    <th>Produto</th>
+                    <th>Qtd.</th>
+                    <th>Unitário</th>
+                    <th>Total</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {!itens.length && (
+                    <tr>
+                      <td colSpan={5} className="bc-empty">
+                        Selecione produtos no cardápio para iniciar.
+                      </td>
+                    </tr>
+                  )}
+                  {itens.map((it, i) => (
+                    <tr key={it.id ? `saved-${it.id}` : `new-${i}`}>
+                      <td>
+                        <strong>{it.produto.nome}</strong>
+                        {it.tamanho?.nome && <small>{it.tamanho.nome}</small>}
+                        {it.adicionais?.length > 0 && (
+                          <small>
+                            {it.adicionais.map((a) => a.nome).join(", ")}
+                          </small>
+                        )}
+                        {it.observacao && <small>{it.observacao}</small>}
+                        {it.descontoValor > 0 && (
+                          <small>Desconto: {dinheiro(it.descontoValor)}</small>
+                        )}
+                        <small>{it.jaGravado ? "Salvo" : "Novo"}</small>
+                      </td>
+                      <td>
+                        <div className="bc-qty">
+                          <button
+                            className="bc-btn"
+                            disabled={
+                              bloqueado || it.jaGravado || it.quantidade <= 1
+                            }
+                            onClick={() => alterarQtd(i, -1)}
+                            aria-label="Diminuir quantidade"
+                          >
+                            <Minus size={14} />
+                          </button>
+                          <b>{it.quantidade}</b>
+                          <button
+                            className="bc-btn"
+                            disabled={
+                              bloqueado ||
+                              it.jaGravado ||
+                              saldoParaInclusao(it.produto) === null ||
+                              saldoParaInclusao(it.produto) < 1000
+                            }
+                            onClick={() => alterarQtd(i, 1)}
+                            aria-label="Aumentar quantidade"
+                          >
+                            <Plus size={14} />
+                          </button>
+                        </div>
+                      </td>
+                      <td>{dinheiro(it.precoUnitario)}</td>
+                      <td>
+                        <strong>{dinheiro(it.total)}</strong>
+                      </td>
+                      <td>
+                        <div className="bc-row-actions">
+                          <button
+                            className="bc-btn"
+                            disabled={bloqueado}
+                            title="Observação"
+                            aria-label="Observação"
+                            onClick={() =>
+                              setModalObservacao({
+                                indice: i,
+                                item: it,
+                                texto: it.observacao || "",
+                              })
+                            }
+                          >
+                            <MessageSquare size={15} />
+                          </button>
+                          <button
+                            className="bc-btn"
+                            disabled={bloqueado}
+                            title="Desconto do item"
+                            aria-label="Desconto do item"
+                            onClick={() => abrirDesconto(i)}
+                          >
+                            <Percent size={15} />
+                          </button>
+                          <button
+                            className="bc-btn bc-danger"
+                            disabled={bloqueado}
+                            title="Remover item"
+                            aria-label="Remover item"
+                            onClick={() => pedirCancelamento(i)}
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="bc-toolbar">
+              <button
+                className="bc-btn"
+                disabled={bloqueado || !itens.length || (!!pedido && !pendente)}
+                onClick={lancar}
+              >
+                <Save size={16} /> Salvar
+              </button>
+              <button
+                className="bc-btn"
+                disabled={bloqueado || !itens.length}
+                onClick={abrirDescontoGeral}
+              >
+                <Percent size={16} /> Desconto
+              </button>
+              <button
+                className="bc-btn"
+                disabled={bloqueado || !pedido?.id}
+                onClick={imprimirCozinha}
+              >
+                <Printer size={16} /> Cozinha
+              </button>
+              <button
+                className="bc-btn"
+                disabled={bloqueado || !(pedido?.id || senha)}
+                onClick={() => imprimirCupom()}
+              >
+                <Printer size={16} /> Cupom
+              </button>
+            </div>
+            <footer className="bc-finance">
+              <div className="bc-values">
+                <span>
+                  Subtotal <b>{dinheiro(subtotalBruto)}</b>
+                </span>
+                <span>
+                  Desc. itens <b>{dinheiro(descontoItens)}</b>
+                </span>
+                <span>
+                  Desc. geral <b>{dinheiro(desconto)}</b>
+                </span>
+              </div>
+              <div className="bc-checkout">
+                <div>
+                  <small>TOTAL A PAGAR</small>
+                  <strong>{dinheiro(total)}</strong>
+                </div>
+                <button
+                  className="bc-btn bc-pay"
+                  disabled={bloqueado || !itens.length || total <= 0}
+                  onClick={abrirPagamento}
+                >
+                  <CreditCard size={20} />
+                  {ocupado ? "Processando..." : "Receber pagamento"}
+                </button>
+              </div>
+            </footer>
+          </section>
+          <section className="bc-panel bc-catalog" aria-label="Cardápio">
+            <header className="bc-head">
+              <strong>Cardápio</strong>
+              <span className="bc-muted">{listaProdutos.length} produtos</span>
+            </header>
+            <label className="bc-search">
+              <Search size={18} />
+              <input
+                aria-label="Pesquisar produto"
+                placeholder="Nome ou código do produto"
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+              />
+              {busca && (
+                <button
+                  className="bc-btn"
+                  aria-label="Limpar pesquisa"
+                  onClick={() => setBusca("")}
+                >
+                  <X size={16} />
+                </button>
+              )}
+            </label>
+            <div className="bc-categories" aria-label="Categorias">
+              <button
+                className="bc-btn"
+                aria-pressed={!categoria}
+                onClick={() => setCategoria(null)}
+              >
+                Todos
+              </button>
+              {categorias.map((c) => (
+                <button
+                  key={c.id}
+                  className="bc-btn"
+                  aria-pressed={categoria?.id === c.id}
+                  onClick={() => setCategoria(c)}
+                >
+                  {c.nome}
+                </button>
+              ))}
+            </div>
+            <div
+              className="bc-scroll bc-products"
+              tabIndex={0}
+              aria-label="Produtos"
+            >
+              {!listaProdutos.length && (
+                <p className="bc-empty">Nenhum produto encontrado.</p>
+              )}
+              {listaProdutos.map((prod) => {
+                const saldo = saldoParaInclusao(prod);
+                const indisponivel = saldo === null || saldo < 1000;
+                return (
+                  <button
+                    key={prod.id}
+                    type="button"
+                    className="bc-product"
+                    disabled={bloqueado || indisponivel}
+                    onClick={() => abrirAdicionais(prod)}
+                  >
+                    <span>
+                      <strong>{prod.nome}</strong>
+                      <small>
+                        {[
+                          categoriaDoProduto(prod)?.nome,
+                          prod.codigo ? `#${prod.codigo}` : null,
+                          saldo === null
+                            ? "Estoque não verificado"
+                            : saldo < 1000
+                              ? "Indisponível"
+                              : saldo !== Infinity
+                                ? `Disponível: ${saldo / 1000}`
+                                : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </small>
+                    </span>
+                    <span className="bc-price">
+                      {produtoEhPizza(prod) && <small>Preço base</small>}
+                      {dinheiro(prod.preco)}
+                    </span>
+                    <span className="bc-add">
+                      <Plus size={18} />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
         </div>
       )}
 
@@ -2668,146 +3512,37 @@ export default function Pdv() {
         </div>
       )}
       {modalAdicionais && (
-        <div className="modal-fundo" onClick={() => setModalAdicionais(null)}>
-          <div
-            className="modal-caixa pdv-personalizacao"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Personalizar produto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3>{modalAdicionais.produto.nome}</h3>
-
-            {modalAdicionais.tamanhoId && (
-              <>
-                <p className="modal-rotulo">Escolha o tamanho</p>
-                <div className="modal-tamanhos">
-                  {tamanhos.map((t) => (
-                    <button
-                      key={t.id}
-                      className={
-                        "modal-tamanho" +
-                        (Number(t.id) === Number(modalAdicionais.tamanhoId)
-                          ? " escolhido"
-                          : "")
-                      }
-                      onClick={() =>
-                        setModalAdicionais({
-                          ...modalAdicionais,
-                          tamanhoId: t.id,
-                        })
-                      }
-                    >
-                      {t.nome}
-                      <small>
-                        {dinheiro(
-                          Number(modalAdicionais.produto.preco || 0) *
-                            Number(t.multiplicador),
-                        )}
-                      </small>
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-
-            {adicionais.length > 0 && (
-              <>
-                <p className="modal-rotulo">Escolha os adicionais</p>
-                <div className="modal-lista">
-                  {adicionais.map((a) => {
-                    const marcado = modalAdicionais.escolhidos.some(
-                      (e) => Number(e.id) === Number(a.id),
-                    );
-                    return (
-                      <label className="modal-item" key={a.id}>
-                        <input
-                          type="checkbox"
-                          checked={marcado}
-                          onChange={() =>
-                            setModalAdicionais({
-                              ...modalAdicionais,
-                              escolhidos: marcado
-                                ? modalAdicionais.escolhidos.filter(
-                                    (e) => Number(e.id) !== Number(a.id),
-                                  )
-                                : [...modalAdicionais.escolhidos, a],
-                            })
-                          }
-                        />
-                        <span>{a.nome}</span>
-                        <strong>{dinheiro(a.preco)}</strong>
-                      </label>
-                    );
-                  })}
-                </div>
-              </>
-            )}
-
-            <label className="pdv-campo">
-              <span>Observação do produto</span>
-              <textarea
-                rows={2}
-                maxLength={250}
-                value={modalAdicionais.observacao}
-                onChange={(e) =>
-                  setModalAdicionais((v) => ({
-                    ...v,
-                    observacao: e.target.value,
-                  }))
-                }
-                placeholder="Ex.: sem cebola"
-              />
-            </label>
-            <div className="pdv-personalizacao-total">
-              <span>Total do produto</span>
-              <strong>
-                {dinheiro(
-                  Math.round(
-                    (Number(modalAdicionais.produto.preco || 0) *
-                      Number(
-                        tamanhos.find(
-                          (t) =>
-                            Number(t.id) === Number(modalAdicionais.tamanhoId),
-                        )?.multiplicador ?? 1,
-                      ) +
-                      modalAdicionais.escolhidos.reduce(
-                        (s, a) => s + Number(a.preco || 0),
-                        0,
-                      ) +
-                      Number.EPSILON) *
-                      100,
-                  ) / 100,
-                )}
-              </strong>
-            </div>
-            <div className="modal-botoes">
-              <button
-                className="botao botao-verde"
-                onClick={() => {
-                  const tam = tamanhos.find(
-                    (t) => Number(t.id) === Number(modalAdicionais.tamanhoId),
-                  );
-                  adicionar(
-                    modalAdicionais.produto,
-                    tam || null,
-                    modalAdicionais.escolhidos,
-                    modalAdicionais.observacao,
-                  );
-                  setModalAdicionais(null);
-                }}
-              >
-                Adicionar à comanda
-              </button>
-              <button
-                className="botao botao-claro"
-                onClick={() => setModalAdicionais(null)}
-              >
-                Cancelar
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfiguradorProduto
+          dados={modalAdicionais}
+          tamanhos={tamanhos}
+          adicionais={adicionais}
+          modo={modo}
+          ocupado={Boolean(
+            ocupado ||
+            recuperacao ||
+            fechando ||
+            modalCancelar ||
+            modalEstorno ||
+            modalDesconto ||
+            modalDescontoGeral ||
+            consultarEstorno ||
+            modalObservacao,
+          )}
+          aoAlterar={setModalAdicionais}
+          aoFechar={() => setModalAdicionais(null)}
+          aoConfirmar={(tam) => {
+            if (
+              adicionar(
+                modalAdicionais.produto,
+                tam,
+                modalAdicionais.escolhidos,
+                modalAdicionais.observacao,
+              )
+            ) {
+              setModalAdicionais(null);
+            }
+          }}
+        />
       )}
 
       {modalDescontoGeral && (
@@ -2846,15 +3581,25 @@ export default function Pdv() {
         />
       )}
 
-      {fechando && (
+      {fechando && resumoPagamento && (
         <ModalPagamento
-          total={Number(total.toFixed(2))}
+          total={resumoPagamento.total}
+          totalPagoAnterior={resumoPagamento.totalPago}
+          saldoPendente={resumoPagamento.saldoPendente}
+          permitirParcial={modo === "MESA"}
           pedidoId={pedido?.id ?? null}
           modalidade={modo}
           ocupado={ocupado}
           erro={erro}
           aoFechar={() => {
             if (pagamentoEmCurso.current) return;
+            if (operacaoFinanceiraPendente.current) {
+              setErro(
+                "Recebimento pendente. Repita a confirmação com os mesmos valores.",
+              );
+              return;
+            }
+            setResumoPagamento(null);
             setFechando(false);
             setErro("");
           }}
@@ -2896,6 +3641,7 @@ function ProdutoItem({
   configuravel = false,
   bloqueado = false,
   categoriaNome,
+  saldoEstoque = Infinity,
 }) {
   if (premium) {
     return (
@@ -2905,6 +3651,15 @@ function ProdutoItem({
         </div>
         <div className="premium-produto-info">
           <h3 className="premium-produto-nome">{produto.nome}</h3>
+          {saldoEstoque !== Infinity && (
+            <small className="premium-produto-categoria">
+              {saldoEstoque === null
+                ? "Estoque não verificado"
+                : saldoEstoque < 1000
+                  ? "Indisponível"
+                  : `Disponível: ${(saldoEstoque / 1000).toLocaleString("pt-BR")}`}
+            </small>
+          )}
           {(categoriaNome || produto.codigo) && (
             <small className="premium-produto-categoria">
               {[categoriaNome, produto.codigo ? `#${produto.codigo}` : null]

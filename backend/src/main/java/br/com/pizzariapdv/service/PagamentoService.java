@@ -2,6 +2,8 @@ package br.com.pizzariapdv.service;
 
 import br.com.pizzariapdv.model.Pagamento;
 import br.com.pizzariapdv.model.Pedido;
+import br.com.pizzariapdv.model.MovimentacaoCaixa;
+import br.com.pizzariapdv.security.EmpresaAtual;
 
 import br.com.pizzariapdv.repository.PagamentoRepository;
 import br.com.pizzariapdv.repository.PedidoRepository;
@@ -53,13 +55,18 @@ public class PagamentoService {
     private final EstoqueService estoqueService;
     private final BloqueioFinanceiroService bloqueioFinanceiroService;
 
+    private final ReservaEstoqueService reservaEstoqueService;
+    private final EmpresaAtual empresaAtual;
+
     public PagamentoService(
             PagamentoRepository pagamentoRepository,
             PedidoRepository pedidoRepository,
             MesaRepository mesaRepository,
             CaixaService caixaService,
             EstoqueService estoqueService,
-            BloqueioFinanceiroService bloqueioFinanceiroService) {
+            BloqueioFinanceiroService bloqueioFinanceiroService,
+            ReservaEstoqueService reservaEstoqueService,
+            EmpresaAtual empresaAtual) {
 
         this.pagamentoRepository = pagamentoRepository;
         this.pedidoRepository = pedidoRepository;
@@ -67,6 +74,8 @@ public class PagamentoService {
         this.caixaService = caixaService;
         this.estoqueService = estoqueService;
         this.bloqueioFinanceiroService = bloqueioFinanceiroService;
+        this.reservaEstoqueService = reservaEstoqueService;
+        this.empresaAtual = empresaAtual;
     }
 
     // =====================================================
@@ -104,7 +113,7 @@ public class PagamentoService {
                 List.of(new DadosPagamento(
                         forma,
                         valor,
-                        valorRecebido))
+                        valorRecebido)), false, null
         );
     }
 
@@ -121,196 +130,192 @@ public class PagamentoService {
         return processarPagamento(
                 empresaId,
                 pedidoId,
-                pagamentos);
+                pagamentos, false, null);
     }
 
     // =====================================================
     // PROCESSAMENTO FINANCEIRO
     // =====================================================
 
-    private Map<String, Object> processarPagamento(
-            Long empresaId,
-            Long pedidoId,
-            List<DadosPagamento> pagamentos) {
+    @Transactional
+    public Map<String, Object> registrarPagamentoParcial(
+            Long empresaId, Long pedidoId,
+            List<DadosPagamento> pagamentos, String chaveIdempotencia) {
+        return processarPagamento(empresaId, pedidoId, pagamentos,
+                true, chaveObrigatoria(chaveIdempotencia));
+    }
 
-        if (empresaId == null || empresaId <= 0
-                || pedidoId == null || pedidoId <= 0) {
+    @Transactional
+    public Map<String, Object> registrarPagamentoCombinado(
+            Long empresaId, Long pedidoId,
+            List<DadosPagamento> pagamentos, String chaveIdempotencia) {
+        return processarPagamento(empresaId, pedidoId, pagamentos,
+                false, chaveObrigatoria(chaveIdempotencia));
+    }
+
+    private String chaveObrigatoria(String chave) {
+        if (chave == null || chave.isBlank() || chave.trim().length() > 100) {
+            throw erro("Informe uma chave de idempotencia valida.");
+        }
+        return chave.trim();
+    }
+
+    private Map<String, Object> processarPagamento(
+            Long empresaId, Long pedidoId, List<DadosPagamento> pagamentos,
+            boolean permiteParcial, String chave) {
+        if (empresaId == null || empresaId <= 0 || pedidoId == null || pedidoId <= 0) {
             throw erro("Empresa ou pedido invalido.");
         }
-
+        Long usuarioId = empresaAtual.usuarioId();
+        if (!empresaId.equals(empresaAtual.id()) || usuarioId == null || usuarioId <= 0) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Operador invalido.");
+        }
         if (pagamentos == null || pagamentos.isEmpty()) {
             throw erro("Informe pelo menos um pagamento.");
         }
-
-        // Bloqueio compartilhado: empresa antes do pedido e dos produtos.
         bloqueioFinanceiroService.bloquear(empresaId);
-
-        // Verifica o turno enquanto o bloqueio da empresa esta ativo.
-        if (caixaService.turnoAberto(empresaId) == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Nenhum caixa aberto. Abra o caixa primeiro.");
-        }
-
-        Pedido pedido = pedidoRepository
-                .buscarParaAtualizacao(pedidoId, empresaId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
+        Pedido pedido = pedidoRepository.buscarParaAtualizacao(pedidoId, empresaId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Pedido nao encontrado."));
 
+        // Repeticoes com chave sao verificadas antes do status e do caixa.
+        // A resposta informa o estado atual, sem repetir efeitos financeiros.
+        if (chave != null) {
+            List<Pagamento> anteriores = pagamentoRepository.buscarPorChaveIdempotencia(
+                    empresaId, pedidoId, chave);
+            if (!anteriores.isEmpty()) {
+                if (anteriores.size() != pagamentos.size()) {
+                    throw conflito("Chave ja utilizada com outros dados.");
+                }
+                for (int i = 0; i < anteriores.size(); i++) {
+                    Pagamento anterior = anteriores.get(i);
+                    DadosPagamento entrada = pagamentos.get(i);
+                    if (entrada == null || entrada.valor() == null) {
+                        throw erro("Informe explicitamente o valor de cada pagamento com chave.");
+                    }
+                    PagamentoValidado validado = validarPagamento(entrada, ZERO, false);
+                    if (!usuarioId.equals(anterior.getUsuarioId())
+                            || !Integer.valueOf(i + 1).equals(anterior.getSequenciaOperacao())
+                            || !validado.forma().equals(anterior.getForma())
+                            || validado.valor().compareTo(anterior.getValor()) != 0
+                            || validado.troco().compareTo(anterior.getTroco()) != 0) {
+                        throw conflito("Chave ja utilizada com outros dados.");
+                    }
+                }
+                return resposta(pedido, anteriores, List.of(), false, true);
+            }
+        }
         validarPedido(pedido);
-
-        // Impede pagamentos duplicados.
-
-        if (pagamentoRepository.existsByPedidoId(pedidoId)) {
-
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Este pedido ja possui registros financeiros.");
+        MovimentacaoCaixa turno = caixaService.turnoAberto(empresaId);
+        if (turno == null) {
+            throw conflito("Nenhum caixa aberto. Abra o caixa primeiro.");
         }
-
         BigDecimal totalPedido = moeda(pedido.getTotal());
-
-        if (totalPedido.signum() <= 0) {
-
-            throw erro(
-                    "O total do pedido precisa ser maior que zero.");
+        BigDecimal saldoPago = moeda(pagamentoRepository.somarSaldoDoPedido(pedidoId, empresaId));
+        if (totalPedido.signum() <= 0 || saldoPago.signum() < 0
+                || saldoPago.compareTo(totalPedido) >= 0) {
+            throw conflito("Saldo financeiro invalido para recebimento.");
         }
-
-        List<PagamentoValidado> validados =
-                new ArrayList<>();
-
-        BigDecimal totalPago = ZERO;
-        BigDecimal totalRecebido = ZERO;
-        BigDecimal totalTroco = ZERO;
-
-        // Valida todos os pagamentos.
-
+        // O fluxo legado sem chave continua restrito a uma quitacao unica.
+        if (chave == null && pagamentoRepository.existsByPedidoId(pedidoId)) {
+            throw conflito("Pedido com registros financeiros exige recebimento com chave.");
+        }
+        BigDecimal pendente = totalPedido.subtract(saldoPago);
+        List<PagamentoValidado> validados = new ArrayList<>();
+        BigDecimal totalOperacao = ZERO;
         for (DadosPagamento dados : pagamentos) {
-
-            PagamentoValidado pagamento =
-                    validarPagamento(
-                            dados,
-                            totalPedido,
-                            pagamentos.size() == 1);
-
-            validados.add(pagamento);
-
-            totalPago = totalPago.add(
-                    pagamento.valor());
-
-            totalRecebido = totalRecebido.add(
-                    pagamento.recebido());
-
-            totalTroco = totalTroco.add(
-                    pagamento.troco());
+            if (chave != null && (dados == null || dados.valor() == null)) {
+                throw erro("Informe explicitamente o valor de cada pagamento com chave.");
+            }
+            PagamentoValidado validado = validarPagamento(dados, pendente,
+                    pagamentos.size() == 1 && chave == null);
+            validados.add(validado);
+            totalOperacao = totalOperacao.add(validado.valor());
         }
-
-        // Exige quitacao integral.
-
-        if (totalPago.compareTo(totalPedido) != 0) {
-
-            throw erro(
-                    "A soma dos pagamentos deve ser igual "
-                    + "ao total do pedido. Total: "
-                    + totalPedido
-                    + " | Informado: "
-                    + totalPago);
+        if (totalOperacao.compareTo(pendente) > 0) {
+            throw erro("Pagamento superior ao saldo pendente: " + pendente);
         }
-
-        // =================================================
-        // BAIXA TRANSACIONAL DE ESTOQUE
-        // =================================================
-
-        List<Map<String, Object>> movimentacoesEstoque =
-                estoqueService.baixarEstoqueVenda(
-                        empresaId,
-                        pedidoId);
-
-        // =================================================
-        // REGISTRO DOS PAGAMENTOS
-        // =================================================
-
+        boolean quitado = totalOperacao.compareTo(pendente) == 0;
+        if (!permiteParcial && !quitado) {
+            throw erro("A soma dos pagamentos deve ser igual ao saldo pendente: " + pendente);
+        }
+        reservaEstoqueService.validarReservasParaBaixa(empresaId, pedidoId);
+        List<Map<String, Object>> movimentacoes = quitado
+                ? estoqueService.baixarEstoqueVenda(empresaId, pedidoId) : List.of();
         LocalDateTime agora = LocalDateTime.now();
-
         List<Pagamento> registros = new ArrayList<>();
-
-        Map<String, BigDecimal> porForma =
-                new LinkedHashMap<>();
-
+        int sequencia = 0;
         for (PagamentoValidado dados : validados) {
-
             Pagamento pagamento = new Pagamento();
-
             pagamento.setPedido(pedido);
+            pagamento.setUsuarioId(usuarioId);
+            pagamento.setTurnoCaixaId(turno.getId());
+            if (chave != null) {
+                pagamento.setChaveIdempotencia(chave);
+                pagamento.setSequenciaOperacao(++sequencia);
+            }
             pagamento.setForma(dados.forma());
             pagamento.setValor(dados.valor());
             pagamento.setTroco(dados.troco());
             pagamento.setPagoEm(agora);
-
             registros.add(pagamento);
-
-            porForma.merge(
-                    dados.forma(),
-                    dados.valor(),
-                    BigDecimal::add);
         }
-
         pedido.getPagamentos().addAll(registros);
-
-        // =================================================
-        // FINALIZACAO FINANCEIRA
-        // =================================================
-
-        pedido.setStatus("FINALIZADO");
-        pedido.setFinalizadoEm(agora);
-
+        if (quitado) {
+            pedido.setStatus("FINALIZADO");
+            pedido.setFinalizadoEm(agora);
+        }
         pedidoRepository.saveAndFlush(pedido);
+        BigDecimal saldoConfirmado = moeda(pagamentoRepository.somarSaldoDoPedido(pedidoId, empresaId));
+        if (saldoConfirmado.compareTo(saldoPago.add(totalOperacao)) != 0) {
+            throw conflito("Divergencia no saldo financeiro apos recebimento.");
+        }
+        boolean mesaLiberada = false;
+        if (quitado) {
+            reservaEstoqueService.liberarReservas(empresaId, pedidoId);
+            mesaLiberada = liberarMesa(pedido);
+        }
+        return resposta(pedido, registros, movimentacoes, mesaLiberada, false);
+    }
 
-        // Libera a mesa quando nao houver pedidos ativos.
-
-        boolean mesaLiberada = liberarMesa(pedido);
-
-        // =================================================
-        // RESPOSTA PARA O FRONTEND
-        // =================================================
-
-        Map<String, Object> resultado =
-                new LinkedHashMap<>();
-
+    private Map<String, Object> resposta(Pedido pedido, List<Pagamento> registros,
+            List<Map<String, Object>> movimentacoes, boolean mesaLiberada, boolean repeticao) {
+        BigDecimal total = moeda(pedido.getTotal());
+        BigDecimal saldoPago = moeda(pagamentoRepository.somarSaldoDoPedido(
+                pedido.getId(), pedido.getEmpresaId()));
+        BigDecimal valorOperacao = ZERO;
+        BigDecimal troco = ZERO;
+        Map<String, BigDecimal> porForma = new LinkedHashMap<>();
+        for (Pagamento registro : registros) {
+            valorOperacao = valorOperacao.add(registro.getValor());
+            troco = troco.add(registro.getTroco());
+            porForma.merge(registro.getForma(), registro.getValor(), BigDecimal::add);
+        }
+        Map<String, Object> resultado = new LinkedHashMap<>();
         resultado.put("pedidoId", pedido.getId());
-        resultado.put("total", totalPedido);
-        resultado.put("totalPago", totalPago);
-        resultado.put("valorRecebido", totalRecebido);
-        resultado.put("troco", totalTroco);
+        resultado.put("total", total);
+        resultado.put("totalPago", saldoPago);
+        resultado.put("valorOperacao", valorOperacao);
+        resultado.put("saldoPendente", total.subtract(saldoPago));
+        resultado.put("valorRecebido", valorOperacao.add(troco));
+        resultado.put("troco", troco);
         resultado.put("status", pedido.getStatus());
         resultado.put("mesaLiberada", mesaLiberada);
-        resultado.put("finalizadoEm", agora);
+        resultado.put("finalizadoEm", pedido.getFinalizadoEm());
         resultado.put("porForma", porForma);
-
-        resultado.put(
-                "quantidadePagamentos",
-                registros.size());
-
-        resultado.put(
-                "forma",
-                registros.size() == 1
-                        ? registros.get(0).getForma()
-                        : "COMBINADO");
-
-        resultado.put(
-                "movimentacoesEstoque",
-                movimentacoesEstoque);
-
-        resultado.put(
-                "quantidadeProdutosMovimentados",
-                movimentacoesEstoque.size());
-
-        resultado.put(
-                "mensagem",
-                "Pagamento realizado com sucesso.");
-
+        resultado.put("quantidadePagamentos", registros.size());
+        resultado.put("forma", registros.size() == 1 ? registros.get(0).getForma() : "COMBINADO");
+        resultado.put("movimentacoesEstoque", movimentacoes);
+        resultado.put("quantidadeProdutosMovimentados", movimentacoes.size());
+        resultado.put("repeticaoIdempotente", repeticao);
+        resultado.put("mensagem", repeticao ? "Recebimento ja registrado."
+                : "FINALIZADO".equals(pedido.getStatus()) ? "Pagamento realizado com sucesso."
+                : "Pagamento parcial registrado com sucesso.");
         return resultado;
+    }
+
+    private ResponseStatusException conflito(String mensagem) {
+        return new ResponseStatusException(HttpStatus.CONFLICT, mensagem);
     }
 
     // =====================================================

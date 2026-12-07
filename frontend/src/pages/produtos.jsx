@@ -4,7 +4,6 @@ import { Link } from "react-router-dom";
 
 import Modal from "../components/ui/Modal";
 import Button from "../components/ui/Button";
-import Pagination from "../components/ui/Pagination";
 import StatusBadge from "../components/ui/StatusBadge";
 import GruposAdicionais from "./GruposAdicionais";
 
@@ -151,8 +150,6 @@ function CadastroProdutos() {
   const [categoriaFiltro, setCategoriaFiltro] = useState("");
   const [tipoFiltro, setTipoFiltro] = useState("");
   const [situacaoFiltro, setSituacaoFiltro] = useState("");
-  const [pagina, setPagina] = useState(1);
-  const [tamanhoPagina, setTamanhoPagina] = useState(10);
   const [ordem, setOrdem] = useState("nome");
   const [produtos, setProdutos] = useState([]);
 
@@ -688,28 +685,6 @@ function CadastroProdutos() {
         ? String(b.nome).localeCompare(String(a.nome), "pt-BR")
         : String(a.nome).localeCompare(String(b.nome), "pt-BR"),
   );
-  const paginaAtual = Math.min(
-    pagina,
-    Math.max(1, Math.ceil(filtrados.length / tamanhoPagina)),
-  );
-  const paginados = filtrados.slice(
-    (paginaAtual - 1) * tamanhoPagina,
-    paginaAtual * tamanhoPagina,
-  );
-  useEffect(() => {
-    setPagina(1);
-  }, [
-    busca,
-    filtro,
-    categoriaFiltro,
-    tipoFiltro,
-    situacaoFiltro,
-    ordem,
-    tamanhoPagina,
-  ]);
-  useEffect(() => {
-    if (pagina !== paginaAtual) setPagina(paginaAtual);
-  }, [pagina, paginaAtual]);
   useEffect(() => {
     if (!aviso) return;
     const timer = setTimeout(() => setAviso(""), 3500);
@@ -1239,7 +1214,7 @@ function CadastroProdutos() {
               )}
 
               {dadosDisponiveis &&
-                paginados.map((p) => (
+                filtrados.map((p) => (
                   <tr key={p.id} className={emAlerta(p) ? "linha-alerta" : ""}>
                     <td>
                       <strong>{p.nome}</strong>
@@ -1317,14 +1292,13 @@ function CadastroProdutos() {
             </tbody>
           </table>
         </div>
-        <Pagination
-          pagina={paginaAtual}
-          tamanhoPagina={tamanhoPagina}
-          totalRegistros={dadosDisponiveis ? filtrados.length : 0}
-          aoMudarPagina={setPagina}
-          aoMudarTamanho={setTamanhoPagina}
-          carregando={carregando}
-        />
+        <div role="status" style={{ padding: "8px 0", fontSize: "0.875rem" }}>
+          {dadosDisponiveis
+            ? `${filtrados.length} ${filtrados.length === 1 ? "registro" : "registros"}`
+            : carregando
+              ? "Carregando registros..."
+              : "Registros indisponíveis"}
+        </div>
       </section>
     </div>
   );

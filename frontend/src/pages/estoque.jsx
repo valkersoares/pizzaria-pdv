@@ -39,8 +39,6 @@ import "../styles/estoque.css";
 
 const INTERVALO_ATUALIZACAO = 30000;
 
-const REGISTROS_POR_PAGINA = 20;
-
 const TIPOS_MOVIMENTACAO = {
   ENTRADA: {
     nome: "Entrada",
@@ -172,6 +170,30 @@ function produtoAtivo(produto) {
   return produto?.ativo === true;
 }
 
+function integrarDisponibilidade(produto, saldo) {
+  const fisico = numero(saldo?.estoqueFisico);
+  const reservado = numero(saldo?.estoqueReservado);
+  const disponivel = numero(saldo?.estoqueDisponivel);
+  const valido =
+    saldo &&
+    String(saldo.produtoId) === String(produto.id) &&
+    saldo.controlaEstoque === produto.controlaEstoque &&
+    fisico !== null &&
+    reservado !== null &&
+    disponivel !== null &&
+    fisico >= 0 &&
+    reservado >= 0 &&
+    disponivel >= 0 &&
+    saldo.saldoInconsistente === false &&
+    Math.abs(fisico - reservado - disponivel) < 0.000001;
+  return {
+    ...produto,
+    estoque: valido ? fisico : null,
+    estoqueReservado: valido ? reservado : null,
+    estoqueDisponivel: valido ? disponivel : null,
+  };
+}
+
 function obterSituacao(produto) {
   if (!produtoAtivo(produto)) {
     return "INATIVO";
@@ -181,7 +203,7 @@ function obterSituacao(produto) {
     return "SEM_CONTROLE";
   }
 
-  const saldo = numero(produto.estoque);
+  const saldo = numero(produto.estoqueDisponivel);
 
   const minimo = numero(produto.estoqueMinimo);
 
@@ -212,7 +234,7 @@ const SITUACOES = {
   },
 
   ZERADO: {
-    nome: "Zerado",
+    nome: "Sem disponível",
     cor: "vermelho",
   },
 
@@ -347,10 +369,6 @@ export default function Estoque() {
 
   const [dataFinal, setDataFinal] = useState("");
 
-  const [paginaInventario, setPaginaInventario] = useState(1);
-
-  const [paginaHistorico, setPaginaHistorico] = useState(1);
-
   const [modal, setModal] = useState(null);
 
   const montado = useRef(false);
@@ -383,6 +401,7 @@ export default function Estoque() {
         api.get("/produtos"),
         api.get("/categorias"),
         estoqueApi.historico(),
+        api.get("/produtos/estoque/disponibilidade"),
       ]);
 
       if (!montado.current || id !== sequencia.current) {
@@ -391,14 +410,33 @@ export default function Estoque() {
 
       const falhas = [];
 
-      const [resultadoProdutos, resultadoCategorias, resultadoHistorico] =
-        resultados;
+      const [
+        resultadoProdutos,
+        resultadoCategorias,
+        resultadoHistorico,
+        resultadoSaldos,
+      ] = resultados;
 
       // PRODUTOS
 
       if (resultadoProdutos.status === "fulfilled") {
         try {
-          setProdutos(obterLista(resultadoProdutos.value.data));
+          if (resultadoSaldos.status !== "fulfilled") {
+            throw new Error(
+              "Não foi possível consultar os saldos reservados e disponíveis.",
+            );
+          }
+          const saldos = new Map(
+            obterLista(resultadoSaldos.value.data).map((saldo) => [
+              String(saldo.produtoId),
+              saldo,
+            ]),
+          );
+          setProdutos(
+            obterLista(resultadoProdutos.value.data).map((produto) =>
+              integrarDisponibilidade(produto, saldos.get(String(produto.id))),
+            ),
+          );
 
           setProdutosDisponiveis(true);
 
@@ -611,25 +649,22 @@ export default function Estoque() {
 
       return correspondeBusca && correspondeCategoria && correspondeSituacao;
     })
-    .sort((a, b) =>
-      String(a.nome ?? "").localeCompare(String(b.nome ?? ""), "pt-BR"),
-    );
+    .sort((a, b) => {
+      const prioridade = {
+        INDISPONIVEL: 0,
+        ZERADO: 1,
+        BAIXO: 2,
+        NORMAL: 3,
+        SEM_CONTROLE: 4,
+        INATIVO: 5,
+      };
+      return (
+        prioridade[obterSituacao(a)] - prioridade[obterSituacao(b)] ||
+        String(a.nome ?? "").localeCompare(String(b.nome ?? ""), "pt-BR")
+      );
+    });
 
-  const totalPaginasInventario = Math.max(
-    1,
-    Math.ceil(produtosFiltrados.length / REGISTROS_POR_PAGINA),
-  );
-
-  const paginaAtualInventario = Math.min(
-    paginaInventario,
-    totalPaginasInventario,
-  );
-
-  const inventarioVisivel = produtosFiltrados.slice(
-    (paginaAtualInventario - 1) * REGISTROS_POR_PAGINA,
-
-    paginaAtualInventario * REGISTROS_POR_PAGINA,
-  );
+  const inventarioVisivel = produtosFiltrados;
 
   // ===================================================
   // FILTROS DO HISTORICO
@@ -689,18 +724,7 @@ export default function Estoque() {
       return dataB - dataA || Number(b.id ?? 0) - Number(a.id ?? 0);
     });
 
-  const totalPaginasHistorico = Math.max(
-    1,
-    Math.ceil(historicoFiltrado.length / REGISTROS_POR_PAGINA),
-  );
-
-  const paginaAtualHistorico = Math.min(paginaHistorico, totalPaginasHistorico);
-
-  const historicoVisivel = historicoFiltrado.slice(
-    (paginaAtualHistorico - 1) * REGISTROS_POR_PAGINA,
-
-    paginaAtualHistorico * REGISTROS_POR_PAGINA,
-  );
+  const historicoVisivel = historicoFiltrado;
 
   // ===================================================
   // CONTROLE DO MODAL
@@ -722,13 +746,16 @@ export default function Estoque() {
     try {
       // Consulta o saldo mais recente antes de abrir.
 
-      const resposta = await api.get(`/produtos/${produto.id}`);
+      const [resposta, saldo] = await Promise.all([
+        api.get(`/produtos/${produto.id}`),
+        api.get(`/produtos/${produto.id}/estoque/disponibilidade`),
+      ]);
 
       if (!montado.current) {
         return;
       }
 
-      const atualizado = resposta.data;
+      const atualizado = integrarDisponibilidade(resposta.data, saldo.data);
 
       if (
         !atualizado ||
@@ -736,7 +763,8 @@ export default function Estoque() {
         !produtoAtivo(atualizado) ||
         !estoqueControlado(atualizado) ||
         numero(atualizado.estoque) === null ||
-        numero(atualizado.estoque) < 0
+        numero(atualizado.estoque) < 0 ||
+        (tipo === "SAIDA" && numero(atualizado.estoqueDisponivel) <= 0)
       ) {
         throw new Error("Este produto não está disponível para movimentação.");
       }
@@ -791,8 +819,6 @@ export default function Estoque() {
 
     setDataFinal("");
 
-    setPaginaHistorico(1);
-
     setAba("HISTORICO");
   }
 
@@ -803,8 +829,6 @@ export default function Estoque() {
 
     setSituacaoFiltro("CRITICOS");
 
-    setPaginaInventario(1);
-
     setAba("INVENTARIO");
   }
 
@@ -814,8 +838,6 @@ export default function Estoque() {
     setCategoriaFiltro("");
 
     setSituacaoFiltro("TODOS");
-
-    setPaginaInventario(1);
   }
 
   function limparFiltrosHistorico() {
@@ -828,8 +850,6 @@ export default function Estoque() {
     setDataInicial("");
 
     setDataFinal("");
-
-    setPaginaHistorico(1);
   }
 
   // ===================================================
@@ -952,7 +972,6 @@ export default function Estoque() {
               setSituacaoFiltro(
                 situacaoFiltro === "CONTROLADOS" ? "TODOS" : "CONTROLADOS",
               );
-              setPaginaInventario(1);
             }}
             valor={
               produtosDisponiveis ? quantidade(produtosControlados.length) : "—"
@@ -970,12 +989,11 @@ export default function Estoque() {
               setSituacaoFiltro(
                 situacaoFiltro === "NORMAL" ? "TODOS" : "NORMAL",
               );
-              setPaginaInventario(1);
             }}
             valor={
               produtosDisponiveis ? quantidade(produtosNormais.length) : "—"
             }
-            descricao="Acima do estoque mínimo"
+            descricao="Saldo disponível acima do estoque mínimo"
             icone={CheckCircle2}
             cor="verde"
             carregando={carregando}
@@ -986,7 +1004,6 @@ export default function Estoque() {
             selecionado={situacaoFiltro === "BAIXO"}
             aoFiltrar={() => {
               setSituacaoFiltro(situacaoFiltro === "BAIXO" ? "TODOS" : "BAIXO");
-              setPaginaInventario(1);
             }}
             valor={
               produtosDisponiveis ? quantidade(produtosBaixos.length) : "—"
@@ -998,13 +1015,12 @@ export default function Estoque() {
           />
 
           <Indicador
-            titulo="Zerado"
+            titulo="Sem disponível"
             selecionado={situacaoFiltro === "ZERADO"}
             aoFiltrar={() => {
               setSituacaoFiltro(
                 situacaoFiltro === "ZERADO" ? "TODOS" : "ZERADO",
               );
-              setPaginaInventario(1);
             }}
             valor={
               produtosDisponiveis ? quantidade(produtosZerados.length) : "—"
@@ -1018,7 +1034,7 @@ export default function Estoque() {
           <Indicador
             titulo="Valor em estoque"
             valor={produtosDisponiveis ? dinheiro(valorTotalEstoque) : "—"}
-            descricao="Estimativa pelo custo cadastrado"
+            descricao="Estoque físico pelo custo cadastrado"
             icone={CircleDollarSign}
             cor="roxo"
             carregando={carregando}
@@ -1101,8 +1117,6 @@ export default function Estoque() {
                 value={busca}
                 onChange={(e) => {
                   setBusca(e.target.value);
-
-                  setPaginaInventario(1);
                 }}
               />
             </div>
@@ -1112,8 +1126,6 @@ export default function Estoque() {
               value={categoriaFiltro}
               onChange={(e) => {
                 setCategoriaFiltro(e.target.value);
-
-                setPaginaInventario(1);
               }}
             >
               <option value="">Todas as categorias</option>
@@ -1130,8 +1142,6 @@ export default function Estoque() {
               value={situacaoFiltro}
               onChange={(e) => {
                 setSituacaoFiltro(e.target.value);
-
-                setPaginaInventario(1);
               }}
             >
               <option value="TODOS">Todos os produtos</option>
@@ -1142,7 +1152,7 @@ export default function Estoque() {
 
               <option value="BAIXO">Estoque baixo</option>
 
-              <option value="ZERADO">Estoque zerado</option>
+              <option value="ZERADO">Sem saldo disponível</option>
 
               <option value="CRITICOS">Produtos críticos</option>
 
@@ -1175,7 +1185,9 @@ export default function Estoque() {
 
                   <th>Categoria</th>
 
-                  <th>Saldo atual</th>
+                  <th>Físico</th>
+                  <th>Reservado</th>
+                  <th>Disponível</th>
 
                   <th>Estoque mínimo</th>
 
@@ -1192,19 +1204,19 @@ export default function Estoque() {
               <tbody>
                 {carregando ? (
                   <tr>
-                    <td colSpan={8} className="est-vazio">
+                    <td colSpan={10} className="est-vazio">
                       Carregando inventário...
                     </td>
                   </tr>
                 ) : !produtosDisponiveis ? (
                   <tr>
-                    <td colSpan={8} className="est-vazio">
+                    <td colSpan={10} className="est-vazio">
                       Inventário indisponível. Atualize a página.
                     </td>
                   </tr>
                 ) : inventarioVisivel.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="est-vazio">
+                    <td colSpan={10} className="est-vazio">
                       Nenhum produto encontrado.
                     </td>
                   </tr>
@@ -1249,8 +1261,18 @@ export default function Estoque() {
                         <td>{nomeCategoria(produto)}</td>
 
                         <td>
+                          {controlado ? quantidade(produto.estoque) : "—"}
+                        </td>
+                        <td>
+                          {controlado
+                            ? quantidade(produto.estoqueReservado)
+                            : "—"}
+                        </td>
+                        <td>
                           <strong className={`est-quantidade ${status.cor}`}>
-                            {controlado ? quantidade(produto.estoque) : "—"}
+                            {controlado
+                              ? quantidade(produto.estoqueDisponivel)
+                              : "—"}
                           </strong>
                         </td>
 
@@ -1294,7 +1316,8 @@ export default function Estoque() {
                               title="Registrar saída"
                               aria-label={`Saída de ${produto.nome}`}
                               disabled={
-                                !podeMovimentar || numero(produto.estoque) <= 0
+                                !podeMovimentar ||
+                                numero(produto.estoqueDisponivel) <= 0
                               }
                               onClick={() =>
                                 abrirMovimentacao(produto, "SAIDA")
@@ -1336,38 +1359,6 @@ export default function Estoque() {
               </tbody>
             </table>
           </div>
-
-          {/* PAGINACAO */}
-
-          {produtosDisponiveis && (
-            <div className="est-paginacao">
-              <span>
-                Página {paginaAtualInventario}
-                {" de "}
-                {totalPaginasInventario}
-              </span>
-
-              <div>
-                <button
-                  type="button"
-                  className="est-botao secundario"
-                  disabled={paginaAtualInventario <= 1}
-                  onClick={() => setPaginaInventario(paginaAtualInventario - 1)}
-                >
-                  Anterior
-                </button>
-
-                <button
-                  type="button"
-                  className="est-botao secundario"
-                  disabled={paginaAtualInventario >= totalPaginasInventario}
-                  onClick={() => setPaginaInventario(paginaAtualInventario + 1)}
-                >
-                  Próxima
-                </button>
-              </div>
-            </div>
-          )}
         </section>
       )}
 
@@ -1390,8 +1381,6 @@ export default function Estoque() {
                 value={buscaHistorico}
                 onChange={(e) => {
                   setBuscaHistorico(e.target.value);
-
-                  setPaginaHistorico(1);
                 }}
               />
             </div>
@@ -1401,8 +1390,6 @@ export default function Estoque() {
               value={tipoHistorico}
               onChange={(e) => {
                 setTipoHistorico(e.target.value);
-
-                setPaginaHistorico(1);
               }}
             >
               <option value="TODOS">Todas as movimentações</option>
@@ -1419,8 +1406,6 @@ export default function Estoque() {
               value={produtoHistorico}
               onChange={(e) => {
                 setProdutoHistorico(e.target.value);
-
-                setPaginaHistorico(1);
               }}
             >
               <option value="">Todos os produtos</option>
@@ -1441,8 +1426,6 @@ export default function Estoque() {
                 value={dataInicial}
                 onChange={(e) => {
                   setDataInicial(e.target.value);
-
-                  setPaginaHistorico(1);
                 }}
               />
             </div>
@@ -1456,8 +1439,6 @@ export default function Estoque() {
                 value={dataFinal}
                 onChange={(e) => {
                   setDataFinal(e.target.value);
-
-                  setPaginaHistorico(1);
                 }}
               />
             </div>
@@ -1613,38 +1594,6 @@ export default function Estoque() {
               </tbody>
             </table>
           </div>
-
-          {/* PAGINACAO DO HISTORICO */}
-
-          {historicoDisponivel && (
-            <div className="est-paginacao">
-              <span>
-                Página {paginaAtualHistorico}
-                {" de "}
-                {totalPaginasHistorico}
-              </span>
-
-              <div>
-                <button
-                  type="button"
-                  className="est-botao secundario"
-                  disabled={paginaAtualHistorico <= 1}
-                  onClick={() => setPaginaHistorico(paginaAtualHistorico - 1)}
-                >
-                  Anterior
-                </button>
-
-                <button
-                  type="button"
-                  className="est-botao secundario"
-                  disabled={paginaAtualHistorico >= totalPaginasHistorico}
-                  onClick={() => setPaginaHistorico(paginaAtualHistorico + 1)}
-                >
-                  Próxima
-                </button>
-              </div>
-            </div>
-          )}
         </section>
       )}
 

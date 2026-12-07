@@ -57,6 +57,7 @@ public class EstoqueService {
     private static final String ESTORNO = "ESTORNO";
 
     private final BloqueioFinanceiroService bloqueioFinanceiroService;
+    private final ReservaEstoqueService reservaEstoqueService;
 
     private final ProdutoRepository produtoRepository;
 
@@ -75,9 +76,11 @@ public class EstoqueService {
             MovimentacaoEstoqueRepository
 
                     movimentacaoEstoqueRepository,
-            BloqueioFinanceiroService bloqueioFinanceiroService) {
+            BloqueioFinanceiroService bloqueioFinanceiroService,
+            ReservaEstoqueService reservaEstoqueService) {
 
         this.bloqueioFinanceiroService = bloqueioFinanceiroService;
+        this.reservaEstoqueService = reservaEstoqueService;
         this.produtoRepository = produtoRepository;
 
         this.pedidoRepository = pedidoRepository;
@@ -122,6 +125,8 @@ public class EstoqueService {
         if (depois.signum() < 0) {
             throw conflito("A movimentacao resultaria em estoque negativo.");
         }
+        reservaEstoqueService.validarSaldoFisico(empresaId, produtoId, depois);
+
         BigDecimal diferenca = normalizar(depois.subtract(antes).abs());
         if (diferenca.signum() == 0) {
             throw erro("O saldo informado ja corresponde ao estoque atual.");
@@ -156,6 +161,8 @@ public class EstoqueService {
             Long empresaId,
 
             Long pedidoId) {
+
+        bloqueioFinanceiroService.bloquear(empresaId);
 
         Pedido pedido = buscarPedido(
 
@@ -193,6 +200,8 @@ public class EstoqueService {
 
         }
 
+        reservaEstoqueService.validarReservasParaBaixa(empresaId, pedidoId);
+
         Map<Long, BigDecimal> quantidades =
 
                 agruparItens(pedido);
@@ -205,6 +214,8 @@ public class EstoqueService {
 
                         quantidades);
 
+        // A liberacao ocorre no servico de pagamento, apos FINALIZADO,
+        // dentro da mesma transacao.
         // Valida todos os produtos antes de movimentar.
 
         for (Map.Entry<Long, BigDecimal> entrada
@@ -348,6 +359,8 @@ public class EstoqueService {
             Long pedidoId,
 
             String motivo) {
+
+        bloqueioFinanceiroService.bloquear(empresaId);
 
         Pedido pedido = buscarPedido(
 

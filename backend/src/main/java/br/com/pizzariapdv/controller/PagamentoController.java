@@ -1,6 +1,11 @@
 package br.com.pizzariapdv.controller;
 
 import br.com.pizzariapdv.model.Pagamento;
+import br.com.pizzariapdv.repository.PedidoRepository;
+import br.com.pizzariapdv.repository.PagamentoRepository;
+import br.com.pizzariapdv.service.BloqueioFinanceiroService;
+import org.springframework.transaction.annotation.Transactional;
+import java.util.LinkedHashMap;
 import br.com.pizzariapdv.security.EmpresaAtual;
 import br.com.pizzariapdv.service.PagamentoService;
 import br.com.pizzariapdv.service.EstornoService;
@@ -34,15 +39,24 @@ public class PagamentoController {
     private final PagamentoService pagamentoService;
     private final EstornoService estornoService;
     private final EmpresaAtual empresaAtual;
+    private final PedidoRepository pedidoRepository;
+    private final PagamentoRepository pagamentoRepository;
+    private final BloqueioFinanceiroService bloqueioFinanceiroService;
 
     public PagamentoController(
             PagamentoService pagamentoService,
             EstornoService estornoService,
-            EmpresaAtual empresaAtual) {
+            EmpresaAtual empresaAtual,
+            PedidoRepository pedidoRepository,
+            PagamentoRepository pagamentoRepository,
+            BloqueioFinanceiroService bloqueioFinanceiroService) {
 
         this.pagamentoService = pagamentoService;
         this.estornoService = estornoService;
         this.empresaAtual = empresaAtual;
+        this.pedidoRepository = pedidoRepository;
+        this.pagamentoRepository = pagamentoRepository;
+        this.bloqueioFinanceiroService = bloqueioFinanceiroService;
     }
 
     // =====================================================
@@ -248,6 +262,114 @@ public class PagamentoController {
                         motivo);
 
         return ResponseEntity.ok(resultado);
+    }
+
+    // =====================================================
+    // OPERACOES FINANCEIRAS COM IDEMPOTENCIA
+    // =====================================================
+
+    public record RequisicaoRecebimento(
+            Long pedidoId, List<ItemPagamento> pagamentos,
+            String chaveIdempotencia) {}
+
+    public record RequisicaoEstornoParcial(
+            Long pedidoId, Long pagamentoId, BigDecimal valor,
+            String motivo, String chaveIdempotencia) {}
+
+    @GetMapping("/pedido/{pedidoId}/resumo")
+    @Transactional
+    public Map<String, Object> resumo(@PathVariable Long pedidoId) {
+        Long empresaId = empresaAtual.idObrigatorio();
+        validarPedidoId(pedidoId);
+        // Leitura consistente com as operacoes financeiras concorrentes.
+        bloqueioFinanceiroService.bloquear(empresaId);
+        var pedido = pedidoRepository.findByIdAndEmpresaId(pedidoId, empresaId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Pedido nao encontrado."));
+        BigDecimal bruto = pagamentoRepository.somarRecebimentosDoPedido(pedidoId, empresaId);
+        BigDecimal estornos = pagamentoRepository.somarEstornosDoPedido(pedidoId, empresaId);
+        BigDecimal saldo = bruto.subtract(estornos);
+        BigDecimal total = pedido.getTotal();
+        boolean cancelado = "CANCELADO".equals(pedido.getStatus());
+        boolean finalizado = "FINALIZADO".equals(pedido.getStatus());
+        boolean inconsistente = saldo.signum() < 0 || saldo.compareTo(total) > 0
+                || (cancelado && saldo.signum() != 0)
+                || (finalizado && saldo.compareTo(total) != 0)
+                || (!cancelado && !finalizado && total.signum() > 0 && saldo.compareTo(total) == 0);
+        Map<String, Object> resultado = new LinkedHashMap<>();
+        resultado.put("pedidoId", pedidoId);
+        resultado.put("status", pedido.getStatus());
+        resultado.put("total", total);
+        resultado.put("totalRecebido", bruto);
+        resultado.put("totalEstornado", estornos);
+        resultado.put("totalPago", saldo);
+        resultado.put("saldoPendente", cancelado ? BigDecimal.ZERO.setScale(2) : total.subtract(saldo).max(BigDecimal.ZERO));
+        resultado.put("saldoInconsistente", inconsistente);
+        resultado.put("quitado", !cancelado && !inconsistente && total.signum() > 0 && saldo.compareTo(total) == 0);
+        return resultado;
+    }
+
+    @PostMapping("/parcial")
+    public ResponseEntity<Map<String, Object>> registrarParcial(
+            @RequestBody RequisicaoRecebimento dados) {
+        var pagamentos = validarRecebimento(dados);
+        return ResponseEntity.ok(pagamentoService.registrarPagamentoParcial(
+                empresaAtual.idObrigatorio(), dados.pedidoId(), pagamentos,
+                dados.chaveIdempotencia().trim()));
+    }
+
+    @PostMapping("/quitacao")
+    public ResponseEntity<Map<String, Object>> quitar(
+            @RequestBody RequisicaoRecebimento dados) {
+        var pagamentos = validarRecebimento(dados);
+        return ResponseEntity.ok(pagamentoService.registrarPagamentoCombinado(
+                empresaAtual.idObrigatorio(), dados.pedidoId(), pagamentos,
+                dados.chaveIdempotencia().trim()));
+    }
+
+    @PostMapping("/estorno/parcial")
+    public ResponseEntity<Map<String, Object>> estornarParcial(
+            @RequestBody RequisicaoEstornoParcial dados,
+            Authentication authentication) {
+        validarPermissaoEstorno(authentication);
+        if (dados == null) throw requisicaoInvalida("Informe os dados do estorno.");
+        validarPedidoId(dados.pedidoId());
+        if (dados.pagamentoId() == null || dados.pagamentoId() <= 0)
+            throw requisicaoInvalida("Informe um pagamentoId valido.");
+        if (dados.valor() == null || dados.valor().signum() <= 0)
+            throw requisicaoInvalida("Informe um valor positivo.");
+        if (dados.motivo() == null || dados.motivo().isBlank() || dados.motivo().trim().length() > 500)
+            throw requisicaoInvalida("Informe um motivo de ate 500 caracteres.");
+        validarChave(dados.chaveIdempotencia());
+        return ResponseEntity.ok(estornoService.estornarPagamentoParcial(
+                empresaAtual.idObrigatorio(), dados.pedidoId(), dados.pagamentoId(),
+                dados.valor(), dados.motivo().trim(), dados.chaveIdempotencia().trim()));
+    }
+
+    private List<PagamentoService.DadosPagamento> validarRecebimento(RequisicaoRecebimento dados) {
+        if (dados == null) throw requisicaoInvalida("Informe os dados do pagamento.");
+        validarPedidoId(dados.pedidoId());
+        validarChave(dados.chaveIdempotencia());
+        if (dados.pagamentos() == null || dados.pagamentos().isEmpty())
+            throw requisicaoInvalida("Informe os pagamentos.");
+        List<PagamentoService.DadosPagamento> pagamentos = new ArrayList<>();
+        for (ItemPagamento item : dados.pagamentos()) {
+            if (item == null || item.valor() == null || item.valor().signum() <= 0)
+                throw requisicaoInvalida("Informe um valor positivo para cada pagamento.");
+            validarForma(item.forma());
+            pagamentos.add(new PagamentoService.DadosPagamento(
+                    item.forma(), item.valor(), item.valorRecebido()));
+        }
+        return pagamentos;
+    }
+
+    private void validarChave(String chave) {
+        if (chave == null || chave.isBlank() || chave.trim().length() > 100)
+            throw requisicaoInvalida("Informe uma chave de idempotencia de ate 100 caracteres.");
+    }
+
+    private ResponseStatusException requisicaoInvalida(String mensagem) {
+        return new ResponseStatusException(HttpStatus.BAD_REQUEST, mensagem);
     }
 
     // =====================================================

@@ -1114,3 +1114,256 @@
 /* =====================================================
    FIM — MODAL PROFISSIONAL DE ESTOQUE
 ===================================================== */
+
+/* Densidade operacional — alinhada ao inventário */
+.meq-fundo {
+  padding: 12px;
+  --meq-borda: #303e4d;
+}
+.meq-modal {
+  max-width: 760px;
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  border-radius: 10px;
+}
+.meq-header {
+  gap: 10px;
+  padding: 10px 14px;
+  align-items: center;
+  background: #202c38;
+}
+.meq-header-icone {
+  width: 36px;
+  height: 36px;
+  border-radius: 7px;
+}
+.meq-header-icone svg {
+  width: 21px;
+  height: 21px;
+}
+.meq-header-dados > span {
+  font-size: 9px;
+  letter-spacing: 0.6px;
+}
+.meq-header-dados h2 {
+  font-size: 18px;
+  margin-top: 1px;
+  letter-spacing: 0;
+  line-height: 1.25;
+}
+.meq-header-dados p {
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.3;
+}
+.meq-fechar {
+  align-self: center;
+  width: 32px;
+  height: 32px;
+}
+.meq-fechar svg {
+  width: 18px;
+  height: 18px;
+}
+.meq-corpo {
+  padding: 12px 14px;
+  gap: 8px;
+}
+.meq-produto {
+  padding: 8px 10px;
+  gap: 9px;
+  border-radius: 8px;
+}
+.meq-produto-icone {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+}
+.meq-produto-icone svg {
+  width: 18px;
+  height: 18px;
+}
+.meq-produto > div:last-child {
+  gap: 2px;
+}
+.meq-produto strong {
+  font-size: 14px;
+  line-height: 1.3;
+}
+.meq-produto span,
+.meq-produto small {
+  font-size: 10px;
+}
+.meq-indicadores {
+  gap: 8px;
+}
+.meq-indicador {
+  min-height: 0;
+  padding: 8px 10px;
+  gap: 3px;
+  border-radius: 8px;
+}
+.meq-indicador > span {
+  font-size: 11px;
+  line-height: 1.3;
+}
+.meq-indicador > strong {
+  font-size: 22px;
+  line-height: 1.15;
+}
+.meq-operacoes {
+  gap: 6px;
+}
+.meq-operacao {
+  flex-direction: row;
+  min-height: 34px;
+  padding: 6px 8px;
+  gap: 6px;
+  font-size: 12px;
+  border-radius: 7px;
+}
+.meq-operacao svg {
+  width: 17px;
+  height: 17px;
+}
+.meq-operacao.ativo {
+  box-shadow: none;
+}
+.meq-campos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px 12px;
+  align-items: start;
+}
+.meq-campos > * {
+  grid-column: 1 / -1;
+}
+.meq-campos > .meq-campo:has(#meq-quantidade) {
+  grid-column: 1 / -1;
+}
+.meq-campos > .meq-campo:has(#meq-motivo) {
+  grid-column: 1;
+}
+.meq-campos > .meq-campo:has(#meq-observacao) {
+  grid-column: 2;
+}
+.meq-campo {
+  gap: 4px;
+}
+.meq-campo > label {
+  font-size: 12px;
+}
+.meq-campo input,
+.meq-campo select,
+.meq-campo textarea {
+  min-height: 36px;
+  padding: 7px 9px;
+  font-size: 13px;
+  border-radius: 7px;
+}
+.meq-campo #meq-quantidade {
+  min-height: 38px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.meq-campo textarea {
+  min-height: 58px;
+  height: 58px;
+  line-height: 1.4;
+}
+.meq-campo small {
+  font-size: 11px;
+  line-height: 1.35;
+}
+.meq-alerta {
+  padding: 7px 9px;
+  gap: 7px;
+  font-size: 12px;
+  line-height: 1.4;
+  border-radius: 7px;
+}
+.meq-alerta > svg {
+  width: 17px;
+  height: 17px;
+}
+.meq-confirmacao {
+  padding: 8px 10px;
+  gap: 8px;
+  align-items: center;
+  border-radius: 7px;
+}
+.meq-confirmacao input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+}
+.meq-confirmacao span {
+  line-height: 1.4;
+}
+.meq-informacao {
+  padding: 6px 8px;
+  gap: 6px;
+}
+.meq-informacao p {
+  line-height: 1.4;
+}
+.meq-rodape {
+  padding: 9px 14px;
+  gap: 8px;
+}
+.meq-botao-secundario,
+.meq-botao-confirmar {
+  min-height: 36px;
+  padding: 7px 13px;
+  font-size: 12px;
+  border-radius: 7px;
+}
+.meq-botao-confirmar:hover:not(:disabled) {
+  transform: none;
+}
+@media (max-width: 600px) {
+  .meq-fundo {
+    padding: 8px;
+  }
+  .meq-modal {
+    max-height: calc(100vh - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+  .meq-header,
+  .meq-corpo,
+  .meq-rodape {
+    padding: 10px;
+  }
+  .meq-campos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .meq-campos > .meq-campo:has(#meq-motivo),
+  .meq-campos > .meq-campo:has(#meq-observacao) {
+    grid-column: 1 / -1;
+  }
+  .meq-campo input,
+  .meq-campo select,
+  .meq-campo textarea {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  .meq-campo #meq-quantidade {
+    min-height: 44px;
+  }
+  .meq-operacao,
+  .meq-botao-secundario,
+  .meq-botao-confirmar {
+    min-height: 44px;
+    min-width: 0;
+  }
+  .meq-fechar {
+    width: 44px;
+    height: 44px;
+  }
+  .meq-indicador {
+    padding: 7px;
+  }
+  .meq-indicador > strong {
+    font-size: 19px;
+  }
+}

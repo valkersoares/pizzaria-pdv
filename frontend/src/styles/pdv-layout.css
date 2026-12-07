@@ -1308,3 +1308,190 @@
     gap: 2px;
   }
 }
+
+/* ETAPA 22.04.08 — Estrutura operacional compacta */
+@media (min-width: 769px) {
+  .pdvo-shell {
+    --pdvo-sidebar-largura: 76px;
+    --pdvo-header-altura: 52px;
+    --pdvo-footer-altura: 24px;
+  }
+  .pdvo-sidebar-marca {
+    min-height: 52px;
+    padding: 4px;
+    gap: 2px;
+  }
+  .pdvo-sidebar-logo {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    box-shadow: none;
+  }
+  .pdvo-sidebar-logo svg {
+    width: 22px;
+    height: 22px;
+  }
+  .pdvo-sidebar-marca-texto {
+    font-size: 10px;
+    letter-spacing: 0.5px;
+  }
+  .pdvo-sidebar-navegacao {
+    padding: 5px;
+    gap: 3px;
+    scrollbar-width: thin;
+  }
+  .pdvo-sidebar-item {
+    min-height: 48px;
+    padding: 5px 2px;
+    gap: 3px;
+    border-radius: 6px;
+  }
+  .pdvo-sidebar-item-icone svg {
+    width: 22px;
+    height: 22px;
+  }
+  .pdvo-sidebar-item-rotulo {
+    font-size: 11px;
+  }
+  .pdvo-sidebar-item-ativo::before {
+    left: -5px;
+    top: 9px;
+    bottom: 9px;
+  }
+  .pdvo-sidebar-inferior {
+    padding: 4px 5px;
+    gap: 2px;
+  }
+  .pdvo-sidebar-divisor {
+    margin: 2px 4px;
+  }
+  .pdvo-sidebar-operador {
+    padding: 3px 2px;
+    gap: 3px;
+  }
+  .pdvo-sidebar-avatar {
+    width: 28px;
+    height: 28px;
+    font-size: 13px;
+  }
+  .pdvo-sidebar-operador-nome {
+    display: none;
+  }
+  .pdvo-header {
+    min-height: 52px;
+    padding: 5px 10px;
+    gap: 10px;
+  }
+  .pdvo-header-esquerda,
+  .pdvo-header-empresa,
+  .pdvo-header-operador {
+    gap: 7px;
+  }
+  .pdvo-header-modulo-icone {
+    width: 34px;
+    height: 34px;
+    border-radius: 7px;
+  }
+  .pdvo-header-modulo-icone svg {
+    width: 21px;
+    height: 21px;
+  }
+  .pdvo-header-titulos h1 {
+    font-size: 17px;
+    letter-spacing: -0.2px;
+  }
+  .pdvo-header-titulos > span {
+    display: none;
+  }
+  .pdvo-header-info-icone {
+    width: 28px;
+    height: 28px;
+    background: transparent;
+    border: 0;
+  }
+  .pdvo-header-info-icone svg,
+  .pdvo-header-operador > svg {
+    width: 18px;
+    height: 18px;
+  }
+  .pdvo-header-info-texto {
+    gap: 1px;
+  }
+  .pdvo-header-info-texto small {
+    font-size: 10px;
+  }
+  .pdvo-header-info-texto strong {
+    font-size: 13px;
+  }
+  .pdvo-header-direita {
+    gap: 10px;
+  }
+  .pdvo-header-relogio {
+    gap: 2px;
+    padding: 0 9px;
+  }
+  .pdvo-header-data {
+    font-size: 11px;
+  }
+  .pdvo-header-hora strong {
+    font-size: 14px;
+  }
+  .pdvo-header-relogio svg {
+    width: 13px;
+    height: 13px;
+  }
+  .pdvo-header-caixa {
+    min-height: 30px;
+    padding: 5px 8px;
+    gap: 5px;
+    font-size: 12px;
+  }
+  .pdvo-header-caixa > svg {
+    width: 16px;
+    height: 16px;
+  }
+  .pdvo-header-acoes {
+    gap: 5px;
+  }
+  .pdvo-header-botao {
+    width: 34px;
+    height: 34px;
+    border-radius: 6px;
+  }
+  .pdvo-header-botao svg {
+    width: 18px;
+    height: 18px;
+  }
+  .pdvo-footer {
+    min-height: 24px;
+    padding: 3px 10px;
+    font-size: 11px;
+  }
+  .pdvo-footer-identidade strong {
+    font-size: 11px;
+  }
+  .pdvo-footer-identidade > span {
+    display: none;
+  }
+  .pdvo-footer-operador {
+    display: none;
+  }
+}
+@media (min-width: 769px) and (max-width: 1200px) {
+  .pdvo-sidebar-operador-nome {
+    display: block;
+    font-size: 10px;
+  }
+  .pdvo-header-direita {
+    gap: 7px;
+  }
+}
+@media (min-width: 769px) and (pointer: coarse) {
+  .pdvo-header-botao {
+    width: 44px;
+    height: 44px;
+  }
+  .pdvo-sidebar-item {
+    min-height: 54px;
+  }
+}

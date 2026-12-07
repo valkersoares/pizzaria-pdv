@@ -171,6 +171,14 @@ function MovimentacaoEstoque({ produto, tipoInicial, aoFechar, aoConcluir }) {
 
   const saldoAtual = paraMilesimos(produto?.estoque);
 
+  const saldoReservado = paraMilesimos(produto?.estoqueReservado);
+  const saldoDisponivel = paraMilesimos(produto?.estoqueDisponivel);
+  const saldosValidos =
+    saldoAtual !== null &&
+    saldoReservado !== null &&
+    saldoDisponivel !== null &&
+    saldoAtual - saldoReservado === saldoDisponivel;
+
   const saldoMinimo = paraMilesimos(produto?.estoqueMinimo);
 
   const quantidadeInformada = paraMilesimos(quantidade);
@@ -206,15 +214,20 @@ function MovimentacaoEstoque({ produto, tipoInicial, aoFechar, aoConcluir }) {
 
   const saldoInsuficiente = novoSaldo !== null && novoSaldo < 0;
 
+  const comprometeReservas =
+    saldosValidos && novoSaldo !== null && novoSaldo < saldoReservado;
+  const disponivelPrevisto =
+    saldosValidos && novoSaldo !== null ? novoSaldo - saldoReservado : null;
+
   const saldoAcimaLimite = novoSaldo !== null && novoSaldo > LIMITE_ESTOQUE;
 
   const saldoSemAlteracao = novoSaldo !== null && novoSaldo === saldoAtual;
 
   const estoqueBaixo =
-    novoSaldo !== null &&
+    disponivelPrevisto !== null &&
     saldoMinimo !== null &&
-    novoSaldo >= 0 &&
-    novoSaldo <= saldoMinimo;
+    disponivelPrevisto >= 0 &&
+    disponivelPrevisto <= saldoMinimo;
 
   // ===================================================
   // VALIDACAO DO MOTIVO
@@ -242,7 +255,8 @@ function MovimentacaoEstoque({ produto, tipoInicial, aoFechar, aoConcluir }) {
     produtoValido &&
     estoqueControlado &&
     produtoAtivo &&
-    saldoAtual !== null &&
+    saldosValidos &&
+    !comprometeReservas &&
     quantidadeValida &&
     motivoValido &&
     !saldoInsuficiente &&
@@ -441,7 +455,8 @@ function MovimentacaoEstoque({ produto, tipoInicial, aoFechar, aoConcluir }) {
           setResultadoIncerto(true);
 
           setErro(
-            "Não foi possível confirmar a movimentação. Feche esta janela, atualize o estoque e consulte o histórico antes de tentar novamente.",
+            (status === 409 ? mensagemErro(error) + " " : "") +
+              "Feche esta janela, atualize o estoque e consulte o histórico antes de tentar novamente.",
           );
         } else {
           setErro(
@@ -494,7 +509,7 @@ function MovimentacaoEstoque({ produto, tipoInicial, aoFechar, aoConcluir }) {
     !produtoValido ||
     !estoqueControlado ||
     !produtoAtivo ||
-    saldoAtual === null;
+    !saldosValidos;
 
   // ===================================================
   // INTERFACE
@@ -586,10 +601,11 @@ function MovimentacaoEstoque({ produto, tipoInicial, aoFechar, aoConcluir }) {
               </div>
             )}
 
-            {saldoAtual === null && (
+            {!saldosValidos && (
               <div className="meq-alerta vermelho" role="alert">
                 <AlertTriangle size={20} />
-                Saldo indisponível. Atualize a listagem de estoque.
+                Saldos físico, reservado ou disponível inválidos. Feche e
+                atualize o estoque.
               </div>
             )}
 
@@ -597,30 +613,30 @@ function MovimentacaoEstoque({ produto, tipoInicial, aoFechar, aoConcluir }) {
 
             <div className="meq-indicadores">
               <div className="meq-indicador">
-                <span>Saldo registrado</span>
+                <span>Estoque físico</span>
 
                 <strong>{formatarQuantidade(saldoAtual)}</strong>
               </div>
 
               <div className="meq-indicador">
-                <span>Estoque mínimo</span>
+                <span>Reservado</span>
 
-                <strong>{formatarQuantidade(saldoMinimo)}</strong>
+                <strong>{formatarQuantidade(saldoReservado)}</strong>
               </div>
 
               <div className="meq-indicador">
-                <span>Saldo previsto</span>
+                <span>Disponível</span>
 
                 <strong
                   className={
-                    saldoInsuficiente || saldoAcimaLimite
+                    !saldosValidos || saldoDisponivel === 0
                       ? "vermelho"
-                      : estoqueBaixo
+                      : saldoMinimo !== null && saldoDisponivel <= saldoMinimo
                         ? "amarelo"
                         : "verde"
                   }
                 >
-                  {formatarQuantidade(novoSaldo)}
+                  {formatarQuantidade(saldoDisponivel)}
                 </strong>
               </div>
             </div>
@@ -677,7 +693,18 @@ function MovimentacaoEstoque({ produto, tipoInicial, aoFechar, aoConcluir }) {
                   onChange={(e) => alterarQuantidade(e.target.value)}
                 />
 
-                <small>Utilize até três casas decimais.</small>
+                <small>
+                  Utilize até três casas decimais.{" "}
+                  {tipo === "SAIDA" &&
+                    `Limite de saída: ${formatarQuantidade(saldoDisponivel)}.`}
+                  {tipo === "AJUSTE" &&
+                    `Saldo físico mínimo permitido: ${formatarQuantidade(saldoReservado)}.`}
+                </small>
+                <small>
+                  Físico previsto: {formatarQuantidade(novoSaldo)} · Disponível
+                  previsto: {formatarQuantidade(disponivelPrevisto)} · Estoque
+                  mínimo: {formatarQuantidade(saldoMinimo)}
+                </small>
               </div>
 
               {tipo === "AJUSTE" && (
@@ -700,6 +727,14 @@ function MovimentacaoEstoque({ produto, tipoInicial, aoFechar, aoConcluir }) {
                 </div>
               )}
 
+              {comprometeReservas && (
+                <div className="meq-alerta vermelho" role="alert">
+                  <AlertTriangle size={20} /> A operação comprometeria as
+                  reservas de pedidos abertos. Preserve pelo menos{" "}
+                  {formatarQuantidade(saldoReservado)} no estoque físico.
+                </div>
+              )}
+
               {saldoAcimaLimite && (
                 <div className="meq-alerta vermelho">
                   O saldo ultrapassa o limite permitido pelo sistema.
@@ -714,8 +749,8 @@ function MovimentacaoEstoque({ produto, tipoInicial, aoFechar, aoConcluir }) {
 
               {estoqueBaixo && !saldoSemAlteracao && quantidadeValida && (
                 <div className="meq-alerta amarelo">
-                  <AlertTriangle size={20} />O saldo previsto ficará no estoque
-                  mínimo ou abaixo.
+                  <AlertTriangle size={20} />O saldo disponível previsto ficará
+                  no estoque mínimo ou abaixo.
                 </div>
               )}
 

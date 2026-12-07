@@ -1,424 +1,286 @@
-/* =====================================================
-   PIZZARIA PDV PRO
-   GERENCIAMENTO DE GRUPOS DE ADICIONAIS
-===================================================== */
-
+/* Grupos de adicionais — interface administrativa */
 .grupos-adicionais-premium {
-  --grupo-azul: #60a5fa;
-  --grupo-verde: #4ade80;
-  --grupo-roxo: #c084fc;
-  --grupo-amarelo: #fbbf24;
-  --grupo-vermelho: #f87171;
-
   min-width: 0;
   width: 100%;
 }
-
-/* =====================================================
-   CABECALHO
-===================================================== */
-
-.grupos-adicionais-premium .prod-header {
-  background: linear-gradient(125deg, #202d39, #19232e 60%, #252139);
-}
-
-.grupos-adicionais-premium .prod-header-icone {
-  color: var(--grupo-roxo);
-  background: rgba(168, 85, 247, 0.12);
-  border-color: rgba(168, 85, 247, 0.25);
-}
-
-/* =====================================================
-   INDICADORES
-===================================================== */
-
 .grupos-adicionais-premium .prod-indicadores {
   grid-template-columns: repeat(6, minmax(0, 1fr));
 }
-
-.grupos-adicionais-premium .prod-indicador:nth-child(1) {
-  --prod-indicador-cor: #60a5fa;
-}
-
-.grupos-adicionais-premium .prod-indicador:nth-child(2) {
-  --prod-indicador-cor: #4ade80;
-}
-
-.grupos-adicionais-premium .prod-indicador:nth-child(3) {
-  --prod-indicador-cor: #94a3b8;
-}
-
-.grupos-adicionais-premium .prod-indicador:nth-child(4) {
-  --prod-indicador-cor: #fbbf24;
-}
-
-.grupos-adicionais-premium .prod-indicador:nth-child(5) {
-  --prod-indicador-cor: #c084fc;
-}
-
-.grupos-adicionais-premium .prod-indicador:nth-child(6) {
-  --prod-indicador-cor: #2dd4bf;
-}
-
-/* =====================================================
-   CONFIGURACOES DO GRUPO
-===================================================== */
-
-.grupo-configuracoes {
+.grupos-adicionais-premium .grupo-configuracoes,
+.grupos-adicionais-premium .grupo-vincular-form {
   display: flex;
   flex-direction: column;
-
-  gap: 18px;
-  padding: 20px;
-
-  background: rgba(15, 23, 42, 0.25);
-
+  gap: 10px;
+  padding: 12px;
   border: 1px solid var(--prod-borda);
-  border-radius: 11px;
+  border-radius: 8px;
+  background: var(--prod-card);
 }
-
 .grupos-adicionais-premium .grupo-configuracoes .cad-sub {
   margin-bottom: 0;
 }
-
-.grupo-configuracoes .cad-sub svg {
-  color: var(--grupo-roxo);
-}
-
-.grupo-configuracoes .cad-linha {
-  align-items: flex-end;
-}
-
-/* =====================================================
-   TIPOS DE GRUPOS
-===================================================== */
-
-.grupo-tipo {
+.grupos-adicionais-premium .grupo-tipo,
+.grupos-adicionais-premium .grupo-status,
+.grupos-adicionais-premium .grupo-limite,
+.grupos-adicionais-premium .grupo-contador {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-
-  gap: 6px;
-  padding: 6px 10px;
-
-  border: 1px solid transparent;
-  border-radius: 6px;
-
-  font-size: 10px;
-  font-weight: 750;
-  white-space: nowrap;
-}
-
-.grupo-tipo.obrigatorio {
-  color: #fbbf24;
-  background: rgba(251, 191, 36, 0.1);
-  border-color: rgba(251, 191, 36, 0.22);
-}
-
-.grupo-tipo.opcional {
-  color: #93c5fd;
-  background: rgba(59, 130, 246, 0.1);
-  border-color: rgba(59, 130, 246, 0.22);
-}
-
-/* =====================================================
-   LIMITES DE SELECAO
-===================================================== */
-
-.grupo-limites {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-
-  white-space: nowrap;
-}
-
-.grupo-limite {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-
-  min-width: 30px;
-  padding: 6px 9px;
-
-  color: var(--prod-texto);
-  background: var(--prod-card);
-
+  padding: 4px 8px;
   border: 1px solid var(--prod-borda);
-  border-radius: 6px;
-
+  border-radius: 5px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 650;
+  white-space: nowrap;
 }
-
-.grupo-limite-separador {
+.grupos-adicionais-premium .grupo-tipo.obrigatorio {
+  color: #fbbf24;
+}
+.grupos-adicionais-premium .grupo-tipo.opcional {
+  color: var(--prod-texto);
+}
+.grupos-adicionais-premium .grupo-status.ativo {
+  color: #4ade80;
+}
+.grupos-adicionais-premium .grupo-status.inativo {
+  color: var(--prod-secundario);
+}
+.grupos-adicionais-premium .grupo-limites {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.grupos-adicionais-premium .grupo-limite-separador {
   color: var(--prod-secundario);
   font-size: 11px;
 }
-
-/* =====================================================
-   DESCRICAO DOS GRUPOS
-===================================================== */
-
-.grupo-nome {
+.grupos-adicionais-premium .grupo-nome {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 3px;
 }
-
-.grupo-nome strong {
+.grupos-adicionais-premium .grupo-nome strong {
   color: var(--prod-texto);
   font-size: 13px;
-  font-weight: 700;
 }
-
-.grupo-descricao {
+.grupos-adicionais-premium .grupo-descricao {
   color: var(--prod-secundario);
-  font-size: 11px;
-  line-height: 1.5;
+  font-size: 12px;
   overflow-wrap: anywhere;
 }
-
-/* =====================================================
-   PAINEL DE VINCULOS
-===================================================== */
-
-.grupo-vinculos {
+.grupos-adicionais-premium .grupo-vinculos {
   display: flex;
   flex-direction: column;
-
-  gap: 20px;
+  gap: 10px;
   min-width: 0;
 }
-
-.grupo-vinculos-header {
+.grupos-adicionais-premium .grupo-vinculos-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-
-  gap: 15px;
-  padding-bottom: 17px;
-
+  gap: 10px;
+  padding-bottom: 10px;
   border-bottom: 1px solid var(--prod-borda);
 }
-
-.grupo-vinculos-identidade {
+.grupos-adicionais-premium .grupo-vinculos-identidade {
   display: flex;
   align-items: center;
-  gap: 13px;
-
+  gap: 10px;
   min-width: 0;
 }
-
-.grupo-vinculos-icone {
+.grupos-adicionais-premium .grupo-vinculos-icone {
   display: grid;
   place-items: center;
-
-  width: 46px;
-  height: 46px;
-
+  width: 36px;
+  height: 36px;
   flex-shrink: 0;
-
-  color: var(--grupo-roxo);
-  background: rgba(168, 85, 247, 0.12);
-
-  border: 1px solid rgba(168, 85, 247, 0.22);
-  border-radius: 10px;
+  border: 1px solid var(--prod-borda);
+  border-radius: 7px;
 }
-
-.grupo-vinculos-identidade h3 {
-  color: var(--prod-texto);
-  font-size: 17px;
+.grupos-adicionais-premium .grupo-vinculos-identidade h3 {
+  font-size: 16px;
   overflow-wrap: anywhere;
 }
-
-.grupo-vinculos-identidade p {
-  margin-top: 5px;
-
+.grupos-adicionais-premium .grupo-vinculos-identidade p {
+  font-size: 12px;
   color: var(--prod-secundario);
+}
+.grupos-adicionais-premium :is(.grupo-informacao, .grupo-alerta) {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--prod-borda);
+  border-radius: 7px;
   font-size: 12px;
   line-height: 1.5;
 }
-
-/* =====================================================
-   FORMULARIO DE VINCULACAO
-===================================================== */
-
-.grupo-vincular-form {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-
-  padding: 18px;
-
-  background: rgba(15, 23, 42, 0.25);
-
-  border: 1px solid var(--prod-borda);
-  border-radius: 10px;
-}
-
-.grupo-vincular-form .cad-linha {
-  align-items: flex-end;
-}
-
-.grupo-vincular-form .botao {
-  min-height: 44px;
-}
-
-/* =====================================================
-   INFORMACOES E ALERTAS
-===================================================== */
-
-.grupo-informacao {
-  display: flex;
-  align-items: flex-start;
-  gap: 11px;
-
-  padding: 14px;
-
-  color: #93c5fd;
-  background: rgba(59, 130, 246, 0.07);
-
-  border: 1px solid rgba(59, 130, 246, 0.2);
-  border-radius: 9px;
-
-  font-size: 12px;
-  line-height: 1.6;
-}
-
-.grupo-informacao svg {
+.grupos-adicionais-premium :is(.grupo-informacao, .grupo-alerta) svg {
   flex-shrink: 0;
 }
-
-.grupo-alerta {
-  display: flex;
-  align-items: flex-start;
-  gap: 11px;
-
-  padding: 14px;
-
+.grupos-adicionais-premium .grupo-alerta {
   color: #fde68a;
-  background: rgba(251, 191, 36, 0.07);
-
-  border: 1px solid rgba(251, 191, 36, 0.22);
-  border-radius: 9px;
-
-  font-size: 12px;
-  line-height: 1.6;
 }
-
-.grupo-alerta svg {
-  flex-shrink: 0;
+.grupos-adicionais-premium .grupo-informacao {
+  color: var(--prod-texto);
 }
-
-/* =====================================================
-   CONTADORES
-===================================================== */
-
-.grupo-contador {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-
-  min-width: 30px;
-  padding: 6px 10px;
-
-  color: #c4b5fd;
-  background: rgba(168, 85, 247, 0.1);
-
-  border: 1px solid rgba(168, 85, 247, 0.2);
+.grupos-adicionais-premium .grupo-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 64px;
+  padding: 8px 10px;
+  color: var(--prod-texto);
+  background: var(--prod-fundo);
+  border: 1px solid var(--prod-borda);
   border-radius: 7px;
-
-  font-size: 12px;
-  font-weight: 750;
+  font: inherit;
+  resize: vertical;
 }
-
-/* =====================================================
-   TABELAS
-===================================================== */
-
-.grupos-adicionais-premium .tabela {
-  min-width: 850px;
+.grupos-adicionais-premium .grupo-ordem-input {
+  max-width: 85px;
 }
-
-.grupos-adicionais-premium .grupo-vinculos .tabela {
-  min-width: 650px;
-}
-
 .grupos-adicionais-premium .cad-acoes {
   flex-wrap: wrap;
 }
-
-.grupo-ordem-input {
-  max-width: 85px;
+.grupos-adicionais-premium .tabela {
+  min-width: 850px;
 }
-
-/* =====================================================
-   RESPONSIVIDADE
-===================================================== */
-
-@media (max-width: 1350px) {
+.grupos-adicionais-premium .grupo-vinculos .tabela {
+  min-width: 650px;
+}
+[data-tema="gestao-claro"] .grupos-adicionais-premium .prod-header {
+  background: #f8f9fb;
+  border-color: #d1d5db;
+}
+[data-tema="gestao-claro"]
+  .grupos-adicionais-premium
+  :is(.prod-header-icone, .grupo-vinculos-icone) {
+  color: #b91c1c;
+  background: #edf0f3;
+  border-color: #d1d5db;
+}
+[data-tema="gestao-claro"] .grupos-adicionais-premium .prod-indicador {
+  --prod-indicador-cor: #3d4652;
+  background: #f8f9fb;
+  border-color: #d1d5db;
+  min-height: 48px;
+  padding: 8px 10px;
+}
+[data-tema="gestao-claro"] .grupos-adicionais-premium .prod-indicador strong {
+  color: #1e293b;
+}
+[data-tema="gestao-claro"]
+  .grupos-adicionais-premium
+  :is(
+    .grupo-configuracoes,
+    .grupo-vincular-form,
+    .grupo-limite,
+    .grupo-contador
+  ) {
+  background: #edf0f3;
+  color: #1e293b;
+  border-color: #d1d5db;
+}
+[data-tema="gestao-claro"] .grupos-adicionais-premium .grupo-tipo.obrigatorio {
+  color: #854d0e;
+  background: #fef3c7;
+  border-color: #e7cf90;
+}
+[data-tema="gestao-claro"] .grupos-adicionais-premium .grupo-tipo.opcional {
+  color: #475569;
+  background: #edf0f3;
+}
+[data-tema="gestao-claro"] .grupos-adicionais-premium .grupo-status.ativo {
+  color: #166534;
+  background: #dcfce7;
+  border-color: #bbf7d0;
+}
+[data-tema="gestao-claro"] .grupos-adicionais-premium .grupo-status.inativo {
+  color: #475569;
+  background: #edf0f3;
+}
+[data-tema="gestao-claro"] .grupos-adicionais-premium .grupo-alerta {
+  color: #854d0e;
+  background: #fffbeb;
+  border-color: #e7cf90;
+}
+[data-tema="gestao-claro"]
+  .grupos-adicionais-premium
+  .grupo-alerta[role="alert"] {
+  color: #991b1b;
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+[data-tema="gestao-claro"] .grupos-adicionais-premium .grupo-informacao {
+  color: #334155;
+  background: #edf0f3;
+  border-color: #d1d5db;
+}
+[data-tema="gestao-claro"]
+  .grupos-adicionais-premium
+  .grupo-informacao[role="status"] {
+  color: #166534;
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+[data-tema="gestao-claro"]
+  .grupos-adicionais-premium
+  :is(.grupo-textarea, .grupo-ordem-input) {
+  color: #1e293b;
+  background: #fafbfc;
+  border: 1px solid #d1d5db;
+  color-scheme: light;
+}
+[data-tema="gestao-claro"] .grupos-adicionais-premium .prod-tabela-scroll {
+  max-height: none;
+  overflow-x: auto;
+}
+[data-tema="gestao-claro"] .grupos-adicionais-premium .tabela thead th {
+  background: #3d4652;
+  color: #fff;
+}
+[data-tema="gestao-claro"] .grupos-adicionais-premium .tabela tbody tr {
+  background: #fafbfc;
+}
+[data-tema="gestao-claro"]
+  .grupos-adicionais-premium
+  .tabela
+  tbody
+  tr:nth-child(even) {
+  background: #f0f2f5;
+}
+[data-tema="gestao-claro"] .grupos-adicionais-premium .botao:not(.botao-claro) {
+  background: #b91c1c;
+  color: #fff;
+  border-color: #b91c1c;
+}
+[data-tema="gestao-claro"]
+  .grupos-adicionais-premium
+  .rodape-form
+  .botao[type="submit"] {
+  background: #166534;
+  border-color: #166534;
+}
+@media (max-width: 1100px) {
   .grupos-adicionais-premium .prod-indicadores {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-
 @media (max-width: 768px) {
   .grupos-adicionais-premium .prod-indicadores {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
-  .grupo-configuracoes {
-    padding: 15px;
-  }
-
-  .grupo-vincular-form {
-    padding: 15px;
-  }
-
-  .grupo-vinculos-header {
-    align-items: flex-start;
-  }
-
-  .grupo-vincular-form .botao {
+  .grupos-adicionais-premium .grupo-vincular-form .botao {
     width: 100%;
   }
-}
-
-@media (max-width: 480px) {
-  .grupos-adicionais-premium .prod-indicador:last-child {
-    grid-column: auto;
-  }
-
-  .grupo-configuracoes {
-    padding: 12px;
-  }
-
-  .grupo-vincular-form {
-    padding: 12px;
-  }
-
-  .grupo-vinculos-header > .botao {
-    width: 100%;
-  }
-
-  .grupo-vinculos-identidade h3 {
-    font-size: 15px;
-  }
-
-  .grupo-vinculos-icone {
-    width: 40px;
-    height: 40px;
+  .grupos-adicionais-premium .botao {
+    min-height: 44px;
   }
 }
-
 @media (max-width: 350px) {
   .grupos-adicionais-premium .prod-indicadores {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: 1fr;
   }
 }
-
-/* =====================================================
-   FIM - GRUPOS DE ADICIONAIS
-===================================================== */

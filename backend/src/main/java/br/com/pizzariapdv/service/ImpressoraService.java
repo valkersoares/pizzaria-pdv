@@ -1,6 +1,8 @@
 package br.com.pizzariapdv.service;
 
 import br.com.pizzariapdv.config.ImpressoraConfig;
+import br.com.pizzariapdv.security.EmpresaAtual;
+import org.springframework.transaction.annotation.Transactional;
 import br.com.pizzariapdv.model.*;
 import br.com.pizzariapdv.repository.*;
 import org.slf4j.Logger;
@@ -22,11 +24,11 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 @Service
+@Transactional(readOnly = true)
 public class ImpressoraService {
 
     private static final Logger log = LoggerFactory.getLogger(ImpressoraService.class);
 
-    private static final int LARGURA = 48;
 
     private static final byte[] ESC_INIT    = {0x1B, 0x40};
     private static final byte[] NEGRITO_ON  = {0x1B, 0x45, 0x01};
@@ -44,6 +46,7 @@ public class ImpressoraService {
     private final ClienteRepository clienteRepository;
     private final EmpresaRepository empresaRepository;
     private final ImpressoraConfig config;
+    private final EmpresaAtual empresaAtual;
 
     public ImpressoraService(PedidoRepository pedidoRepository,
                              ProdutoRepository produtoRepository,
@@ -52,7 +55,7 @@ public class ImpressoraService {
                              AdicionalRepository adicionalRepository,
                              ClienteRepository clienteRepository,
                              EmpresaRepository empresaRepository,
-                             ImpressoraConfig config) {
+                             ImpressoraConfig config, EmpresaAtual empresaAtual) {
         this.pedidoRepository = pedidoRepository;
         this.produtoRepository = produtoRepository;
         this.saborRepository = saborRepository;
@@ -61,6 +64,7 @@ public class ImpressoraService {
         this.clienteRepository = clienteRepository;
         this.empresaRepository = empresaRepository;
         this.config = config;
+        this.empresaAtual = empresaAtual;
     }
 
     // =================================================================
@@ -68,7 +72,8 @@ public class ImpressoraService {
     // =================================================================
 
     public String montarCupom(Long pedidoId) {
-        Pedido pedido = pedidoRepository.findById(pedidoId)
+        final int largura = config.getLarguraCaracteres();
+        Pedido pedido = pedidoRepository.findByIdAndEmpresaId(pedidoId, empresaAtual.idObrigatorio())
                 .orElseThrow(() -> new IllegalArgumentException("Pedido nao encontrado: " + pedidoId));
 
         StringBuilder t = new StringBuilder();
@@ -81,13 +86,14 @@ public class ImpressoraService {
             }
         }
 
-        t.append(centro(empresa)).append("\n");
-        t.append(centro("SISTEMA PDV")).append("\n");
-        t.append(repetir('=', LARGURA)).append("\n");
+        t.append(centro(empresa, largura)).append("\n");
+        t.append(centro("COMPROVANTE NAO FISCAL", largura)).append("\n");
+        t.append(repetir('=', largura)).append("\n");
 
-        String quando = LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+        LocalDateTime dataVenda = pedido.getFinalizadoEm() != null ? pedido.getFinalizadoEm() : pedido.getCriadoEm();
+        String quando = dataVenda == null ? "Data indisponivel" : dataVenda.format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
         t.append("PEDIDO N. ").append(pedido.getId())
-         .append(espacosAte(("PEDIDO N. " + pedido.getId()).length(), LARGURA - quando.length() - 1))
+         .append(espacosAte(("PEDIDO N. " + pedido.getId()).length(), largura - quando.length() - 1))
          .append(quando).append("\n");
 
         String tipo = pedido.getTipo() == null ? "MESA" : pedido.getTipo();
@@ -101,26 +107,29 @@ public class ImpressoraService {
         if (pedido.getClienteNome() != null && !pedido.getClienteNome().isBlank()) {
             t.append("Cliente: ").append(pedido.getClienteNome()).append("\n");
         }
-        if (pedido.getClienteId() != null) {
-            Cliente c = clienteRepository.findById(pedido.getClienteId()).orElse(null);
+        else if (pedido.getClienteId() != null) {
+            Cliente c = clienteRepository.findById(pedido.getClienteId())
+                            .filter(registro -> pedido.getEmpresaId().equals(registro.getEmpresaId())).orElse(null);
             if (c != null && c.getNome() != null) {
                 t.append("Cliente: ").append(c.getNome()).append("\n");
             }
         }
-        t.append(repetir('-', LARGURA)).append("\n");
+        t.append(repetir('-', largura)).append("\n");
 
         List<ItemPedido> itens = pedido.getItens();
         if (itens != null) {
             for (ItemPedido item : itens) {
                 String nome = "Item";
                 if (item.getProdutoId() != null) {
-                    Produto p = produtoRepository.findById(item.getProdutoId()).orElse(null);
+                    Produto p = produtoRepository.findById(item.getProdutoId())
+                            .filter(registro -> pedido.getEmpresaId().equals(registro.getEmpresaId())).orElse(null);
                     if (p != null && p.getNome() != null) nome = p.getNome();
                 }
 
                 String tamanho = "";
                 if (item.getTamanhoId() != null) {
-                    Tamanho tam = tamanhoRepository.findById(item.getTamanhoId()).orElse(null);
+                    Tamanho tam = tamanhoRepository.findById(item.getTamanhoId())
+                            .filter(registro -> pedido.getEmpresaId().equals(registro.getEmpresaId())).orElse(null);
                     if (tam != null && tam.getNome() != null) tamanho = " (" + tam.getNome() + ")";
                 }
 
@@ -128,13 +137,12 @@ public class ImpressoraService {
                 String valor = dinheiro(item.getTotal());
                 String esquerda = qtd + "x " + nome + tamanho;
 
-                t.append(esquerda)
-                 .append(espacosAte(esquerda.length(), LARGURA - valor.length()))
-                 .append(valor).append("\n");
+                t.append(linhaValor(esquerda, valor, largura)).append("\n");
 
                 if (item.getAdicionais() != null) {
                     for (ItemAdicional ia : item.getAdicionais()) {
-                        Adicional ad = adicionalRepository.findById(ia.getAdicionalId()).orElse(null);
+                        Adicional ad = adicionalRepository.findById(ia.getAdicionalId())
+                            .filter(registro -> pedido.getEmpresaId().equals(registro.getEmpresaId())).orElse(null);
                         if (ad != null) t.append("   + ").append(ad.getNome()).append("\n");
                     }
                 }
@@ -144,42 +152,55 @@ public class ImpressoraService {
             }
         }
 
-        t.append(repetir('-', LARGURA)).append("\n");
+        t.append(repetir('-', largura)).append("\n");
 
         t.append("Subtotal")
-         .append(espacosAte("Subtotal".length(), LARGURA - dinheiro(pedido.getSubtotal()).length()))
+         .append(espacosAte("Subtotal".length(), largura - dinheiro(pedido.getSubtotal()).length()))
          .append(dinheiro(pedido.getSubtotal())).append("\n");
 
         if (pedido.getTaxaEntrega() != null && pedido.getTaxaEntrega().doubleValue() > 0) {
             String v = dinheiro(pedido.getTaxaEntrega());
             t.append("Taxa de entrega")
-             .append(espacosAte("Taxa de entrega".length(), LARGURA - v.length()))
+             .append(espacosAte("Taxa de entrega".length(), largura - v.length()))
              .append(v).append("\n");
         }
         if (pedido.getDesconto() != null && pedido.getDesconto().doubleValue() > 0) {
             String v = dinheiro(pedido.getDesconto());
             t.append("Desconto")
-             .append(espacosAte("Desconto".length(), LARGURA - v.length()))
+             .append(espacosAte("Desconto".length(), largura - v.length() - 1))
              .append("-").append(v).append("\n");
         }
 
-        t.append(repetir('=', LARGURA)).append("\n");
+        t.append(repetir('=', largura)).append("\n");
         String total = dinheiro(pedido.getTotal());
         t.append("TOTAL")
-         .append(espacosAte("TOTAL".length(), LARGURA - total.length()))
+         .append(espacosAte("TOTAL".length(), largura - total.length()))
          .append(total).append("\n");
-        t.append(repetir('=', LARGURA)).append("\n");
+        t.append(repetir('=', largura)).append("\n");
 
         if (pedido.getObservacao() != null && !pedido.getObservacao().isBlank()) {
             t.append("Obs: ").append(pedido.getObservacao()).append("\n");
-            t.append(repetir('-', LARGURA)).append("\n");
+            t.append(repetir('-', largura)).append("\n");
         }
 
-        t.append(centro("Obrigado pela preferencia!")).append("\n");
-        t.append(centro("Volte sempre")).append("\n");
+        if (pedido.getPagamentos() != null && !pedido.getPagamentos().isEmpty()) {
+            t.append(repetir('-', largura)).append("\n");
+            t.append("PAGAMENTOS REGISTRADOS\n");
+            for (Pagamento pagamento : pedido.getPagamentos()) {
+                String forma = String.valueOf(pagamento.getForma());
+                String valor = dinheiro(pagamento.getValor());
+                t.append(linhaValor(forma, valor, largura)).append("\n");
+                if (pagamento.getTroco() != null && pagamento.getTroco().signum() > 0) {
+                    t.append("Troco: ").append(dinheiro(pagamento.getTroco())).append("\n");
+                }
+            }
+        }
+        t.append("Situacao: ").append(pedido.getStatus()).append("\n");
+        t.append(centro("Obrigado pela preferencia!", largura)).append("\n");
+        t.append(centro("Volte sempre", largura)).append("\n");
         t.append("\n\n\n");
 
-        return t.toString();
+        return ajustarLinhas(t.toString(), largura);
     }
 
     // =================================================================
@@ -188,16 +209,17 @@ public class ImpressoraService {
 
     /** Via da cozinha: so o que precisa ser preparado, sem valores. */
     public String montarCupomCozinha(Long pedidoId) {
-        Pedido pedido = pedidoRepository.findById(pedidoId)
+        final int largura = config.getLarguraCaracteres();
+        Pedido pedido = pedidoRepository.findByIdAndEmpresaId(pedidoId, empresaAtual.idObrigatorio())
                 .orElseThrow(() -> new IllegalArgumentException("Pedido nao encontrado: " + pedidoId));
 
         StringBuilder t = new StringBuilder();
-        t.append(centro("COZINHA")).append("\n");
-        t.append(repetir('=', LARGURA)).append("\n");
+        t.append(centro("COZINHA", largura)).append("\n");
+        t.append(repetir('=', largura)).append("\n");
 
         String quando = LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM HH:mm"));
         t.append("PEDIDO N. ").append(pedido.getId())
-         .append(espacosAte(("PEDIDO N. " + pedido.getId()).length(), LARGURA - quando.length() - 1))
+         .append(espacosAte(("PEDIDO N. " + pedido.getId()).length(), largura - quando.length() - 1))
          .append(quando).append("\n");
 
         if (pedido.getMesaId() != null) {
@@ -209,18 +231,20 @@ public class ImpressoraService {
         if (pedido.getClienteNome() != null && !pedido.getClienteNome().isBlank()) {
             t.append("Cliente: ").append(pedido.getClienteNome()).append("\n");
         }
-        t.append(repetir('-', LARGURA)).append("\n");
+        t.append(repetir('-', largura)).append("\n");
 
         if (pedido.getItens() != null) {
             for (ItemPedido item : pedido.getItens()) {
                 String nome = "Item";
                 if (item.getProdutoId() != null) {
-                    Produto p = produtoRepository.findById(item.getProdutoId()).orElse(null);
+                    Produto p = produtoRepository.findById(item.getProdutoId())
+                            .filter(registro -> pedido.getEmpresaId().equals(registro.getEmpresaId())).orElse(null);
                     if (p != null && p.getNome() != null) nome = p.getNome();
                 }
                 String tamanho = "";
                 if (item.getTamanhoId() != null) {
-                    Tamanho tam = tamanhoRepository.findById(item.getTamanhoId()).orElse(null);
+                    Tamanho tam = tamanhoRepository.findById(item.getTamanhoId())
+                            .filter(registro -> pedido.getEmpresaId().equals(registro.getEmpresaId())).orElse(null);
                     if (tam != null && tam.getNome() != null) tamanho = " (" + tam.getNome() + ")";
                 }
                 int qtd = item.getQuantidade() == null ? 1 : item.getQuantidade();
@@ -229,7 +253,8 @@ public class ImpressoraService {
 
                 if (item.getAdicionais() != null) {
                     for (ItemAdicional ia : item.getAdicionais()) {
-                        Adicional ad = adicionalRepository.findById(ia.getAdicionalId()).orElse(null);
+                        Adicional ad = adicionalRepository.findById(ia.getAdicionalId())
+                            .filter(registro -> pedido.getEmpresaId().equals(registro.getEmpresaId())).orElse(null);
                         if (ad != null) t.append("   + ").append(ad.getNome()).append("\n");
                     }
                 }
@@ -240,10 +265,10 @@ public class ImpressoraService {
             }
         }
 
-        t.append(repetir('-', LARGURA)).append("\n");
-        t.append(centro("PREPARAR")).append("\n");
+        t.append(repetir('-', largura)).append("\n");
+        t.append(centro("PREPARAR", largura)).append("\n");
         t.append("\n\n\n");
-        return t.toString();
+        return ajustarLinhas(t.toString(), largura);
     }
 
     // =================================================================
@@ -263,23 +288,24 @@ public class ImpressoraService {
 
     /** Cupom de teste, sem precisar de pedido. */
     public String imprimirTeste() {
+        final int largura = config.getLarguraCaracteres();
         StringBuilder t = new StringBuilder();
-        t.append(centro("SISTEMA PDV")).append("\n");
-        t.append(repetir('=', LARGURA)).append("\n");
-        t.append(centro("TESTE DE IMPRESSAO")).append("\n");
-        t.append(repetir('-', LARGURA)).append("\n");
+        t.append(centro("SISTEMA PDV", largura)).append("\n");
+        t.append(repetir('=', largura)).append("\n");
+        t.append(centro("TESTE DE IMPRESSAO", largura)).append("\n");
+        t.append(repetir('-', largura)).append("\n");
         String quando = LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss"));
         t.append("Data: ").append(quando).append("\n");
         t.append("Modo: ").append(config.getModo()).append("\n");
         t.append("Impressora: ").append(config.getNome() == null || config.getNome().isEmpty()
                 ? "(nao escolhida)" : config.getNome()).append("\n");
-        t.append(repetir('-', LARGURA)).append("\n");
-        t.append(centro("Se voce esta lendo isto,")).append("\n");
-        t.append(centro("a impressora esta funcionando.")).append("\n");
-        t.append(repetir('=', LARGURA)).append("\n");
+        t.append(repetir('-', largura)).append("\n");
+        t.append(centro("Se voce esta lendo isto,", largura)).append("\n");
+        t.append(centro("a impressora esta funcionando.", largura)).append("\n");
+        t.append(repetir('=', largura)).append("\n");
         t.append("\n\n\n");
 
-        return enviar(t.toString());
+        return enviar(ajustarLinhas(t.toString(), largura));
     }
 
     /** Envia um texto pronto conforme a configuracao salva. */
@@ -323,7 +349,7 @@ public class ImpressoraService {
             javax.print.attribute.PrintRequestAttributeSet atributos =
                     new javax.print.attribute.HashPrintRequestAttributeSet();
             javax.print.Doc doc = new javax.print.SimpleDoc(
-                    new java.io.ByteArrayInputStream(dados),
+                    dados,
                     javax.print.DocFlavor.BYTE_ARRAY.AUTOSENSE, null);
             job.print(doc, atributos);
 
@@ -367,7 +393,7 @@ public class ImpressoraService {
         try {
             Path pasta = Paths.get("cupons");
             Files.createDirectories(pasta);
-            String nome = "cupom-" + System.currentTimeMillis() + ".txt";
+            String nome = "cupom-" + java.util.UUID.randomUUID() + ".txt";
             Path destino = pasta.resolve(nome);
             Files.writeString(destino, cupom, StandardCharsets.UTF_8);
             log.info("Cupom salvo em {}", destino.toAbsolutePath());
@@ -383,9 +409,6 @@ public class ImpressoraService {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         try {
             out.write(ESC_INIT);
-            out.write(CENTRALIZA);
-            out.write(repetirCc("=", LARGURA).getBytes(StandardCharsets.UTF_8));
-            out.write(0x0A);
             out.write(ESQUERDA);
 
             out.write(cupom.getBytes(StandardCharsets.UTF_8));
@@ -398,16 +421,35 @@ public class ImpressoraService {
         return out.toByteArray();
     }
 
-    private String repetirCc(String s, int n) {
-        StringBuilder b = new StringBuilder();
-        for (int i = 0; i < n; i++) b.append(s);
-        return b.toString();
+    private String linhaValor(String rotulo, String valor, int largura) {
+        if (rotulo.length() + valor.length() + 1 <= largura) {
+            return rotulo + espacos(largura - rotulo.length() - valor.length()) + valor;
+        }
+        return rotulo + "\n" + espacos(Math.max(0, largura - valor.length())) + valor;
     }
 
-    private String centro(String texto) {
+    private String ajustarLinhas(String texto, int largura) {
+        StringBuilder resultado = new StringBuilder();
+        String[] linhas = texto.split("\n", -1);
+        for (int i = 0; i < linhas.length; i++) {
+            String linha = linhas[i].replaceAll("[\\p{Cntrl}]", " ");
+            while (linha.length() > largura) {
+                int corte = linha.lastIndexOf(' ', largura);
+                if (corte <= 0 || linha.substring(0, corte).isBlank()) corte = largura;
+                if (Character.isHighSurrogate(linha.charAt(corte - 1))) corte--;
+                resultado.append(linha.substring(0, corte).stripTrailing()).append('\n');
+                linha = linha.substring(corte).stripLeading();
+            }
+            resultado.append(linha);
+            if (i < linhas.length - 1) resultado.append('\n');
+        }
+        return resultado.toString();
+    }
+
+    private String centro(String texto, int largura) {
         if (texto == null) return "";
-        if (texto.length() >= LARGURA) return texto;
-        int espaco = (LARGURA - texto.length()) / 2;
+        if (texto.length() >= largura) return texto;
+        int espaco = (largura - texto.length()) / 2;
         return espacos(espaco) + texto;
     }
 

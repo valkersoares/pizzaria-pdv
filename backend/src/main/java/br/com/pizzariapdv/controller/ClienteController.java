@@ -2,8 +2,13 @@ package br.com.pizzariapdv.controller;
 
 import br.com.pizzariapdv.model.Cliente;
 import br.com.pizzariapdv.repository.ClienteRepository;
+import br.com.pizzariapdv.security.EmpresaAtual;
+
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -12,63 +17,184 @@ import java.util.List;
 public class ClienteController {
 
     private final ClienteRepository repository;
+    private final EmpresaAtual empresaAtual;
 
-    public ClienteController(ClienteRepository repository) {
+    public ClienteController(
+            ClienteRepository repository,
+            EmpresaAtual empresaAtual
+    ) {
         this.repository = repository;
+        this.empresaAtual = empresaAtual;
     }
 
-    // GET /api/clientes
-    // GET /api/clientes?empresaId=1
-    // GET /api/clientes?empresaId=1&nome=maria
+    // Listagem exclusiva da empresa autenticada
     @GetMapping
-    public List<Cliente> listar(@RequestParam(required = false) Long empresaId,
-                                @RequestParam(required = false) String nome) {
-        if (empresaId != null && nome != null && !nome.isBlank()) {
-            return repository.findByEmpresaIdAndNomeContainingIgnoreCase(empresaId, nome);
+    public List<Cliente> listar(
+            @RequestParam(required = false) String nome
+    ) {
+        Long empresaId = empresaAtual.idObrigatorio();
+
+        if (nome != null && !nome.isBlank()) {
+            return repository
+                    .findByEmpresaIdAndNomeContainingIgnoreCaseOrderByNomeAsc(
+                            empresaId,
+                            nome.trim(),
+                            PageRequest.of(0, 50)
+                    );
         }
-        if (empresaId != null) {
-            return repository.findByEmpresaId(empresaId);
-        }
-        return repository.findAll();
+
+        return repository.findByEmpresaIdOrderByNomeAsc(empresaId);
     }
 
+    // Pesquisa rápida para o PDV
+    @GetMapping("/pesquisa")
+    public List<Cliente> pesquisar(
+            @RequestParam(defaultValue = "") String termo
+    ) {
+        Long empresaId = empresaAtual.idObrigatorio();
+
+        String pesquisa = termo.trim();
+
+        if (pesquisa.length() < 2) {
+            return List.of();
+        }
+
+        if (pesquisa.length() > 100) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Termo de pesquisa muito longo."
+            );
+        }
+
+        return repository
+                .findByEmpresaIdAndNomeContainingIgnoreCaseOrEmpresaIdAndTelefoneContainingOrderByNomeAsc(
+                        empresaId,
+                        pesquisa,
+                        empresaId,
+                        pesquisa,
+                        PageRequest.of(0, 20)
+                );
+    }
+
+    // Consulta segura por ID
     @GetMapping("/{id}")
-    public ResponseEntity<Cliente> buscar(@PathVariable Long id) {
-        return repository.findById(id)
+    public ResponseEntity<Cliente> buscar(
+            @PathVariable Long id
+    ) {
+        Long empresaId = empresaAtual.idObrigatorio();
+
+        return repository.findByIdAndEmpresaId(id, empresaId)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    // Consulta por telefone
     @GetMapping("/telefone")
-    public List<Cliente> porTelefone(@RequestParam Long empresaId, @RequestParam String telefone) {
-        return repository.findByEmpresaIdAndTelefone(empresaId, telefone);
-    }
+    public List<Cliente> porTelefone(
+            @RequestParam String telefone
+    ) {
+        Long empresaId = empresaAtual.idObrigatorio();
 
-    @PostMapping
-    public Cliente criar(@RequestBody Cliente cliente) {
-        cliente.setId(null);
-        return repository.save(cliente);
-    }
-
-    @PutMapping("/{id}")
-    public ResponseEntity<Cliente> atualizar(@PathVariable Long id, @RequestBody Cliente dados) {
-        return repository.findById(id).map(cliente -> {
-            cliente.setEmpresaId(dados.getEmpresaId());
-            cliente.setNome(dados.getNome());
-            cliente.setTelefone(dados.getTelefone());
-            cliente.setEndereco(dados.getEndereco());
-            cliente.setComplemento(dados.getComplemento());
-            cliente.setBairro(dados.getBairro());
-            return ResponseEntity.ok(repository.save(cliente));
-        }).orElse(ResponseEntity.notFound().build());
-    }
-
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> apagar(@PathVariable Long id) {
-        if (!repository.existsById(id)) {
-            return ResponseEntity.notFound().build();
+        if (telefone.isBlank()) {
+            return List.of();
         }
-        repository.deleteById(id);
+
+        return repository.findByEmpresaIdAndTelefone(
+                empresaId,
+                telefone.trim()
+        );
+    }
+
+    // Cadastro seguro
+    @PostMapping
+    public ResponseEntity<Cliente> criar(
+            @RequestBody Cliente dados
+    ) {
+        Long empresaId = empresaAtual.idObrigatorio();
+
+        validar(dados);
+
+        Cliente cliente = new Cliente();
+
+        cliente.setEmpresaId(empresaId);
+
+        copiarDados(cliente, dados);
+
+        Cliente salvo = repository.save(cliente);
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(salvo);
+    }
+
+    // Atualização segura
+    @PutMapping("/{id}")
+    public ResponseEntity<Cliente> atualizar(
+            @PathVariable Long id,
+            @RequestBody Cliente dados
+    ) {
+        Long empresaId = empresaAtual.idObrigatorio();
+
+        return repository.findByIdAndEmpresaId(id, empresaId)
+                .map(cliente -> {
+
+                    validar(dados);
+
+                    copiarDados(cliente, dados);
+
+                    return ResponseEntity.ok(
+                            repository.save(cliente)
+                    );
+
+                })
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    // Exclusão exclusiva da empresa autenticada
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> apagar(
+            @PathVariable Long id
+    ) {
+        Long empresaId = empresaAtual.idObrigatorio();
+
+        Cliente cliente = repository
+                .findByIdAndEmpresaId(id, empresaId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Cliente não encontrado."
+                ));
+
+        repository.delete(cliente);
+
         return ResponseEntity.noContent().build();
+    }
+
+    // Validação dos dados obrigatórios
+    private void validar(Cliente dados) {
+
+        if (dados.getNome() == null ||
+                dados.getNome().isBlank()) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Informe o nome do cliente."
+            );
+        }
+    }
+
+    // Atualiza somente os campos permitidos
+    private void copiarDados(
+            Cliente cliente,
+            Cliente dados
+    ) {
+        cliente.setNome(dados.getNome().trim());
+        cliente.setTelefone(limpar(dados.getTelefone()));
+        cliente.setEndereco(limpar(dados.getEndereco()));
+        cliente.setComplemento(limpar(dados.getComplemento()));
+        cliente.setBairro(limpar(dados.getBairro()));
+    }
+
+    private String limpar(String valor) {
+        return valor == null ? null : valor.trim();
     }
 }
