@@ -239,6 +239,13 @@ public class PagamentoService {
         if (!permiteParcial && !quitado) {
             throw erro("A soma dos pagamentos deve ser igual ao saldo pendente: " + pendente);
         }
+        if ("DELIVERY".equals(pedido.getTipo())
+                && (pedido.getClienteNome() == null || pedido.getClienteNome().isBlank()
+                    || pedido.getClienteTelefone() == null
+                    || pedido.getClienteTelefone().replaceAll("[^0-9]", "").length() < 8
+                    || pedido.getEnderecoEntrega() == null || pedido.getEnderecoEntrega().isBlank())) {
+            throw erro("Informe o cliente, telefone e endereco antes de receber o delivery.");
+        }
         reservaEstoqueService.validarReservasParaBaixa(empresaId, pedidoId);
         List<Map<String, Object>> movimentacoes = quitado
                 ? estoqueService.baixarEstoqueVenda(empresaId, pedidoId) : List.of();
@@ -264,6 +271,9 @@ public class PagamentoService {
         if (quitado) {
             pedido.setStatus("FINALIZADO");
             pedido.setFinalizadoEm(agora);
+            if ("DELIVERY".equals(pedido.getTipo())) {
+                pedido.setAguardandoEnvioDesde(agora);
+            }
         }
         pedidoRepository.saveAndFlush(pedido);
         BigDecimal saldoConfirmado = moeda(pagamentoRepository.somarSaldoDoPedido(pedidoId, empresaId));

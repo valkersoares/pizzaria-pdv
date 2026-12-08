@@ -47,6 +47,7 @@ public class PedidoController {
             new BigDecimal("100.00");
 
     private final ClienteRepository clienteRepository;
+    private final EntregadorRepository entregadorRepository;
     private final PedidoRepository pedidoRepository;
     private final ProdutoRepository produtoRepository;
     private final TamanhoRepository tamanhoRepository;
@@ -60,6 +61,7 @@ public class PedidoController {
 
     public PedidoController(
             ClienteRepository clienteRepository,
+            EntregadorRepository entregadorRepository,
             PedidoRepository pedidoRepository,
             ProdutoRepository produtoRepository,
             TamanhoRepository tamanhoRepository,
@@ -72,6 +74,7 @@ public class PedidoController {
             ReservaEstoqueService reservaEstoqueService) {
 
         this.clienteRepository = clienteRepository;
+        this.entregadorRepository = entregadorRepository;
         this.pedidoRepository = pedidoRepository;
         this.produtoRepository = produtoRepository;
         this.tamanhoRepository = tamanhoRepository;
@@ -97,8 +100,9 @@ public class PedidoController {
 
         Long empresa = empresaAtual.idObrigatorio();
 
-        List<Pedido> pedidos =
-                pedidoRepository.findByEmpresaId(empresa);
+        List<Pedido> pedidos = tipo == null
+                ? pedidoRepository.findByEmpresaId(empresa)
+                : pedidoRepository.findByEmpresaIdAndTipo(empresa, normalizar(tipo));
 
         return pedidos.stream()
                 .filter(p -> status == null
@@ -159,7 +163,12 @@ public class PedidoController {
         pedido.setStatus("ABERTO");
 
         vincularCliente(pedido, empresa, dados.getClienteId(), dados.getClienteNome());
-        pedido.setEntregadorId(dados.getEntregadorId());
+        if ("DELIVERY".equals(tipo)) {
+            atualizarDadosEntrega(pedido, dados.getClienteTelefone(), dados.getEnderecoEntrega());
+        }
+        if (dados.getEntregadorId() != null) {
+            throw erro("Vinculacao de entregador ainda indisponivel.");
+        }
         pedido.setObservacao(dados.getObservacao());
 
         pedido.setDesconto(
@@ -220,7 +229,9 @@ public class PedidoController {
             BigDecimal taxaEntrega,
             String clienteNome,
             Long clienteId,
-            String observacao) {
+            String observacao,
+            String clienteTelefone,
+            String enderecoEntrega) {
     }
 
     @PutMapping("/{id}")
@@ -251,6 +262,13 @@ public class PedidoController {
 
         if (dados.clienteId() != null || dados.clienteNome() != null) {
             vincularCliente(pedido, empresa, dados.clienteId(), dados.clienteNome());
+        }
+
+        if (dados.clienteTelefone() != null || dados.enderecoEntrega() != null) {
+            if (!"DELIVERY".equals(pedido.getTipo())) {
+                throw erro("Dados de entrega exclusivos do delivery.");
+            }
+            atualizarDadosEntrega(pedido, dados.clienteTelefone(), dados.enderecoEntrega());
         }
 
         if (dados.observacao() != null) {
@@ -600,8 +618,42 @@ public class PedidoController {
     }
 
     // =====================================================
-    // CONFIRMAR RETIRADA NO BALCAO
+    // DESPACHAR E CONFIRMAR A ENTREGA
     // =====================================================
+
+    public record DadosDespacho(Long entregadorId) {}
+
+    @PatchMapping("/{id}/despacho")
+    @Transactional
+    public ResponseEntity<?> despachar(
+            @PathVariable Long id,
+            @RequestBody DadosDespacho dados) {
+        Long empresa = empresaAtual.idObrigatorio();
+        bloqueioFinanceiroService.bloquear(empresa);
+        Pedido pedido = buscarParaAlteracao(id, empresa);
+
+        if (!"DELIVERY".equals(pedido.getTipo()) || !"FINALIZADO".equals(pedido.getStatus())
+                || pedido.getAguardandoEnvioDesde() == null || pedido.getEntregueEm() != null) {
+            throw conflito("Somente pedidos delivery quitados e em acompanhamento podem ser despachados.");
+        }
+
+        validarQuitacaoParaEntrega(pedido, empresa);
+        if (pedido.getDespachadoEm() != null) {
+            if (java.util.Objects.equals(pedido.getEntregadorId(), dados.entregadorId())) {
+                return ResponseEntity.ok(pedido);
+            }
+            throw conflito("O pedido ja foi despachado.");
+        }
+
+        if (dados.entregadorId() != null) {
+            entregadorRepository.findByIdAndEmpresaId(dados.entregadorId(), empresa)
+                    .filter(entregador -> Boolean.TRUE.equals(entregador.getAtivo()))
+                    .orElseThrow(() -> erro("Selecione um entregador ativo da empresa."));
+        }
+        pedido.setEntregadorId(dados.entregadorId());
+        pedido.setDespachadoEm(LocalDateTime.now());
+        return ResponseEntity.ok(pedidoRepository.save(pedido));
+    }
 
     @PatchMapping("/{id}/entrega")
     @Transactional
@@ -614,26 +666,14 @@ public class PedidoController {
 
         Pedido pedido = buscarParaAlteracao(id, empresa);
 
-        if (!"BALCAO".equals(pedido.getTipo())
-                || !"FINALIZADO".equals(pedido.getStatus())) {
-
-            throw conflito(
-                    "Somente pedidos pagos de balcao "
-                    + "podem ser entregues.");
+        boolean balcao = "BALCAO".equals(pedido.getTipo());
+        boolean deliveryDespachado = "DELIVERY".equals(pedido.getTipo())
+                && pedido.getDespachadoEm() != null;
+        if (!"FINALIZADO".equals(pedido.getStatus()) || (!balcao && !deliveryDespachado)) {
+            throw conflito("Confirme somente pedidos pagos de balcao ou deliveries ja despachados.");
         }
 
-        BigDecimal saldo =
-                pagamentoRepository.somarSaldoDoPedido(
-                        id,
-                        empresa);
-
-        if (saldo == null
-                || saldo.signum() <= 0
-                || saldo.compareTo(pedido.getTotal()) != 0) {
-
-            throw conflito(
-                    "O pedido nao possui quitacao valida.");
-        }
+        validarQuitacaoParaEntrega(pedido, empresa);
 
         if (pedido.getEntregueEm() == null) {
 
@@ -652,6 +692,13 @@ public class PedidoController {
     // =====================================================
     // CANCELAR PEDIDO
     // =====================================================
+
+    private void validarQuitacaoParaEntrega(Pedido pedido, Long empresa) {
+        BigDecimal saldo = pagamentoRepository.somarSaldoDoPedido(pedido.getId(), empresa);
+        if (saldo == null || saldo.signum() <= 0 || saldo.compareTo(pedido.getTotal()) != 0) {
+            throw conflito("O pedido nao possui quitacao valida.");
+        }
+    }
 
     @DeleteMapping("/{id}")
     @Transactional
@@ -730,6 +777,23 @@ public class PedidoController {
         }
         pedido.setClienteId(clienteId);
         pedido.setClienteNome(nome == null || nome.isEmpty() ? null : nome);
+    }
+
+    private void atualizarDadosEntrega(Pedido pedido, String telefone, String endereco) {
+        if (telefone != null) {
+            String valor = telefone.trim();
+            if (valor.length() > 30) {
+                throw erro("Telefone deve possuir no maximo 30 caracteres.");
+            }
+            pedido.setClienteTelefone(valor.isEmpty() ? null : valor);
+        }
+        if (endereco != null) {
+            String valor = endereco.trim();
+            if (valor.length() > 500) {
+                throw erro("Endereco deve possuir no maximo 500 caracteres.");
+            }
+            pedido.setEnderecoEntrega(valor.isEmpty() ? null : valor);
+        }
     }
 
     private ItemPedido prepararItem(

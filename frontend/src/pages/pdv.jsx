@@ -22,6 +22,8 @@ import api, {
   usuarioLogado,
 } from "../services/api";
 import PdvRetirada from "../components/pdv/PdvRetirada";
+import PdvDeliveryPedidos from "../components/pdv/PdvDeliveryPedidos";
+import DeliveryImpressao from "../components/pdv/DeliveryImpressao";
 import ConfiguradorProduto from "../components/modals/ConfiguradorProduto";
 import ModalPagamento from "../components/modals/ModalPagamento";
 import ModalDescontoPedido from "../components/modals/ModalDescontoPedido";
@@ -29,6 +31,7 @@ import ModalDescontoItem from "../components/modals/ModalDescontoItem";
 import ModalEstorno from "../components/modals/ModalEstorno";
 import "../styles/pdv.css";
 import "../styles/pdv-balcao.css";
+import "../styles/pdv-delivery.css";
 
 const MOTIVOS_CANCELAMENTO = [
   "Cliente desistiu",
@@ -146,6 +149,8 @@ export default function Pdv() {
   const [adicionais, setAdicionais] = useState([]);
   const [pedidosAbertos, setPedidosAbertos] = useState([]);
   const [filaBalcao, setFilaBalcao] = useState([]);
+  const [abaDelivery, setAbaDelivery] = useState("NOVO");
+  const [impressaoDelivery, setImpressaoDelivery] = useState(null);
 
   const [modo, setModo] = useState(
     () =>
@@ -227,7 +232,6 @@ export default function Pdv() {
   const [telefone, setTelefone] = useState("");
   const [endereco, setEndereco] = useState("");
   const [taxaEntrega, setTaxaEntrega] = useState(0);
-  const [entregador, setEntregador] = useState("");
 
   const [categoria, setCategoria] = useState(null);
   const [busca, setBusca] = useState("");
@@ -524,13 +528,13 @@ export default function Pdv() {
     Number(taxaEntrega || 0) !== Number(pedido?.taxaEntrega || 0) ||
     Boolean(
       servico ||
-      telefone ||
-      endereco ||
-      entregador ||
+      (modo === "DELIVERY" &&
+        (telefone.trim() !== (pedido?.clienteTelefone || "") ||
+          endereco.trim() !== (pedido?.enderecoEntrega || ""))) ||
       cupom ||
       Number(pessoas) !== 1 ||
       cliente !== (pedido?.clienteNome || "") ||
-      (modo === "BALCAO" && clienteId !== (pedido?.clienteId ?? null)),
+      (modo !== "MESA" && clienteId !== (pedido?.clienteId ?? null)),
     );
   const bloqueado = Boolean(
     ocupado ||
@@ -584,6 +588,8 @@ export default function Pdv() {
 
   function trocarModo(novo) {
     setModo(novo);
+    setAbaDelivery("NOVO");
+    setImpressaoDelivery(null);
     setMesa(null);
     setItens([]);
     setPedido(null);
@@ -593,7 +599,6 @@ export default function Pdv() {
     setTelefone("");
     setEndereco("");
     setTaxaEntrega(0);
-    setEntregador("");
     setDesconto(0);
     setServico(false);
     setPessoas(1);
@@ -617,13 +622,60 @@ export default function Pdv() {
     setTelefone("");
     setEndereco("");
     setTaxaEntrega(0);
-    setEntregador("");
     setDesconto(0);
     setServico(false);
     setFechando(false);
 
     setErro("");
     carregar();
+  }
+
+  async function recuperarDelivery(id) {
+    if (!confirmarDescarte()) return;
+    setOcupado(true);
+    setErro("");
+    try {
+      const { data: atual } = await api.get("/pedidos/" + id);
+      if (atual.tipo !== "DELIVERY" || atual.status !== "ABERTO") {
+        throw new Error("Este pedido não está mais aberto para edição.");
+      }
+      const itensRecuperados = normalizarItens(atual.itens).map((item) => ({
+        ...item,
+        tamanho: item.tamanho
+          ? {
+              ...item.tamanho,
+              nome:
+                item.tamanho.nome ||
+                tamanhos.find((t) => Number(t.id) === Number(item.tamanho.id))
+                  ?.nome ||
+                "",
+            }
+          : null,
+        adicionais: item.adicionais.map((a) => ({
+          ...a,
+          nome:
+            adicionais.find((x) => Number(x.id) === Number(a.id))?.nome ||
+            a.nome,
+        })),
+      }));
+      trocarModo("DELIVERY");
+      definirCliente(atual.clienteNome || "");
+      setClienteId(atual.clienteId ?? null);
+      setTelefone(atual.clienteTelefone || "");
+      setEndereco(atual.enderecoEntrega || "");
+      setTaxaEntrega(Number(atual.taxaEntrega || 0));
+      setDesconto(Number(atual.desconto || 0));
+      setPedido(atual);
+      setItens(itensRecuperados);
+      setResumoPagamento(null);
+      setMostrarCupom(false);
+      setMostrarOperacoes(false);
+      setAviso("Pedido nº " + id + " recuperado.");
+    } catch (e) {
+      setErro(mensagemErro(e));
+    } finally {
+      setOcupado(false);
+    }
   }
 
   async function escolherMesa(m) {
@@ -710,7 +762,7 @@ export default function Pdv() {
         i.observacao || "",
       ]);
     const indice =
-      modo === "BALCAO"
+      modo === "BALCAO" || modo === "DELIVERY"
         ? itens.findIndex(
             (i) =>
               !i.jaGravado &&
@@ -736,7 +788,7 @@ export default function Pdv() {
       setItens([...itens, novo]);
     }
     if (modo === "MESA") setAbaSalao("ATENDIMENTO");
-    setAviso("Item adicionado: " + produto.nome);
+    if (modo !== "DELIVERY") setAviso("Item adicionado: " + produto.nome);
     return true;
   }
 
@@ -930,7 +982,9 @@ export default function Pdv() {
       mesaId: modo === "MESA" ? mesa.id : null,
       tipo: b ? "BALCAO" : d ? "DELIVERY" : "MESA",
       clienteNome: b || d ? cliente.trim() : null,
-      clienteId: b ? clienteId : null,
+      clienteId: b || d ? clienteId : null,
+      clienteTelefone: d ? telefone.trim() : null,
+      enderecoEntrega: d ? endereco.trim() : null,
       status: "ABERTO",
       subtotal,
       desconto: Number(desconto || 0),
@@ -974,11 +1028,43 @@ export default function Pdv() {
     }
   }
 
+  function validarDadosDelivery(recebimento) {
+    const taxa = Number(taxaEntrega || 0);
+    if (!Number.isFinite(taxa) || taxa < 0 || taxa > 99999999.99) {
+      return "Informe uma taxa de entrega válida.";
+    }
+    if (
+      recebimento &&
+      (!cliente.trim() ||
+        telefone.replace(/[^0-9]/g, "").length < 8 ||
+        !endereco.trim())
+    ) {
+      return "Preencha nome, telefone e endereço para receber o pedido.";
+    }
+    return "";
+  }
+
   async function lancar() {
+    if (bloqueado) return;
     if (modo === "MESA" && !mesa) return setErro("Escolha uma mesa.");
     if (itens.length === 0) return setErro("A comanda está vazia.");
     if (!descontoGeralValido())
       return setErro("Revise o desconto geral antes de salvar.");
+    if (modo === "DELIVERY") {
+      const erroDelivery = validarDadosDelivery(false);
+      if (erroDelivery) return setErro(erroDelivery);
+      setErro("");
+      setOcupado(true);
+      try {
+        const salvo = await prepararPedidoParaPagamento();
+        setAviso("Pedido nº " + salvo.id + " salvo.");
+      } catch (e) {
+        setErro(mensagemErro(e));
+      } finally {
+        setOcupado(false);
+      }
+      return;
+    }
     setErro("");
     setOcupado(true);
 
@@ -1054,7 +1140,10 @@ export default function Pdv() {
         Number(alvo.desconto || 0) !== Number(desconto || 0) ||
         Number(alvo.taxaEntrega || 0) !== Number(taxaEntrega || 0) ||
         (modo !== "MESA" && (alvo.clienteNome || "") !== cliente.trim()) ||
-        (modo === "BALCAO" && (alvo.clienteId ?? null) !== clienteId)
+        (modo !== "MESA" && (alvo.clienteId ?? null) !== clienteId) ||
+        (modo === "DELIVERY" &&
+          ((alvo.clienteTelefone || "") !== telefone.trim() ||
+            (alvo.enderecoEntrega || "") !== endereco.trim()))
       ) {
         const resposta = await api.put("/pedidos/" + alvo.id, corpoDoPedido());
 
@@ -1094,6 +1183,11 @@ export default function Pdv() {
 
     if (modo === "MESA" && !mesa) {
       return setErro("Escolha uma mesa.");
+    }
+
+    if (modo === "DELIVERY") {
+      const erroDelivery = validarDadosDelivery(true);
+      if (erroDelivery) return setErro(erroDelivery);
     }
 
     if (total <= 0) {
@@ -1307,7 +1401,6 @@ export default function Pdv() {
       setTelefone("");
       setEndereco("");
       setTaxaEntrega(0);
-      setEntregador("");
       setDesconto(0);
       setServico(false);
       setPessoas(1);
@@ -1332,7 +1425,10 @@ export default function Pdv() {
         setPainelAberto(false);
         setMesa(null);
       }
-      if (modo === "DELIVERY") setPainelAberto(false);
+      if (modo === "DELIVERY") {
+        setPainelAberto(false);
+        setAbaDelivery("EXPEDICAO");
+      }
       await carregar();
     } catch (e) {
       setErro(mensagemErro(e));
@@ -1602,13 +1698,15 @@ export default function Pdv() {
           })}
         </div>
 
-        <div className="pdv-cardapio-resultados" aria-live="polite">
-          <strong>{categoria?.nome || "Todos os produtos"}</strong>
-          <span>
-            {listaProdutos.length}{" "}
-            {listaProdutos.length === 1 ? "produto" : "produtos"}
-          </span>
-        </div>
+        {!delivery && (
+          <div className="pdv-cardapio-resultados" aria-live="polite">
+            <strong>{categoria?.nome || "Todos os produtos"}</strong>
+            <span>
+              {listaProdutos.length}{" "}
+              {listaProdutos.length === 1 ? "produto" : "produtos"}
+            </span>
+          </div>
+        )}
         <div
           className="pdv-lista-produtos"
           tabIndex={0}
@@ -1862,7 +1960,7 @@ export default function Pdv() {
             {balcao
               ? "Balcão" + (cliente ? " — " + cliente : "")
               : delivery
-                ? "Delivery" + (cliente ? " — " + cliente : "")
+                ? "Comanda"
                 : mesa
                   ? "Mesa " + mesa.numero
                   : "Comanda"}
@@ -1870,6 +1968,27 @@ export default function Pdv() {
               <small className="pdv-numero"> · pedido nº {pedido.id}</small>
             )}
           </h3>
+          {delivery && (
+            <span className="dl-itens-contagem" aria-live="polite">
+              {itens.reduce(
+                (quantidade, item) => quantidade + Number(item.quantidade),
+                0,
+              )}{" "}
+              un.
+            </span>
+          )}
+          {delivery && (pedido || itens.length > 0) && (
+            <button
+              type="button"
+              className="dl-botao"
+              disabled={bloqueado}
+              onClick={() => {
+                if (confirmarDescarte()) trocarModo("DELIVERY");
+              }}
+            >
+              {pedido && !pendente ? "Iniciar outro pedido" : "Limpar comanda"}
+            </button>
+          )}
           {modo === "MESA" && (
             <span className="salao-comanda-identificacao">
               {pessoas} pessoa(s) · {itens.length} lançamentos
@@ -1949,6 +2068,102 @@ export default function Pdv() {
           </label>
         )}
 
+        {delivery && (
+          <div className="dl-cliente">
+            <div className="dl-cliente-nome">
+              <label className="pdv-campo">
+                <span>Nome do cliente</span>
+                <input
+                  ref={clienteRef}
+                  type="text"
+                  maxLength={120}
+                  autoComplete="off"
+                  placeholder="Nome ou telefone cadastrado"
+                  value={cliente}
+                  onChange={(e) => {
+                    definirCliente(e.target.value);
+                    setClienteId(null);
+                    setResultadosCliente([]);
+                    setEstadoPesquisaCliente("");
+                    setPesquisaCliente(true);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") setPesquisaCliente(false);
+                  }}
+                />
+              </label>
+              {pesquisaCliente &&
+                !bloqueado &&
+                clienteId === null &&
+                cliente.trim().length >= 2 && (
+                  <div className="dl-clientes-encontrados">
+                    {estadoPesquisaCliente && (
+                      <small role="status">{estadoPesquisaCliente}</small>
+                    )}
+                    {resultadosCliente.map((c) => (
+                      <button
+                        type="button"
+                        key={c.id}
+                        onClick={() => {
+                          definirCliente(c.nome);
+                          setClienteId(c.id);
+                          setTelefone(c.telefone || "");
+                          setEndereco(
+                            [c.endereco, c.complemento, c.bairro]
+                              .filter(Boolean)
+                              .join(", ")
+                              .slice(0, 500),
+                          );
+                          setPesquisaCliente(false);
+                          setResultadosCliente([]);
+                        }}
+                      >
+                        <span>{c.nome}</span> <small>{c.telefone}</small>
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => setPesquisaCliente(false)}
+                    >
+                      Usar nome digitado
+                    </button>
+                  </div>
+                )}
+            </div>
+            <label className="pdv-campo">
+              <span>Telefone</span>
+              <input
+                type="tel"
+                maxLength={30}
+                placeholder="(00) 00000-0000"
+                value={telefone}
+                onChange={(e) => setTelefone(e.target.value)}
+              />
+            </label>
+            <label className="pdv-campo dl-endereco">
+              <span>Endereço de entrega</span>
+              <input
+                type="text"
+                maxLength={500}
+                placeholder="Rua, número, bairro e complemento"
+                value={endereco}
+                onChange={(e) => setEndereco(e.target.value)}
+              />
+            </label>
+            <label className="pdv-campo">
+              <span>Taxa (R$)</span>
+              <input
+                aria-label="Taxa de entrega em reais"
+                type="number"
+                min="0"
+                max="99999999.99"
+                step="0.01"
+                value={taxaEntrega}
+                onChange={(e) => setTaxaEntrega(e.target.value)}
+              />
+            </label>
+          </div>
+        )}
         {(modo !== "MESA" || abaSalao === "ATENDIMENTO") && (
           <div
             className="pdv-comanda-itens"
@@ -2007,7 +2222,13 @@ export default function Pdv() {
                                 })
                               }
                             >
-                              {it.observacao ? "Ver observação" : "+ Obs."}
+                              {delivery
+                                ? it.observacao
+                                  ? "Ver obs."
+                                  : "Obs."
+                                : it.observacao
+                                  ? "Ver observação"
+                                  : "+ Obs."}
                             </button>
                           )}
                         </td>
@@ -2068,7 +2289,9 @@ export default function Pdv() {
                                 : ""}
                               {it.descontoValor > 0
                                 ? dinheiro(it.descontoValor)
-                                : "Aplicar"}
+                                : delivery
+                                  ? "%"
+                                  : "Aplicar"}
                             </button>
                           )}
                         </td>
@@ -2325,69 +2548,103 @@ export default function Pdv() {
               </button>
             </div>
           </div>
+        ) : delivery ? (
+          <footer className="dl-fechamento">
+            <div className="dl-financeiro">
+              <div className="dl-valores">
+                <span>
+                  Subtotal <strong>{dinheiro(subtotalBruto)}</strong>
+                </span>
+                <span>
+                  Desc. itens <strong>{dinheiro(descontoItens)}</strong>
+                </span>
+                <span>
+                  Desc. geral <strong>{dinheiro(desconto)}</strong>
+                </span>
+                <span>
+                  Entrega <strong>{dinheiro(taxaEntrega)}</strong>
+                </span>
+              </div>
+              <div className="dl-pagamento">
+                <div>
+                  <span>Total a pagar</span>
+                  <strong>{dinheiro(total)}</strong>
+                </div>
+                <div className="dl-acoes-comanda">
+                  <button
+                    type="button"
+                    className="dl-botao"
+                    disabled={
+                      bloqueado || !itens.length || (!!pedido && !pendente)
+                    }
+                    onClick={lancar}
+                  >
+                    <Save size={15} />{" "}
+                    {pedido ? "Salvar alterações" : "Salvar em aberto"}
+                  </button>
+                  <button
+                    type="button"
+                    className="dl-botao"
+                    disabled={bloqueado || !itens.length}
+                    onClick={abrirDescontoGeral}
+                  >
+                    <Percent size={15} /> Desconto
+                  </button>
+                  {pedido && (
+                    <>
+                      <button
+                        type="button"
+                        className="dl-botao"
+                        disabled={bloqueado || pendente}
+                        title={
+                          pendente
+                            ? "Salve as alterações para imprimir"
+                            : "Visualizar via da cozinha"
+                        }
+                        onClick={() =>
+                          setImpressaoDelivery({
+                            pedidoId: pedido.id,
+                            tipo: "COZINHA",
+                          })
+                        }
+                      >
+                        <Printer size={15} /> Cozinha
+                      </button>
+                      <button
+                        type="button"
+                        className="dl-botao"
+                        disabled={bloqueado || pendente}
+                        title={
+                          pendente
+                            ? "Salve as alterações para imprimir"
+                            : "Visualizar cupom"
+                        }
+                        onClick={() =>
+                          setImpressaoDelivery({
+                            pedidoId: pedido.id,
+                            tipo: "CUPOM",
+                          })
+                        }
+                      >
+                        <Printer size={15} /> Cupom
+                      </button>
+                    </>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className="dl-botao dl-receber"
+                  disabled={bloqueado || !itens.length}
+                  onClick={abrirPagamento}
+                >
+                  <CreditCard size={16} /> Receber pagamento
+                </button>
+              </div>
+            </div>
+          </footer>
         ) : (
           <div className="pdv-comanda-corpo">
-            {delivery && (
-              <label className="pdv-campo">
-                <span>Nome do cliente</span>
-                <input
-                  ref={clienteRef}
-                  type="text"
-                  placeholder="Ex.: João"
-                  value={cliente}
-                  onChange={(e) => setCliente(e.target.value)}
-                />
-              </label>
-            )}
-
-            {delivery && (
-              <>
-                <label className="pdv-campo">
-                  <span>Telefone</span>
-                  <input
-                    type="tel"
-                    placeholder="(00) 00000-0000"
-                    value={telefone}
-                    onChange={(e) => setTelefone(e.target.value)}
-                  />
-                </label>
-
-                <label className="pdv-campo">
-                  <span>Endereço de entrega</span>
-                  <input
-                    type="text"
-                    placeholder="Rua, número, bairro"
-                    value={endereco}
-                    onChange={(e) => setEndereco(e.target.value)}
-                  />
-                </label>
-
-                <div className="pdv-linha-dupla">
-                  <label className="pdv-campo">
-                    <span>Taxa de entrega (R$)</span>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={taxaEntrega}
-                      onChange={(e) => setTaxaEntrega(e.target.value)}
-                    />
-                  </label>
-
-                  <label className="pdv-campo">
-                    <span>Entregador</span>
-                    <input
-                      type="text"
-                      placeholder="Nome"
-                      value={entregador}
-                      onChange={(e) => setEntregador(e.target.value)}
-                    />
-                  </label>
-                </div>
-              </>
-            )}
-
-            {!balcao && (
+            {!balcao && !delivery && (
               <button
                 type="button"
                 className="botao botao-claro pdv-cupom-atalho"
@@ -2402,7 +2659,7 @@ export default function Pdv() {
                     : "Cupom de desconto"}
               </button>
             )}
-            {mostrarCupom && (
+            {mostrarCupom && !delivery && (
               <label className="pdv-campo">
                 <span>Cupom de desconto</span>
                 <input
@@ -2517,7 +2774,7 @@ export default function Pdv() {
                   <span>
                     {ocupado
                       ? "Processando..."
-                      : balcao
+                      : balcao || delivery
                         ? "Receber pagamento"
                         : "Finalizar pedido"}
                   </span>
@@ -2528,10 +2785,10 @@ export default function Pdv() {
             {!pedido && !balcao && (
               <button
                 className="botao botao-claro botao-largo"
-                disabled={ocupado || !itens.length}
+                disabled={bloqueado || !itens.length}
                 onClick={lancar}
               >
-                Salvar comanda sem receber
+                {delivery ? "Salvar em aberto" : "Salvar pedido sem receber"}
               </button>
             )}
             {pedido && (
@@ -2544,14 +2801,18 @@ export default function Pdv() {
                   }
                   disabled={
                     bloqueado ||
-                    (!novos.length &&
-                      Number(desconto) === Number(pedido.desconto || 0))
+                    (delivery
+                      ? !pendente
+                      : !novos.length &&
+                        Number(desconto) === Number(pedido.desconto || 0))
                   }
                   onClick={lancar}
                 >
                   {novos.length
                     ? "➕ Enviar novos itens"
-                    : "Salvar desconto geral"}
+                    : delivery
+                      ? "Salvar alterações"
+                      : "Salvar desconto geral"}
                 </button>
 
                 {modo === "MESA" && mesa && (
@@ -2659,13 +2920,15 @@ export default function Pdv() {
 
   return (
     <div
-      className={`pdv${balcao ? " pdv-balcao-premium" + (abaBalcao === "ATENDER" ? " bc-active" : "") : ""}`}
+      className={`pdv${balcao ? " pdv-balcao-premium" + (abaBalcao === "ATENDER" ? " bc-active" : "") : delivery ? " pdv-delivery" : ""}`}
     >
       {erro && <div className="aviso aviso-erro">{erro}</div>}
       {aviso && (
         <div
           role="status"
-          className="aviso aviso-ok pdv-notificacao"
+          className={
+            delivery ? "dl-notificacao" : "aviso aviso-ok pdv-notificacao"
+          }
           style={
             balcao
               ? {
@@ -2725,7 +2988,7 @@ export default function Pdv() {
         </div>
       )}
 
-      {podeEstornar() && !(modo === "MESA" && !painelAberto) && !balcao && (
+      {podeEstornar() && modo === "MESA" && painelAberto && (
         <button
           className="botao botao-claro"
           disabled={bloqueado}
@@ -3437,13 +3700,97 @@ export default function Pdv() {
       )}
 
       {delivery && (
-        <div className="pdv-corpo">
-          <div className="pdv-catalogo cartao">
-            <h2 className="app-titulo">Cardápio</h2>
-            {Cardapio()}
-          </div>
-          <div className="pdv-comanda cartao">{Comanda()}</div>
-        </div>
+        <section className="dl-central">
+          <header className="dl-toolbar">
+            <nav aria-label="Central de Delivery">
+              {[
+                ["NOVO", pedido ? `Pedido #${pedido.id}` : "Novo pedido"],
+                ["ABERTOS", "Em aberto"],
+                ["EXPEDICAO", "Despacho e entregas"],
+                ["HISTORICO", "Histórico"],
+              ].map(([id, rotulo]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={abaDelivery === id}
+                  disabled={bloqueado}
+                  onClick={() => setAbaDelivery(id)}
+                >
+                  {rotulo}
+                </button>
+              ))}
+            </nav>
+            {podeEstornar() && (
+              <button
+                type="button"
+                className="dl-estorno"
+                disabled={bloqueado}
+                onClick={() => {
+                  setErro("");
+                  setConsultarEstorno(true);
+                }}
+              >
+                Consultar estorno
+              </button>
+            )}
+          </header>
+          {abaDelivery !== "NOVO" ? (
+            <PdvDeliveryPedidos
+              key={abaDelivery}
+              aba={abaDelivery}
+              bloqueado={bloqueado}
+              aoEditar={recuperarDelivery}
+              aoCancelar={async (id) => {
+                if (pedido?.id === id && !confirmarDescarte()) return false;
+                await api.delete("/pedidos/" + id);
+                if (pedido?.id === id) {
+                  trocarModo("DELIVERY");
+                  setAbaDelivery("ABERTOS");
+                }
+                return true;
+              }}
+              versao={versao}
+              gerencia={["ADMIN", "GERENTE"].includes(
+                usuarioFinanceiro?.perfil,
+              )}
+            />
+          ) : (
+            <div className="dl-workspace">
+              <nav className="dl-atalhos" aria-label="Atalhos do pedido">
+                <a href="#delivery-comanda">Comanda e pagamento</a>
+                <a href="#delivery-cardapio">Cardápio</a>
+              </nav>
+              <section
+                className="dl-comanda"
+                id="delivery-comanda"
+                tabIndex={-1}
+              >
+                {Comanda()}
+              </section>
+              <section
+                className="dl-catalogo"
+                id="delivery-cardapio"
+                tabIndex={-1}
+              >
+                <h3>
+                  Cardápio{" "}
+                  <small aria-live="polite">
+                    {listaProdutos.length}{" "}
+                    {listaProdutos.length === 1 ? "produto" : "produtos"}
+                  </small>
+                </h3>
+                {Cardapio()}
+              </section>
+            </div>
+          )}
+        </section>
+      )}
+
+      {delivery && impressaoDelivery && (
+        <DeliveryImpressao
+          {...impressaoDelivery}
+          aoFechar={() => setImpressaoDelivery(null)}
+        />
       )}
 
       {modo === "MESA" && painelAberto && mesa && (

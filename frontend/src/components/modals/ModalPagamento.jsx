@@ -408,6 +408,7 @@ export default function ModalPagamento({
               type="button"
               disabled={bloqueado}
               className={modo === "SIMPLES" ? "ativo" : ""}
+              aria-pressed={modo === "SIMPLES"}
               onClick={() => trocarModo("SIMPLES")}
             >
               Pagamento simples
@@ -417,6 +418,7 @@ export default function ModalPagamento({
               type="button"
               disabled={bloqueado}
               className={modo === "COMBINADO" ? "ativo" : ""}
+              aria-pressed={modo === "COMBINADO"}
               onClick={() => trocarModo("COMBINADO")}
             >
               {parcialHabilitado
@@ -461,6 +463,7 @@ export default function ModalPagamento({
                   id="mp-parcial"
                   type="text"
                   inputMode="decimal"
+                  autoComplete="off"
                   placeholder="0,00"
                   disabled={bloqueado}
                   value={valorParcial}
@@ -491,6 +494,7 @@ export default function ModalPagamento({
                     id="mp-recebido"
                     type="text"
                     inputMode="decimal"
+                    autoComplete="off"
                     placeholder="0,00"
                     disabled={bloqueado}
                     value={recebido}
@@ -620,14 +624,6 @@ export default function ModalPagamento({
               {erroLocal || erro}
             </div>
           )}
-
-          <div className="mp-seguranca">
-            <ShieldCheck size={19} />
-
-            <span>
-              Confirme somente após verificar o recebimento dos valores.
-            </span>
-          </div>
         </div>
 
         {/* ACOES FINANCEIRAS */}

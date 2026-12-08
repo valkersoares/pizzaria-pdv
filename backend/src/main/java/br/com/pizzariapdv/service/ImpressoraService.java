@@ -45,6 +45,7 @@ public class ImpressoraService {
     private final AdicionalRepository adicionalRepository;
     private final ClienteRepository clienteRepository;
     private final EmpresaRepository empresaRepository;
+    private final EntregadorRepository entregadorRepository;
     private final ImpressoraConfig config;
     private final EmpresaAtual empresaAtual;
 
@@ -55,7 +56,7 @@ public class ImpressoraService {
                              AdicionalRepository adicionalRepository,
                              ClienteRepository clienteRepository,
                              EmpresaRepository empresaRepository,
-                             ImpressoraConfig config, EmpresaAtual empresaAtual) {
+                             ImpressoraConfig config, EmpresaAtual empresaAtual, EntregadorRepository entregadorRepository) {
         this.pedidoRepository = pedidoRepository;
         this.produtoRepository = produtoRepository;
         this.saborRepository = saborRepository;
@@ -64,6 +65,7 @@ public class ImpressoraService {
         this.clienteRepository = clienteRepository;
         this.empresaRepository = empresaRepository;
         this.config = config;
+        this.entregadorRepository = entregadorRepository;
         this.empresaAtual = empresaAtual;
     }
 
@@ -112,6 +114,14 @@ public class ImpressoraService {
                             .filter(registro -> pedido.getEmpresaId().equals(registro.getEmpresaId())).orElse(null);
             if (c != null && c.getNome() != null) {
                 t.append("Cliente: ").append(c.getNome()).append("\n");
+            }
+        }
+        if ("DELIVERY".equalsIgnoreCase(tipo)) {
+            if (pedido.getClienteTelefone() != null && !pedido.getClienteTelefone().isBlank()) {
+                t.append("Telefone: ").append(pedido.getClienteTelefone()).append("\n");
+            }
+            if (pedido.getEnderecoEntrega() != null && !pedido.getEnderecoEntrega().isBlank()) {
+                t.append("Entrega: ").append(pedido.getEnderecoEntrega()).append("\n");
             }
         }
         t.append(repetir('-', largura)).append("\n");
@@ -284,6 +294,24 @@ public class ImpressoraService {
     public String imprimirCozinha(Long pedidoId) {
         String texto = montarCupomCozinha(pedidoId);
         return enviar(texto);
+    }
+
+    public String montarViaEntrega(Long pedidoId) {
+        Pedido p = pedidoRepository.findByIdAndEmpresaId(pedidoId, empresaAtual.idObrigatorio())
+                .orElseThrow(() -> new IllegalArgumentException("Pedido nao encontrado"));
+        if (!"DELIVERY".equals(p.getTipo()) || "CANCELADO".equals(p.getStatus()))
+            throw new IllegalArgumentException("Pedido indisponivel para entrega");
+        int largura = config.getLarguraCaracteres();
+        String entregador = p.getEntregadorId() == null ? "Nao atribuido / equipe propria" :
+                entregadorRepository.findByIdAndEmpresaId(p.getEntregadorId(), p.getEmpresaId())
+                        .map(Entregador::getNome).orElse("Nao identificado");
+        String texto = centro("VIA DE ENTREGA", largura) + "\n" +
+                "Entregador: " + entregador + "\n" + repetir('=', largura) + "\n" + montarCupom(pedidoId);
+        return ajustarLinhas(texto, largura);
+    }
+
+    public String imprimirEntrega(Long pedidoId) {
+        return enviar(montarViaEntrega(pedidoId));
     }
 
     /** Cupom de teste, sem precisar de pedido. */

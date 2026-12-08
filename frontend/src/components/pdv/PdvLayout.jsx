@@ -125,6 +125,7 @@ export default function PdvLayout() {
     return () => {
       componenteAtivo.current = false;
       consultaCaixaRef.current += 1;
+      bloqueioAtualizacao.current = false;
     };
   }, []);
 
@@ -187,10 +188,12 @@ export default function PdvLayout() {
 
       return false;
     } finally {
-      bloqueioAtualizacao.current = false;
+      if (consulta === consultaCaixaRef.current) {
+        bloqueioAtualizacao.current = false;
 
-      if (componenteAtivo.current) {
-        setAtualizando(false);
+        if (componenteAtivo.current) {
+          setAtualizando(false);
+        }
       }
     }
   }, []);
@@ -462,6 +465,8 @@ export default function PdvLayout() {
     bloqueioLogout.current = true;
 
     consultaCaixaRef.current += 1;
+    bloqueioAtualizacao.current = false;
+    setAtualizando(false);
 
     setErroLogout("");
     setSaindo(true);

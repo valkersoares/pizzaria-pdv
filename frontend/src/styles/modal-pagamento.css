@@ -1,994 +1,342 @@
-/* ==================================================
-   PIZZARIA PDV PRO
-   MODAL PROFISSIONAL DE PAGAMENTO
-================================================== */
-
 .mp-fundo {
-  --mp-fundo: #101114;
-  --mp-painel: #181a1e;
-  --mp-card: #202227;
-  --mp-borda: #30333a;
-  --mp-texto: #f8fafc;
-  --mp-secundario: #9ca3af;
-  --mp-verde: #22c55e;
-  --mp-vermelho: #ef4444;
-
+  --mp-painel: #f1f5f9;
+  --mp-cabecalho: #e2e8f0;
+  --mp-campo: #fff;
+  --mp-borda: #cbd5e1;
+  --mp-texto: #1e293b;
+  --mp-secundario: #475569;
+  --mp-verde: #166534;
   position: fixed;
   inset: 0;
   z-index: 10000;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  padding: 24px;
-
-  background: rgba(0, 0, 0, 0.78);
-  backdrop-filter: blur(5px);
-
-  font-family: inherit;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: #0f172ac4;
   color: var(--mp-texto);
+  color-scheme: light;
 }
 
-.mp-fundo *,
-.mp-fundo *::before,
-.mp-fundo *::after {
+.mp-fundo * {
   box-sizing: border-box;
 }
 
-.mp-fundo button,
-.mp-fundo input {
-  font-family: inherit;
+.mp-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 650px);
+  max-height: calc(100dvh - 24px);
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--mp-borda);
+  border-radius: 10px;
+  background: var(--mp-painel);
+  box-shadow: 0 16px 48px #0006;
+}
+
+.mp-fundo :is(button, input) {
+  font: inherit;
+  color: inherit;
 }
 
 .mp-fundo button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 5px 10px;
+  border: 1px solid var(--mp-borda);
+  border-radius: 6px;
+  background: var(--mp-campo);
+  font-size: 13px;
   cursor: pointer;
-  transition:
-    background 0.18s ease,
-    border-color 0.18s ease,
-    color 0.18s ease,
-    opacity 0.18s ease;
 }
 
+.mp-fundo button:hover:not(:disabled) {
+  border-color: #7c8fa6;
+}
 .mp-fundo button:disabled {
-  opacity: 0.45;
+  opacity: 0.55;
   cursor: not-allowed;
 }
-
-.mp-fundo button:focus-visible,
-.mp-fundo input:focus-visible {
-  outline: 2px solid var(--mp-verde);
-  outline-offset: 3px;
+.mp-fundo :is(button, input):focus-visible {
+  outline: 2px solid #1d4ed8;
+  outline-offset: -2px;
 }
 
-/* ==================================================
-   ESTRUTURA PRINCIPAL
-================================================== */
-
-.mp-modal {
-  width: 100%;
-  max-width: 720px;
-  max-height: 94vh;
-  max-height: 94dvh;
-
+.mp-header,
+.mp-footer {
   display: flex;
-  flex-direction: column;
-
-  background: var(--mp-painel);
-  border: 1px solid var(--mp-borda);
-  border-radius: 20px;
-
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
-
-  overflow: hidden;
-  outline: none;
-
-  animation: mp-entrada 0.2s ease-out;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--mp-cabecalho);
 }
-
-@keyframes mp-entrada {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.98);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-/* ==================================================
-   CABECALHO
-================================================== */
 
 .mp-header {
-  display: flex;
-  align-items: center;
   justify-content: space-between;
-  gap: 16px;
-
-  padding: 22px 26px;
-
   border-bottom: 1px solid var(--mp-borda);
 }
 
 .mp-header-identidade {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 8px;
 }
-
+.mp-header-identidade span {
+  color: var(--mp-secundario);
+  font-size: 12px;
+}
+.mp-header h2 {
+  margin: 0;
+  font-size: 16px;
+}
 .mp-header-icone {
-  width: 48px;
-  height: 48px;
-  flex-shrink: 0;
-
   display: grid;
   place-items: center;
-
-  background: rgba(34, 197, 94, 0.12);
-  border: 1px solid rgba(34, 197, 94, 0.22);
-  border-radius: 13px;
-
+  width: 34px;
+  height: 34px;
   color: var(--mp-verde);
 }
-
-.mp-header h2 {
-  margin: 0 0 5px;
-  font-size: 21px;
-  font-weight: 700;
-  color: var(--mp-texto);
+.mp-header-icone svg {
+  width: 20px;
+  height: 20px;
 }
-
-.mp-header-identidade span {
-  font-size: 13px;
-  color: var(--mp-secundario);
+.mp-fundo .mp-fechar {
+  padding: 5px;
+  width: 34px;
+  min-height: 34px;
 }
-
-.mp-fechar {
-  width: 38px;
-  height: 38px;
-  flex-shrink: 0;
-
-  display: grid;
-  place-items: center;
-
-  background: var(--mp-card);
-  border: 1px solid var(--mp-borda);
-  border-radius: 10px;
-
-  color: var(--mp-secundario);
+.mp-fechar svg {
+  width: 17px;
+  height: 17px;
 }
-
-.mp-fechar:hover:not(:disabled) {
-  background: rgba(239, 68, 68, 0.12);
-  border-color: var(--mp-vermelho);
-  color: var(--mp-vermelho);
-}
-
-/* ==================================================
-   CORPO DO MODAL
-================================================== */
 
 .mp-corpo {
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-
   display: flex;
   flex-direction: column;
-  gap: 18px;
-
-  padding: 24px 26px;
-
-  scrollbar-width: thin;
-  scrollbar-color: #42454d transparent;
+  gap: 8px;
+  min-height: 0;
+  overflow: auto;
+  padding: 10px 12px;
 }
 
-.mp-corpo::-webkit-scrollbar {
-  width: 6px;
+.mp-corpo > * {
+  flex-shrink: 0;
 }
 
-.mp-corpo::-webkit-scrollbar-thumb {
-  background: #42454d;
-  border-radius: 10px;
+.mp-total,
+.mp-troco {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
 }
-
-/* ==================================================
-   TOTAL A RECEBER
-================================================== */
 
 .mp-total {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-
-  padding: 24px 16px;
-
-  background: linear-gradient(135deg, #14291e, #19221d);
-
-  border: 1px solid rgba(34, 197, 94, 0.25);
-  border-radius: 14px;
+  background: #181a1e;
+  color: #f8fafc;
 }
-
-.mp-total span {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 1.6px;
-  color: #86efac;
-}
-
 .mp-total strong {
-  font-size: clamp(30px, 6vw, 46px);
-  font-weight: 800;
-  letter-spacing: -1.5px;
+  color: #86efac;
+  font-size: clamp(19px, 4vw, 27px);
+}
+.mp-troco {
+  background: #dcfce7;
+  color: var(--mp-verde);
+}
+.mp-troco strong {
+  font-size: 18px;
+}
+.mp-total strong,
+.mp-troco strong {
   font-variant-numeric: tabular-nums;
-  color: #4ade80;
-  overflow-wrap: anywhere;
 }
 
-/* ==================================================
-   MODOS DE PAGAMENTO
-================================================== */
-
-.mp-modos {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 5px;
-
-  padding: 5px;
-
-  background: var(--mp-fundo);
-  border: 1px solid var(--mp-borda);
-  border-radius: 11px;
-}
-
-.mp-modos button {
-  min-height: 44px;
-  padding: 10px;
-
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 8px;
-
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--mp-secundario);
-}
-
-.mp-modos button.ativo {
-  background: var(--mp-card);
-  border-color: #41454e;
-  color: var(--mp-texto);
-}
-
-.mp-modos button:hover:not(:disabled) {
-  color: var(--mp-texto);
-}
-
-.mp-rotulo {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--mp-texto);
-}
-
-/* ==================================================
-   FORMAS DE PAGAMENTO
-================================================== */
-
+.mp-modos,
 .mp-formas {
   display: grid;
+  gap: 4px;
+}
+.mp-modos {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.mp-formas {
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 10px;
 }
 
-.mp-forma {
-  position: relative;
-
-  min-width: 0;
-  min-height: 94px;
-
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-
-  padding: 12px 6px;
-
-  background: var(--mp-card);
-  border: 1px solid var(--mp-borda);
-  border-radius: 12px;
-
-  color: var(--mp-secundario);
+.mp-fundo :is(.mp-modos button.ativo, .mp-forma.ativa) {
+  border-color: #b91c1c;
+  background: #fef2f2;
+  color: #991b1b;
+  font-weight: 700;
 }
 
-.mp-forma span {
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.4;
-  text-align: center;
+.mp-fundo .mp-forma {
+  padding-inline: 4px;
+  min-height: 38px;
+  line-height: 1.2;
 }
-
-.mp-forma:hover:not(:disabled) {
-  background: #292c32;
-  border-color: #525660;
-  color: var(--mp-texto);
+.mp-forma svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
 }
-
-.mp-forma.ativa {
-  background: rgba(34, 197, 94, 0.1);
-  border-color: var(--mp-verde);
-  color: #4ade80;
+.mp-rotulo {
+  margin: 0;
+  font-size: 13px;
 }
-
-.mp-forma.ativa::after {
-  content: "";
-
-  position: absolute;
-  top: 8px;
-  right: 8px;
-
-  width: 7px;
-  height: 7px;
-
-  background: var(--mp-verde);
-  border-radius: 50%;
-}
-
-/* ==================================================
-   CAMPOS MONETARIOS
-================================================== */
 
 .mp-campo {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
+  display: grid;
+  min-width: 0;
+  gap: 3px;
 }
-
 .mp-campo label {
   font-size: 13px;
   font-weight: 600;
-  color: var(--mp-texto);
 }
-
 .mp-input-linha {
   display: flex;
-  align-items: stretch;
-  gap: 10px;
+  gap: 4px;
 }
 
-.mp-input-linha input {
+.mp-fundo .mp-input-linha input {
   flex: 1;
   width: 100%;
   min-width: 0;
-  min-height: 50px;
-
-  padding: 12px 15px;
-
-  background: var(--mp-fundo);
+  min-height: 36px;
   border: 1px solid var(--mp-borda);
-  border-radius: 10px;
-
-  font-size: 20px;
-  font-weight: 600;
+  border-radius: 6px;
+  background: var(--mp-campo);
+  padding: 4px 8px;
+  font-size: 16px;
   font-variant-numeric: tabular-nums;
-
-  color: var(--mp-texto);
 }
-
-.mp-input-linha input::placeholder {
-  color: #626772;
-}
-
-.mp-input-linha input:focus {
-  border-color: var(--mp-verde);
-}
-
-.mp-secundario {
-  padding: 10px 16px;
-
-  background: var(--mp-card);
-  border: 1px solid var(--mp-borda);
-  border-radius: 10px;
-
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-  color: var(--mp-texto);
-}
-
-.mp-secundario:hover:not(:disabled) {
-  border-color: var(--mp-verde);
-  color: #4ade80;
-}
-
-/* ==================================================
-   DINHEIRO E TROCO
-================================================== */
 
 .mp-dinheiro {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-
-  padding: 18px;
-
-  background: var(--mp-card);
-  border: 1px solid var(--mp-borda);
-  border-radius: 12px;
-}
-
-.mp-troco {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-
-  padding: 16px;
-
-  background: rgba(34, 197, 94, 0.08);
-  border: 1px solid rgba(34, 197, 94, 0.18);
-  border-radius: 10px;
-}
-
-.mp-troco span {
-  font-size: 14px;
-  font-weight: 600;
-  color: #86efac;
-}
-
-.mp-troco strong {
-  font-size: 27px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  color: #4ade80;
-  overflow-wrap: anywhere;
-}
-
-/* ==================================================
-   ADICIONAR PAGAMENTO
-================================================== */
-
-.mp-adicionar {
-  min-height: 46px;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-
-  padding: 12px;
-
-  background: rgba(34, 197, 94, 0.08);
-  border: 1px dashed rgba(34, 197, 94, 0.55);
-  border-radius: 10px;
-
-  font-size: 14px;
-  font-weight: 600;
-  color: #4ade80;
-}
-
-.mp-adicionar:hover:not(:disabled) {
-  background: rgba(34, 197, 94, 0.17);
-  border-color: var(--mp-verde);
-}
-
-/* ==================================================
-   LISTA DE PAGAMENTOS
-================================================== */
-
-.mp-lista {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.mp-vazio {
-  margin: 0;
-  padding: 22px 12px;
-
-  background: var(--mp-fundo);
-  border: 1px dashed var(--mp-borda);
-  border-radius: 10px;
-
-  font-size: 13px;
-  text-align: center;
-  color: var(--mp-secundario);
-}
-
-.mp-item {
   display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(110px, 1fr);
+  align-items: end;
+  gap: 6px;
+}
+
+.mp-fundo .mp-adicionar {
+  align-self: flex-start;
+}
+.mp-lista {
+  display: grid;
+  gap: 4px;
+}
+
+.mp-item,
+.mp-resumo {
+  display: grid;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--mp-borda);
+  border-radius: 6px;
+  background: var(--mp-campo);
+  font-size: 13px;
+}
+.mp-item {
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 14px;
-
-  padding: 13px 15px;
-
-  background: var(--mp-card);
-  border: 1px solid var(--mp-borda);
-  border-radius: 10px;
 }
-
-.mp-item > div {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.mp-item strong {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--mp-texto);
-  overflow-wrap: anywhere;
-}
-
-.mp-item > strong {
-  font-variant-numeric: tabular-nums;
-  color: #4ade80;
-}
-
-.mp-item small {
-  font-size: 12px;
-  color: var(--mp-secundario);
-}
-
-.mp-remover {
-  width: 34px;
-  height: 34px;
-
-  display: grid;
-  place-items: center;
-
-  background: rgba(239, 68, 68, 0.08);
-  border: 1px solid rgba(239, 68, 68, 0.18);
-  border-radius: 8px;
-
-  color: #f87171;
-}
-
-.mp-remover:hover:not(:disabled) {
-  background: rgba(239, 68, 68, 0.2);
-  border-color: var(--mp-vermelho);
-}
-
-/* ==================================================
-   RESUMO FINANCEIRO
-================================================== */
-
-.mp-resumo {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-
-  padding: 18px;
-
-  background: var(--mp-fundo);
-  border: 1px solid var(--mp-borda);
-  border-radius: 12px;
-}
-
+.mp-item > div,
 .mp-resumo > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
-
-.mp-resumo span {
-  font-size: 13px;
+.mp-item small,
+.mp-resumo span,
+.mp-vazio {
   color: var(--mp-secundario);
+  font-size: 12px;
+}
+.mp-fundo .mp-remover {
+  min-height: 32px;
+  padding: 4px 7px;
+  color: #991b1b;
+}
+.mp-resumo {
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+}
+.mp-vazio {
+  margin: 0;
 }
 
-.mp-resumo strong {
-  font-size: 16px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  color: var(--mp-texto);
-  overflow-wrap: anywhere;
-}
-
-.mp-resumo > div:nth-child(2) {
-  padding: 13px 0;
-
-  border-top: 1px solid var(--mp-borda);
-  border-bottom: 1px solid var(--mp-borda);
-}
-
-.mp-resumo > div:nth-child(2) strong {
-  font-size: 23px;
-  color: #fbbf24;
-}
-
-.mp-resumo > div:last-child strong {
-  color: #4ade80;
-}
-
-/* ==================================================
-   MENSAGENS E SEGURANCA
-================================================== */
-
-.mp-erro {
-  padding: 14px 16px;
-
-  background: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  border-radius: 10px;
-
-  font-size: 13px;
-  line-height: 1.6;
-  color: #fca5a5;
-  overflow-wrap: anywhere;
-}
-
+.mp-erro,
 .mp-seguranca {
   display: flex;
   align-items: center;
-  gap: 10px;
-
-  padding: 12px 14px;
-
-  background: rgba(59, 130, 246, 0.07);
-  border: 1px solid rgba(59, 130, 246, 0.18);
-  border-radius: 10px;
-
-  color: #93c5fd;
-}
-
-.mp-seguranca svg {
-  flex-shrink: 0;
-}
-
-.mp-seguranca span {
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 6px;
   font-size: 12px;
-  line-height: 1.5;
 }
-
-/* ==================================================
-   RODAPE
-================================================== */
+.mp-erro {
+  background: #fee2e2;
+  color: #991b1b;
+}
+.mp-seguranca {
+  background: #dbeafe;
+  color: #1e40af;
+}
+.mp-seguranca svg {
+  flex: none;
+}
 
 .mp-footer {
-  display: grid;
-  grid-template-columns: 1fr 2fr;
-  gap: 12px;
-
-  padding: 20px 26px;
-
-  background: var(--mp-painel);
+  justify-content: flex-end;
+  flex-wrap: wrap;
   border-top: 1px solid var(--mp-borda);
 }
 
-.mp-voltar,
-.mp-confirmar {
-  min-height: 52px;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-
-  padding: 12px 16px;
-
-  border-radius: 11px;
-
-  font-size: 14px;
+.mp-fundo .mp-confirmar {
+  border-color: var(--mp-verde);
+  background: #15803d;
+  color: #fff;
   font-weight: 700;
 }
-
-.mp-voltar {
-  background: var(--mp-card);
-  border: 1px solid var(--mp-borda);
-  color: var(--mp-texto);
+.mp-fundo .mp-confirmar:hover:not(:disabled) {
+  background: var(--mp-verde);
 }
-
-.mp-voltar:hover:not(:disabled) {
-  background: #30333a;
-}
-
-.mp-confirmar {
-  background: #16a34a;
-  border: 1px solid #22c55e;
-
-  color: #ffffff;
-
-  box-shadow: 0 4px 18px rgba(22, 163, 74, 0.15);
-}
-
-.mp-confirmar:hover:not(:disabled) {
-  background: #15803d;
-}
-
 .mp-confirmar svg {
-  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
 }
 
-.mp-confirmar:disabled {
-  box-shadow: none;
-}
-
-/* ==================================================
-   RESPONSIVIDADE - TABLETS E CELULARES
-================================================== */
-
-@media (max-width: 640px) {
-  .mp-fundo {
-    padding: 12px;
-  }
-
-  .mp-modal {
-    max-height: 96vh;
-    max-height: 96dvh;
-    border-radius: 15px;
-  }
-
-  .mp-header {
-    padding: 16px;
-  }
-
-  .mp-header h2 {
-    font-size: 18px;
-  }
-
-  .mp-header-icone {
-    width: 42px;
-    height: 42px;
-  }
-
-  .mp-corpo {
-    padding: 16px;
-    gap: 15px;
-  }
-
-  .mp-total {
-    padding: 20px 12px;
-  }
-
-  .mp-formas {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .mp-forma {
-    min-height: 80px;
-  }
-
-  .mp-footer {
-    padding: 15px 16px;
-    grid-template-columns: 1fr 2fr;
-    gap: 8px;
-  }
-
-  .mp-voltar,
-  .mp-confirmar {
-    font-size: 13px;
-    padding: 10px;
-  }
-
-  .mp-dinheiro,
-  .mp-resumo {
-    padding: 14px;
-  }
-}
-
-@media (max-width: 380px) {
-  .mp-fundo {
-    padding: 6px;
-  }
-
-  .mp-header,
-  .mp-corpo,
-  .mp-footer {
-    padding: 12px;
-  }
-
-  .mp-formas {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .mp-input-linha {
-    flex-direction: column;
-  }
-
-  .mp-secundario {
-    min-height: 40px;
-  }
-
-  .mp-footer {
-    grid-template-columns: 1fr;
-  }
-
-  .mp-item {
-    padding: 10px;
-    gap: 8px;
-  }
-
-  .mp-item strong {
-    font-size: 12px;
-  }
-}
-
-/* ==================================================
-   ACESSIBILIDADE
-================================================== */
-
-@media (prefers-reduced-motion: reduce) {
-  .mp-modal {
-    animation: none;
-  }
-
-  .mp-fundo button {
-    transition: none;
-  }
-}
-
-/* Ajuste operacional compacto — mantém rolagem apenas quando necessária. */
-.mp-fundo .mp-modal {
-  max-width: 800px;
-  max-height: calc(100dvh - 24px);
-}
-.mp-fundo .mp-header {
-  flex: 0 0 auto;
-  padding: 12px 18px;
-  gap: 10px;
-}
-.mp-fundo .mp-header-icone {
-  width: 38px;
-  height: 38px;
-}
-.mp-fundo .mp-header h2 {
-  font-size: 18px;
-  margin-bottom: 3px;
-}
-.mp-fundo .mp-corpo {
-  flex: 1 1 auto;
-  min-height: 0;
-  padding: 12px 18px;
-  gap: 9px;
-}
-.mp-fundo .mp-corpo > * {
-  flex-shrink: 0;
-}
-.mp-fundo .mp-total {
-  flex-direction: row;
-  justify-content: space-between;
-  padding: 9px 14px;
-  gap: 8px;
-}
-.mp-fundo .mp-total strong {
-  font-size: clamp(24px, 4vw, 34px);
-  line-height: 1.2;
-}
-.mp-fundo .mp-modos {
-  padding: 3px;
-}
-.mp-fundo .mp-modos button {
-  min-height: 36px;
-  padding: 6px;
-}
-.mp-fundo .mp-formas {
-  gap: 6px;
-}
-.mp-fundo .mp-forma {
-  min-height: 56px;
-  gap: 4px;
-  padding: 6px 4px;
-}
-.mp-fundo .mp-forma svg {
-  width: 22px;
-  height: 22px;
-}
-.mp-fundo .mp-campo {
-  gap: 4px;
-}
-.mp-fundo .mp-input-linha input {
-  min-height: 40px;
-  padding: 6px 10px;
-  font-size: 17px;
-}
-.mp-fundo .mp-dinheiro {
-  padding: 9px;
-  gap: 8px;
-}
-.mp-fundo .mp-troco {
-  padding: 7px 10px;
-}
-.mp-fundo .mp-troco strong {
-  font-size: 20px;
-}
-.mp-fundo .mp-adicionar {
-  min-height: 38px;
-  padding: 6px;
-}
-.mp-fundo .mp-lista {
-  gap: 5px;
-}
-.mp-fundo .mp-vazio {
-  padding: 8px;
-}
-.mp-fundo .mp-item {
-  padding: 6px 9px;
-  gap: 8px;
-}
-.mp-fundo .mp-resumo {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-  gap: 8px;
-  padding: 8px 10px;
-}
-.mp-fundo .mp-resumo > div {
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 3px;
-  min-width: 0;
-}
-.mp-fundo .mp-resumo > div:nth-child(2) {
-  padding: 0;
-  border: 0;
-}
-.mp-fundo .mp-resumo strong,
-.mp-fundo .mp-resumo > div:nth-child(2) strong {
-  font-size: 16px;
-  text-align: left;
-}
-.mp-fundo .mp-seguranca,
-.mp-fundo .mp-erro {
-  padding: 7px 10px;
-}
-.mp-fundo .mp-footer {
-  flex: 0 0 auto;
-  display: flex;
-  gap: 8px;
-  padding: 10px 18px;
-}
-.mp-fundo .mp-footer > button {
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 42px;
-  padding: 8px;
-  font-size: 13px;
-  white-space: normal;
-}
-.mp-fundo .mp-footer > .mp-voltar {
-  flex: 0.65 1 0;
-}
-@media (max-width: 640px) {
+@media (max-width: 580px) {
   .mp-fundo {
     padding: 8px;
   }
-  .mp-fundo .mp-modal {
+  .mp-modal {
     max-height: calc(100dvh - 16px);
   }
-  .mp-fundo .mp-header,
-  .mp-fundo .mp-corpo,
-  .mp-fundo .mp-footer {
-    padding: 10px;
-  }
-  .mp-fundo .mp-formas {
+  .mp-formas {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .mp-fundo .mp-footer {
-    flex-wrap: wrap;
-  }
-  .mp-fundo .mp-footer > button {
-    flex: 1 1 125px;
-  }
-  .mp-fundo .mp-footer > .mp-voltar {
-    flex: 1 1 80px;
+  .mp-dinheiro {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 380px) {
-  .mp-fundo .mp-formas {
+
+@media (max-width: 350px) {
+  .mp-formas {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .mp-fundo .mp-total {
-    flex-wrap: wrap;
+  .mp-footer .mp-confirmar {
+    flex: 1 1 auto;
   }
 }

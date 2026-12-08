@@ -250,11 +250,6 @@ export default function PdvRetirada({
       <header className="prt-heading">
         <div>
           <h2>Central de retirada</h2>
-          <p>
-            {aba === "FILA"
-              ? "Acompanhamento de pedidos pagos aguardando entrega"
-              : "Consulta de vendas do balcão"}
-          </p>
         </div>
         {aoConsultarEstorno && (
           <button type="button" disabled={ocupado} onClick={aoConsultarEstorno}>
@@ -282,7 +277,7 @@ export default function PdvRetirada({
           </div>
         ))}
       </div>
-      <nav className="prt-tabs">
+      <nav className="prt-tabs" aria-label="Consultas de retirada">
         {[
           ["FILA", "Aguardando retirada"],
           ["ENTREGUES", "Entregues"],
@@ -378,7 +373,12 @@ export default function PdvRetirada({
               <RefreshCw size={15} /> Atualizar
             </button>
           </div>
-          <div className="prt-table-scroll">
+          <div
+            className="prt-table-scroll"
+            role="region"
+            aria-label="Lista de pedidos"
+            tabIndex={0}
+          >
             <table>
               <thead>
                 <tr>
@@ -487,7 +487,10 @@ export default function PdvRetirada({
                     : "Nenhum pedido encontrado"}
                 </strong>
                 <span>
-                  {carregando ? "Aguarde." : "Confira os filtros da consulta."}
+                  {!carregando &&
+                    (aba === "FILA" && !linhas.length
+                      ? "Os pedidos pagos aparecem aqui até a entrega."
+                      : "Confira os filtros da consulta.")}
                 </span>
               </div>
             )}

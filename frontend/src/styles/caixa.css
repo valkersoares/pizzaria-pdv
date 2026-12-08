@@ -91,11 +91,11 @@
   place-items: center;
   flex-shrink: 0;
 
-  background: rgba(34, 197, 94, 0.1);
-  border: 1px solid rgba(34, 197, 94, 0.22);
+  background: rgba(220, 38, 38, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.25);
   border-radius: 13px;
 
-  color: var(--cx-verde);
+  color: #f87171;
 }
 
 .cx-header-identidade h1 {
@@ -602,7 +602,7 @@
 .cx-campo input:focus,
 .cx-campo textarea:focus,
 .cx-filtro:focus {
-  border-color: var(--cx-azul);
+  border-color: #dc2626;
 }
 
 .cx-campo input:disabled,
@@ -679,13 +679,13 @@
 }
 
 .cx-btn-azul {
-  background: #2563eb;
-  border-color: #3b82f6;
+  background: #dc2626;
+  border-color: #ef4444;
   color: #ffffff;
 }
 
 .cx-btn-azul:hover:not(:disabled) {
-  background: #1d4ed8;
+  background: #b91c1c;
 }
 
 .cx-btn-estorno {
@@ -831,7 +831,7 @@
 }
 
 .cx-busca:focus-within {
-  border-color: var(--cx-azul);
+  border-color: #dc2626;
 }
 
 .cx-filtro {
@@ -1079,7 +1079,7 @@
 .cx-premium input:focus-visible,
 .cx-premium textarea:focus-visible,
 .cx-premium select:focus-visible {
-  outline: 2px solid #60a5fa;
+  outline: 2px solid #f87171;
   outline-offset: 3px;
 }
 
@@ -1310,9 +1310,9 @@
   background: var(--cx-card);
 }
 .cx-aba.ativa {
-  color: #4ade80;
-  background: rgba(34, 197, 94, 0.1);
-  border-color: rgba(34, 197, 94, 0.25);
+  color: #f87171;
+  background: rgba(220, 38, 38, 0.12);
+  border-color: rgba(239, 68, 68, 0.35);
 }
 .cx-header-acoes {
   gap: 8px;
@@ -1486,5 +1486,47 @@
 @media (max-width: 380px) {
   .cx-indicadores {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Padronizacao visual operacional */
+.cx-premium {
+  gap: 12px;
+}
+.cx-header-premium,
+.cx-painel,
+.cx-card-indicador {
+  border-radius: 12px;
+}
+.cx-card-indicador {
+  padding: 12px;
+  gap: 7px;
+}
+.cx-painel {
+  padding: 14px;
+  gap: 12px;
+}
+.cx-aba:hover:not(:disabled):not(.ativa) {
+  color: var(--cx-texto);
+  border-color: var(--cx-borda);
+}
+.cx-forma-card,
+.cx-modalidade-card {
+  min-height: 42px;
+  border-radius: 8px;
+}
+.cx-btn-secundario:hover:not(:disabled) {
+  border-color: #ef4444;
+}
+@media (max-width: 600px) {
+  .cx-premium {
+    gap: 10px;
+  }
+  .cx-card-indicador,
+  .cx-painel {
+    padding: 12px;
+  }
+  .cx-header-acoes {
+    flex-wrap: wrap;
   }
 }

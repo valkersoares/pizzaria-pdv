@@ -31,6 +31,12 @@ public class Pedido {
     @Column(name = "cliente_nome", length = 120)
     private String clienteNome;
 
+    @Column(name = "cliente_telefone", length = 30)
+    private String clienteTelefone;
+
+    @Column(name = "endereco_entrega", length = 500)
+    private String enderecoEntrega;
+
     @Column(name = "mesa_id")
     private Long mesaId;
 
@@ -125,6 +131,12 @@ public class Pedido {
 
     @Column(name = "entregue_em")
     private LocalDateTime entregueEm;
+
+    @Column(name = "aguardando_envio_desde")
+    private LocalDateTime aguardandoEnvioDesde;
+
+    @Column(name = "despachado_em")
+    private LocalDateTime despachadoEm;
 
     // =====================================================
     // RELACIONAMENTOS
@@ -395,6 +407,22 @@ public class Pedido {
         this.clienteNome = clienteNome;
     }
 
+    public String getClienteTelefone() {
+        return clienteTelefone;
+    }
+
+    public void setClienteTelefone(String clienteTelefone) {
+        this.clienteTelefone = clienteTelefone;
+    }
+
+    public String getEnderecoEntrega() {
+        return enderecoEntrega;
+    }
+
+    public void setEnderecoEntrega(String enderecoEntrega) {
+        this.enderecoEntrega = enderecoEntrega;
+    }
+
     public Long getMesaId() {
         return mesaId;
     }
@@ -513,6 +541,22 @@ public class Pedido {
     // CONTROLE DE ENTREGA
     // =====================================================
 
+    public LocalDateTime getAguardandoEnvioDesde() {
+        return aguardandoEnvioDesde;
+    }
+
+    public void setAguardandoEnvioDesde(LocalDateTime aguardandoEnvioDesde) {
+        this.aguardandoEnvioDesde = aguardandoEnvioDesde;
+    }
+
+    public LocalDateTime getDespachadoEm() {
+        return despachadoEm;
+    }
+
+    public void setDespachadoEm(LocalDateTime despachadoEm) {
+        this.despachadoEm = despachadoEm;
+    }
+
     public LocalDateTime getEntregueEm() {
         return entregueEm;
     }
@@ -561,5 +605,6 @@ public class Pedido {
         for (Pagamento p : this.pagamentos) {
             p.setPedido(this);
         }
+        
     }
 }
