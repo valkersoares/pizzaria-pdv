@@ -2,9 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import {
-  LayoutDashboard,
   RefreshCw,
-  CalendarDays,
   CircleDollarSign,
   TrendingUp,
   ShoppingCart,
@@ -15,7 +13,6 @@ import {
   ChartNoAxesCombined,
   ArrowRight,
   CircleAlert,
-  Clock3,
   ShieldAlert,
   RotateCcw,
   Banknote,
@@ -41,6 +38,8 @@ import RankingProdutos from "../components/dashboard/RankingProdutos";
 import OcupacaoMesas from "../components/dashboard/OcupacaoMesas";
 import PedidosRecentes from "../components/dashboard/PedidosRecentes";
 import FiltroPeriodo from "../components/dashboard/FiltroPeriodo";
+
+import Button from "../components/ui/Button";
 
 import "../styles/dashboard.css";
 
@@ -162,6 +161,9 @@ function DashboardGerencial() {
     periodo: "HOJE",
     ...calcularPeriodo("HOJE"),
   }));
+
+  const [secao, setSecao] = useState("geral");
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
 
   const rotuloPeriodo = obterRotuloPeriodo(filtro.periodo);
 
@@ -480,90 +482,93 @@ function DashboardGerencial() {
 
   return (
     <div className="dashboard">
-      {/* CABECALHO GERENCIAL */}
-
       <header className="dashboard-header">
-        <div className="dashboard-header-identificacao">
-          <div className="dashboard-header-icone">
-            <LayoutDashboard size={30} strokeWidth={1.8} />
-          </div>
-
-          <div>
-            <span className="dashboard-header-etiqueta">
-              INTELIGÊNCIA GERENCIAL
-            </span>
-
-            <h1>Visão geral do negócio</h1>
-
-            <p>
-              Acompanhe os resultados financeiros, comerciais e operacionais da
-              sua pizzaria.
-            </p>
-          </div>
-        </div>
-
+        <nav
+          className="dashboard-header-acoes"
+          aria-label="Seções do Dashboard"
+        >
+          {[
+            ["geral", "Visão geral"],
+            ["financeiro", "Financeiro"],
+            ["operacional", "Operacional"],
+          ].map(([id, titulo]) => (
+            <Button
+              key={id}
+              tamanho="compacto"
+              variante={secao === id ? "primario" : "secundario"}
+              aria-pressed={secao === id}
+              onClick={() => setSecao(id)}
+            >
+              {titulo}
+            </Button>
+          ))}
+        </nav>
         <div className="dashboard-header-acoes">
-          <div className="dashboard-header-data">
-            <CalendarDays size={18} />
-
-            <span>{descricaoPeriodo}</span>
-          </div>
-
-          <button
-            type="button"
-            className="dashboard-botao-atualizar"
+          <Button
+            tamanho="compacto"
+            variante="secundario"
+            aria-expanded={filtrosAbertos}
+            aria-controls="dashboard-filtros"
+            onClick={() => setFiltrosAbertos((valor) => !valor)}
+          >
+            {rotuloPeriodo} · {descricaoPeriodo} ·{" "}
+            {filtrosAbertos ? "Ocultar filtros" : "Alterar período"}
+          </Button>
+          <Button
+            tamanho="compacto"
+            variante="secundario"
+            icone={RefreshCw}
+            carregando={consultando}
+            textoCarregando="Atualizando..."
             onClick={atualizar}
             disabled={consultando}
           >
-            <RefreshCw size={18} className={consultando ? "girando" : ""} />
+            Atualizar
+          </Button>
+        </div>
+        <div className="dashboard-status-atualizacao" role="status">
+          <span
+            className={
+              "dashboard-status-dot" +
+              (erro
+                ? " erro"
+                : consultando
+                  ? " atualizando"
+                  : possuiDados
+                    ? " online"
+                    : "")
+            }
+          />
 
-            <span>{consultando ? "Atualizando..." : "Atualizar"}</span>
-          </button>
+          <span>
+            {erro
+              ? "Falha na atualização"
+              : consultando
+                ? "Consultando informações..."
+                : dadosIncompletos
+                  ? "Informações parcialmente disponíveis"
+                  : possuiDados
+                    ? "Dados atualizados"
+                    : "Aguardando informações"}
+          </span>
+
+          {possuiDados && ultimaAtualizacao && (
+            <small>
+              Última consulta: {horaBrasil(ultimaAtualizacao)} · Auto: 60 s
+            </small>
+          )}
         </div>
       </header>
 
-      {/* STATUS DE ATUALIZACAO */}
-
-      <div className="dashboard-status-atualizacao" role="status">
-        <span
-          className={
-            "dashboard-status-dot" +
-            (erro
-              ? " erro"
-              : consultando
-                ? " atualizando"
-                : possuiDados
-                  ? " online"
-                  : "")
-          }
+      <div id="dashboard-filtros" hidden={!filtrosAbertos}>
+        <FiltroPeriodo
+          periodo={filtro.periodo}
+          dataInicial={filtro.dataInicial}
+          dataFinal={filtro.dataFinal}
+          aoAlterar={setFiltro}
+          carregando={carregando}
         />
-
-        <span>
-          {erro
-            ? "Falha na atualização"
-            : consultando
-              ? "Consultando informações..."
-              : dadosIncompletos
-                ? "Informações parcialmente disponíveis"
-                : possuiDados
-                  ? "Dados atualizados"
-                  : "Aguardando informações"}
-        </span>
-
-        {possuiDados && ultimaAtualizacao && (
-          <small>Última atualização: {horaBrasil(ultimaAtualizacao)}</small>
-        )}
       </div>
-
-      {/* FILTROS GERENCIAIS */}
-
-      <FiltroPeriodo
-        periodo={filtro.periodo}
-        dataInicial={filtro.dataInicial}
-        dataFinal={filtro.dataFinal}
-        aoAlterar={setFiltro}
-        carregando={carregando}
-      />
 
       {/* TRATAMENTO DE ERROS */}
 
@@ -592,7 +597,7 @@ function DashboardGerencial() {
 
       {/* DADOS INCOMPLETOS */}
 
-      {dadosIncompletos && (
+      {dadosIncompletos && !erro && !consultando && (
         <div className="dashboard-erro" role="status">
           <CircleAlert size={24} />
 
@@ -612,8 +617,14 @@ function DashboardGerencial() {
       <section
         className="dashboard-indicadores"
         aria-label="Indicadores financeiros e operacionais"
+        aria-busy={consultando}
       >
-        {indicadores.map((indicador) => (
+        {(secao === "geral"
+          ? [indicadores[1], indicadores[3], indicadores[4], indicadores[11]]
+          : secao === "financeiro"
+            ? indicadores.slice(0, 11)
+            : indicadores.slice(11)
+        ).map((indicador) => (
           <IndicadorCard
             key={indicador.titulo}
             titulo={indicador.titulo}
@@ -628,31 +639,36 @@ function DashboardGerencial() {
 
       {/* ACESSO RAPIDO */}
 
-      <section className="dashboard-atalhos" aria-label="Atalhos operacionais">
-        {ATALHOS.map((atalho) => {
-          const Icone = atalho.icone;
+      {secao === "geral" && (
+        <section
+          className="dashboard-atalhos"
+          aria-label="Atalhos operacionais"
+        >
+          {ATALHOS.map((atalho) => {
+            const Icone = atalho.icone;
 
-          return (
-            <Link
-              key={atalho.rota}
-              to={atalho.rota}
-              className="dashboard-atalho"
-            >
-              <div className={`dashboard-atalho-icone ${atalho.cor}`}>
-                <Icone size={23} strokeWidth={1.8} />
-              </div>
+            return (
+              <Link
+                key={atalho.rota}
+                to={atalho.rota}
+                className="dashboard-atalho"
+              >
+                <div className={`dashboard-atalho-icone ${atalho.cor}`}>
+                  <Icone size={23} strokeWidth={1.8} />
+                </div>
 
-              <div className="dashboard-atalho-dados">
-                <strong>{atalho.titulo}</strong>
+                <div className="dashboard-atalho-dados">
+                  <strong>{atalho.titulo}</strong>
 
-                <span>{atalho.descricao}</span>
-              </div>
+                  <span>{atalho.descricao}</span>
+                </div>
 
-              <ArrowRight size={18} className="dashboard-atalho-seta" />
-            </Link>
-          );
-        })}
-      </section>
+                <ArrowRight size={18} className="dashboard-atalho-seta" />
+              </Link>
+            );
+          })}
+        </section>
+      )}
 
       {/* PAINEIS GERENCIAIS */}
 
@@ -660,79 +676,70 @@ function DashboardGerencial() {
         <>
           {/* ANALISE FINANCEIRA */}
 
-          <section className="dashboard-grid-financeiro">
-            {(evolucaoVendas !== null || carregando) && (
-              <GraficoFaturamento
-                dados={evolucaoVendas ?? []}
-                carregando={carregando && !possuiDados}
-                periodo={rotuloPeriodo}
-                dataInicial={filtro.dataInicial}
-                dataFinal={filtro.dataFinal}
-                totalVendas={vendasPeriodo}
-              />
-            )}
+          {secao === "financeiro" && (
+            <section className="dashboard-grid-financeiro">
+              {(evolucaoVendas !== null || carregando) && (
+                <GraficoFaturamento
+                  dados={evolucaoVendas ?? []}
+                  carregando={carregando && !possuiDados}
+                  periodo={rotuloPeriodo}
+                  dataInicial={filtro.dataInicial}
+                  dataFinal={filtro.dataFinal}
+                  totalVendas={vendasPeriodo}
+                />
+              )}
 
-            {(porFormaPagamento !== null || carregando) && (
-              <GraficoPagamentos
-                dados={porFormaPagamento ?? {}}
-                carregando={carregando && !possuiDados}
-                periodo={rotuloPeriodo}
-              />
-            )}
-          </section>
+              {(porFormaPagamento !== null || carregando) && (
+                <GraficoPagamentos
+                  dados={porFormaPagamento ?? {}}
+                  carregando={carregando && !possuiDados}
+                  periodo={rotuloPeriodo}
+                />
+              )}
+            </section>
+          )}
 
           {/* ANALISE OPERACIONAL */}
+          {secao !== "financeiro" && (
+            <>
+              <section className="dashboard-grid-operacional dashboard-prioridade-salao">
+                {(ocupacaoMesas !== null || carregando) && (
+                  <OcupacaoMesas
+                    dados={ocupacaoMesas ?? {}}
+                    carregando={carregando && !possuiDados}
+                  />
+                )}
+                {(pedidosRecentes !== null || carregando) && (
+                  <PedidosRecentes
+                    dados={pedidosRecentes ?? []}
+                    carregando={carregando && !possuiDados}
+                    periodo={rotuloPeriodo}
+                  />
+                )}
+              </section>
 
-          <section className="dashboard-grid-operacional">
-            {(porModalidade !== null || carregando) && (
-              <GraficoModalidades
-                dados={porModalidade ?? {}}
-                carregando={carregando && !possuiDados}
-                periodo={rotuloPeriodo}
-              />
-            )}
-
-            {(ocupacaoMesas !== null || carregando) && (
-              <OcupacaoMesas
-                dados={ocupacaoMesas ?? {}}
-                carregando={carregando && !possuiDados}
-              />
-            )}
-          </section>
-
-          {/* ANALISE DE DESEMPENHO */}
-
-          <section className="dashboard-grid-desempenho">
-            {(rankingProdutos !== null || carregando) && (
-              <RankingProdutos
-                dados={rankingProdutos ?? []}
-                carregando={carregando && !possuiDados}
-                periodo={rotuloPeriodo}
-              />
-            )}
-
-            {(pedidosRecentes !== null || carregando) && (
-              <PedidosRecentes
-                dados={pedidosRecentes ?? []}
-                carregando={carregando && !possuiDados}
-                periodo={rotuloPeriodo}
-              />
-            )}
-          </section>
+              {secao === "operacional" && (
+                <section className="dashboard-grid-desempenho">
+                  {porModalidade !== null && (
+                    <GraficoModalidades
+                      dados={porModalidade}
+                      carregando={false}
+                      periodo={rotuloPeriodo}
+                    />
+                  )}
+                  {rankingProdutos !== null && (
+                    <RankingProdutos
+                      dados={rankingProdutos}
+                      carregando={false}
+                      periodo={rotuloPeriodo}
+                    />
+                  )}
+                </section>
+              )}
+            </>
+          )}
         </>
       )}
-
-      {/* RODAPE GERENCIAL */}
-
-      <footer className="dashboard-rodape">
-        <div>
-          <Clock3 size={16} />
-
-          <span>Atualização automática a cada 60 segundos.</span>
-        </div>
-
-        <span>PIZZARIA PDV PRO · INTELIGÊNCIA GERENCIAL</span>
-      </footer>
     </div>
   );
 }

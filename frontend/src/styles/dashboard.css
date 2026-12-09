@@ -4,19 +4,19 @@
 ===================================================== */
 
 .dashboard {
-  --dash-fundo: #101820;
-  --dash-painel: #19232e;
-  --dash-card: #202c38;
-  --dash-borda: #303e4d;
-  --dash-texto: #f1f5f9;
-  --dash-secundario: #94a3b8;
+  --dash-fundo: #f1f5f9;
+  --dash-painel: #ffffff;
+  --dash-card: #f1f5f9;
+  --dash-borda: #cbd5e1;
+  --dash-texto: #1e293b;
+  --dash-secundario: #475569;
 
-  --dash-verde: #22c55e;
-  --dash-azul: #3b82f6;
-  --dash-roxo: #a855f7;
-  --dash-amarelo: #fbbf24;
-  --dash-laranja: #f97316;
-  --dash-vermelho: #ef4444;
+  --dash-verde: #15803d;
+  --dash-azul: #2563eb;
+  --dash-roxo: #7e22ce;
+  --dash-amarelo: #a16207;
+  --dash-laranja: #c2410c;
+  --dash-vermelho: #dc2626;
 
   display: flex;
   flex-direction: column;
@@ -65,7 +65,7 @@
   gap: 24px;
   padding: 26px;
 
-  background: linear-gradient(125deg, #202d39 0%, #19232e 60%, #182b27 100%);
+  background: linear-gradient(125deg, #ffffff 0%, #ffffff 60%, #f8fafc 100%);
 
   border: 1px solid var(--dash-borda);
   border-radius: 16px;
@@ -86,7 +86,7 @@
   height: 64px;
   flex-shrink: 0;
 
-  color: #4ade80;
+  color: #15803d;
   background: rgba(34, 197, 94, 0.12);
 
   border: 1px solid rgba(34, 197, 94, 0.2);
@@ -97,7 +97,7 @@
   display: block;
   margin-bottom: 7px;
 
-  color: #4ade80;
+  color: #15803d;
 
   font-size: 10px;
   font-weight: 800;
@@ -134,8 +134,8 @@
   min-height: 44px;
   padding: 10px 15px;
 
-  color: #cbd5e1;
-  background: rgba(15, 23, 42, 0.35);
+  color: #334155;
+  background: rgba(226, 232, 240, 0.55);
 
   border: 1px solid var(--dash-borda);
   border-radius: 9px;
@@ -253,7 +253,7 @@
 
   padding: 18px;
 
-  color: #fca5a5;
+  color: #b91c1c;
   background: rgba(239, 68, 68, 0.08);
 
   border: 1px solid rgba(239, 68, 68, 0.3);
@@ -448,17 +448,17 @@
 }
 
 .dashboard-indicador-variacao.positiva {
-  color: #4ade80;
+  color: #15803d;
   background: rgba(34, 197, 94, 0.12);
 }
 
 .dashboard-indicador-variacao.negativa {
-  color: #f87171;
+  color: #b91c1c;
   background: rgba(239, 68, 68, 0.12);
 }
 
 .dashboard-indicador-variacao.neutra {
-  color: #94a3b8;
+  color: #475569;
   background: rgba(148, 163, 184, 0.12);
 }
 
@@ -514,7 +514,7 @@
 
 .dashboard-atalho:hover {
   background: var(--dash-card);
-  border-color: #536578;
+  border-color: #94a3b8;
   transform: translateY(-2px);
   color: var(--dash-texto);
 }
@@ -561,37 +561,37 @@
 ===================================================== */
 
 .dashboard .verde {
-  color: #4ade80;
+  color: #15803d;
   background: rgba(34, 197, 94, 0.12);
 }
 
 .dashboard .azul {
-  color: #60a5fa;
+  color: #2563eb;
   background: rgba(59, 130, 246, 0.12);
 }
 
 .dashboard .roxo {
-  color: #c084fc;
+  color: #7e22ce;
   background: rgba(168, 85, 247, 0.12);
 }
 
 .dashboard .amarelo {
-  color: #fbbf24;
+  color: #a16207;
   background: rgba(251, 191, 36, 0.12);
 }
 
 .dashboard .laranja {
-  color: #fb923c;
+  color: #c2410c;
   background: rgba(249, 115, 22, 0.12);
 }
 
 .dashboard .vermelho {
-  color: #f87171;
+  color: #b91c1c;
   background: rgba(239, 68, 68, 0.12);
 }
 
 .dashboard .neutra {
-  color: #94a3b8;
+  color: #475569;
   background: rgba(148, 163, 184, 0.12);
 }
 
@@ -684,8 +684,8 @@
 
   padding: 6px 10px;
 
-  color: #cbd5e1;
-  background: #253341;
+  color: #334155;
+  background: #f1f5f9;
 
   border: 1px solid var(--dash-borda);
   border-radius: 6px;
@@ -706,7 +706,7 @@
 
   padding: 17px;
 
-  background: rgba(15, 23, 42, 0.22);
+  background: rgba(226, 232, 240, 0.45);
   border: 1px solid var(--dash-borda);
   border-radius: 10px;
 }
@@ -729,7 +729,7 @@
 }
 
 .dashboard-grafico-resumo > div:first-child strong {
-  color: #4ade80;
+  color: #15803d;
 }
 
 .dashboard-area-grafico {
@@ -748,13 +748,13 @@
   min-width: 175px;
   padding: 13px;
 
-  background: #111b25;
+  background: #ffffff;
   color: var(--dash-texto);
 
-  border: 1px solid #415367;
+  border: 1px solid #cbd5e1;
   border-radius: 9px;
 
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
 }
 
 .dashboard-tooltip > strong {
@@ -854,7 +854,7 @@
   height: 6px;
   overflow: hidden;
 
-  background: #2b3947;
+  background: #e2e8f0;
   border-radius: 10px;
 }
 
@@ -938,7 +938,7 @@
 }
 
 .dashboard-modalidades-total strong {
-  color: #4ade80;
+  color: #15803d;
   font-size: 20px;
   font-weight: 800;
 }
@@ -1089,7 +1089,7 @@
   height: 51px;
   flex-shrink: 0;
 
-  color: #fbbf24;
+  color: #a16207;
   background: rgba(251, 191, 36, 0.15);
 
   border-radius: 11px;
@@ -1105,7 +1105,7 @@
 }
 
 .dashboard-ranking-destaque-dados > span {
-  color: #fbbf24;
+  color: #a16207;
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 1px;
@@ -1126,7 +1126,7 @@
   align-items: center;
   gap: 7px;
 
-  color: #fbbf24;
+  color: #a16207;
   font-size: 14px;
 }
 
@@ -1240,7 +1240,7 @@
   border-radius: 9px;
 
   scrollbar-width: thin;
-  scrollbar-color: #46576a transparent;
+  scrollbar-color: #94a3b8 transparent;
 }
 
 .dashboard-tabela {
@@ -1252,7 +1252,7 @@
 }
 
 .dashboard-tabela thead {
-  background: #24313e;
+  background: #e2e8f0;
 }
 
 .dashboard-tabela th {
@@ -1308,7 +1308,7 @@
 }
 
 .dashboard-pedido-numero strong {
-  color: #60a5fa;
+  color: #2563eb;
 }
 
 .dashboard-pedido-cliente span {
@@ -1337,7 +1337,7 @@
 }
 
 .dashboard-pedido-valor {
-  color: #4ade80;
+  color: #15803d;
   font-size: 13px;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -1385,7 +1385,7 @@
   min-height: 43px;
   padding: 12px;
 
-  color: #60a5fa;
+  color: #2563eb;
   background: rgba(59, 130, 246, 0.08);
 
   border: 1px solid rgba(59, 130, 246, 0.2);
@@ -1401,9 +1401,9 @@
 }
 
 .dashboard-link-operacional:hover {
-  color: #93c5fd;
+  color: #1d4ed8;
   background: rgba(59, 130, 246, 0.15);
-  border-color: #3b82f6;
+  border-color: #2563eb;
 }
 
 .dashboard-link-operacional > svg {
@@ -1437,7 +1437,7 @@
 }
 
 .dashboard-estado-vazio strong {
-  color: #cbd5e1;
+  color: #334155;
   font-size: 14px;
 }
 
@@ -1454,7 +1454,7 @@
 ===================================================== */
 
 .dashboard-skeleton {
-  background: linear-gradient(90deg, #24313e 25%, #324353 50%, #24313e 75%);
+  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
 
   background-size: 200% 100%;
   border-radius: 8px;
@@ -1514,7 +1514,7 @@
 }
 
 .dashboard-acesso-negado > svg {
-  color: #f59e0b;
+  color: #a16207;
 }
 
 .dashboard-acesso-negado h2 {
@@ -1547,7 +1547,7 @@
   gap: 12px;
   padding: 18px 2px;
 
-  color: #8293a6;
+  color: #64748b;
   border-top: 1px solid var(--dash-borda);
 
   font-size: 11px;
@@ -1907,7 +1907,7 @@
   height: 43px;
   flex-shrink: 0;
   border-radius: 10px;
-  color: #60a5fa;
+  color: #2563eb;
   background: rgba(59, 130, 246, 0.12);
 }
 .dashboard-filtro-identificacao h2 {
@@ -1943,20 +1943,20 @@
     border-color 0.2s;
 }
 .dashboard-filtro-periodo button:hover:not(:disabled) {
-  border-color: #60a5fa;
-  background: #293b4d;
+  border-color: #2563eb;
+  background: #e2e8f0;
 }
 .dashboard-filtro-periodo .dashboard-filtro-opcao.ativo {
   background: rgba(34, 197, 94, 0.13);
-  border-color: #22c55e;
-  color: #86efac;
+  border-color: #15803d;
+  color: #166534;
 }
 .dashboard-filtro-periodo button:disabled {
   opacity: 0.55;
   cursor: wait;
 }
 .dashboard-filtro-periodo .dashboard-filtro-restaurar {
-  color: #93c5fd;
+  color: #1d4ed8;
   background: transparent;
 }
 .dashboard-filtro-personalizado {
@@ -1990,22 +1990,22 @@
   border-radius: 8px;
   background: var(--dash-card);
   color: var(--dash-texto);
-  color-scheme: dark;
+  color-scheme: light;
   font: inherit;
   font-size: 14px;
 }
 .dashboard-filtro-campo input:focus-visible {
-  outline: 2px solid #60a5fa;
+  outline: 2px solid #2563eb;
   outline-offset: 2px;
 }
 .dashboard-filtro-periodo .dashboard-filtro-aplicar {
   background: #15803d;
-  border-color: #22c55e;
+  border-color: #15803d;
   color: white;
 }
 .dashboard-filtro-periodo .dashboard-filtro-aplicar:hover:not(:disabled) {
   background: #166534;
-  border-color: #4ade80;
+  border-color: #15803d;
 }
 .dashboard-filtro-erro,
 .dashboard-modalidades-aviso {
@@ -2016,7 +2016,7 @@
   border-radius: 8px;
   font-size: 12px;
   line-height: 1.6;
-  color: #fca5a5;
+  color: #b91c1c;
   background: rgba(239, 68, 68, 0.08);
   border: 1px solid rgba(239, 68, 68, 0.25);
 }
@@ -2025,7 +2025,7 @@
   flex-shrink: 0;
 }
 .dashboard-modalidades-aviso {
-  color: #fde68a;
+  color: #854d0e;
   background: rgba(251, 191, 36, 0.08);
   border-color: rgba(251, 191, 36, 0.25);
 }
@@ -2035,7 +2035,7 @@
   border-radius: 9px;
 }
 .dashboard-filtro-intervalo > svg {
-  color: #60a5fa;
+  color: #2563eb;
   flex-shrink: 0;
 }
 .dashboard-filtro-intervalo > div,
@@ -2056,7 +2056,7 @@
   text-align: right;
 }
 .dashboard-filtro-dias strong {
-  color: #86efac;
+  color: #166534;
   font-size: 19px;
 }
 .dashboard-pagamentos-negativos {
@@ -2072,7 +2072,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #fca5a5;
+  color: #b91c1c;
   font-size: 12px;
 }
 .dashboard-pagamentos-resumo {
@@ -2113,7 +2113,7 @@
   color: var(--dash-secundario);
   font-size: 11px;
   line-height: 1.6;
-  background: rgba(15, 23, 42, 0.22);
+  background: rgba(226, 232, 240, 0.45);
 }
 .dashboard-pedido-datahora {
   display: flex;
@@ -2127,7 +2127,7 @@
   white-space: nowrap;
 }
 .dashboard-pedido-data svg {
-  color: #94a3b8;
+  color: #475569;
   flex-shrink: 0;
 }
 .dashboard-tabela {
@@ -2150,7 +2150,7 @@
   grid-template-columns: repeat(auto-fit, minmax(min(135px, 100%), 1fr));
 }
 .dashboard .recharts-wrapper:focus-visible {
-  outline: 2px solid #60a5fa;
+  outline: 2px solid #2563eb;
   outline-offset: 2px;
 }
 @media (min-width: 1201px) and (max-width: 1450px) {
@@ -2219,8 +2219,8 @@
   min-height: 44px;
   padding: 10px 15px;
 
-  color: #cbd5e1;
-  background: rgba(15, 23, 42, 0.35);
+  color: #334155;
+  background: rgba(226, 232, 240, 0.55);
 
   border: 1px solid var(--dash-borda);
   border-radius: 9px;
@@ -2230,7 +2230,7 @@
 }
 
 .dashboard-header-data svg {
-  color: #60a5fa;
+  color: #2563eb;
   flex-shrink: 0;
 }
 
@@ -2275,19 +2275,19 @@
 }
 
 .dashboard-status-dot.online {
-  background: #22c55e;
+  background: #15803d;
 
   box-shadow: 0 0 10px rgba(34, 197, 94, 0.45);
 }
 
 .dashboard-status-dot.atualizando {
-  background: #fbbf24;
+  background: #a16207;
 
   animation: dashboard-pulsar 1.5s infinite;
 }
 
 .dashboard-status-dot.erro {
-  background: #ef4444;
+  background: #dc2626;
 }
 
 .dashboard .girando {
@@ -2306,7 +2306,7 @@
   gap: 14px;
   padding: 17px;
 
-  color: #fca5a5;
+  color: #b91c1c;
   background: rgba(239, 68, 68, 0.07);
 
   border: 1px solid rgba(239, 68, 68, 0.28);
@@ -2314,7 +2314,7 @@
 }
 
 .dashboard-erro[role="status"] {
-  color: #fde68a;
+  color: #854d0e;
   background: rgba(251, 191, 36, 0.07);
 
   border-color: rgba(251, 191, 36, 0.28);
@@ -2397,7 +2397,7 @@
 
   padding: 17px;
 
-  background: linear-gradient(145deg, var(--dash-painel), #17212b);
+  background: linear-gradient(145deg, var(--dash-painel), #f8fafc);
 
   border: 1px solid var(--dash-borda);
   border-radius: 12px;
@@ -2455,33 +2455,33 @@
 /* Faturamento bruto */
 
 .dashboard-indicadores > .dashboard-indicador:nth-child(1) {
-  background: linear-gradient(145deg, #192c27, #19232e);
+  background: linear-gradient(145deg, #f8fafc, #ffffff);
 }
 
 /* Faturamento liquido */
 
 .dashboard-indicadores > .dashboard-indicador:nth-child(2) {
-  background: linear-gradient(145deg, #18382b, #19232e);
+  background: linear-gradient(145deg, #f0fdf4, #ffffff);
 
   border-color: rgba(34, 197, 94, 0.3);
 }
 
 .dashboard-indicador-verde .dashboard-indicador-valor {
-  color: #4ade80;
+  color: #15803d;
 }
 
 /* Estornos e valores negativos */
 
 .dashboard-indicador-vermelho {
-  background: linear-gradient(145deg, #302127, #19232e);
+  background: linear-gradient(145deg, #fff7f7, #ffffff);
 }
 
 .dashboard-indicador-vermelho .dashboard-indicador-valor {
-  color: #f87171;
+  color: #b91c1c;
 }
 
 .dashboard-indicadores > .dashboard-indicador-vermelho:nth-child(2) {
-  background: linear-gradient(145deg, #382127, #19232e);
+  background: linear-gradient(145deg, #fef2f2, #ffffff);
 
   border-color: rgba(239, 68, 68, 0.3);
 }
@@ -2489,19 +2489,19 @@
 /* Indicadores comerciais */
 
 .dashboard-indicador-azul .dashboard-indicador-valor {
-  color: #93c5fd;
+  color: #1d4ed8;
 }
 
 .dashboard-indicador-roxo .dashboard-indicador-valor {
-  color: #d8b4fe;
+  color: #7e22ce;
 }
 
 .dashboard-indicador-amarelo .dashboard-indicador-valor {
-  color: #fbbf24;
+  color: #a16207;
 }
 
 .dashboard-indicador-laranja .dashboard-indicador-valor {
-  color: #fb923c;
+  color: #c2410c;
 }
 
 /* =====================================================
@@ -2602,13 +2602,13 @@
 .dashboard .dashboard-valor-negativo,
 .dashboard .dashboard-pedido-valor.negativo,
 .dashboard .dashboard-pedido-valor.negativa {
-  color: #f87171;
+  color: #b91c1c;
 }
 
 .dashboard .positivo,
 .dashboard .valor-positivo,
 .dashboard .dashboard-valor-positivo {
-  color: #4ade80;
+  color: #15803d;
 }
 
 /* =====================================================
@@ -2635,7 +2635,7 @@
 }
 
 .dashboard-acesso-restrito > svg {
-  color: #fbbf24;
+  color: #a16207;
 }
 
 .dashboard-acesso-restrito h2 {
@@ -2818,7 +2818,7 @@
 .dashboard button:focus-visible,
 .dashboard a:focus-visible,
 .dashboard input:focus-visible {
-  outline: 2px solid #60a5fa;
+  outline: 2px solid #2563eb;
   outline-offset: 3px;
 }
 
@@ -2842,3 +2842,431 @@
 /* =====================================================
    FIM DA INTEGRACAO FINANCEIRA DO DASHBOARD
 ===================================================== */
+
+/* =====================================================
+   COMPACTACAO GERENCIAL — ETAPA 22.03.11
+   Preserva os componentes e regras existentes.
+===================================================== */
+.dashboard {
+  gap: 8px;
+}
+.dashboard .dashboard-header {
+  padding: 8px 12px;
+  gap: 8px;
+  border-radius: 10px;
+}
+.dashboard .dashboard-header-identificacao {
+  gap: 10px;
+  align-items: center;
+}
+.dashboard .dashboard-header-icone {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+}
+.dashboard .dashboard-header-icone svg {
+  width: 21px;
+  height: 21px;
+}
+.dashboard .dashboard-header-etiqueta {
+  margin-bottom: 2px;
+  letter-spacing: 0.6px;
+}
+.dashboard .dashboard-header h1 {
+  font-size: 18px;
+  letter-spacing: -0.2px;
+}
+.dashboard .dashboard-header p {
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.dashboard .dashboard-header-acoes {
+  gap: 6px;
+}
+.dashboard .dashboard-header-data,
+.dashboard .dashboard-data,
+.dashboard .dashboard-botao-atualizar {
+  min-height: 36px;
+  padding: 6px 10px;
+}
+.dashboard .dashboard-status-atualizacao {
+  padding: 0 3px;
+  gap: 6px;
+  line-height: 1.3;
+}
+.dashboard .dashboard-filtro-periodo {
+  padding: 8px 10px;
+  gap: 6px;
+  border-radius: 10px;
+}
+.dashboard .dashboard-filtro-topo,
+.dashboard .dashboard-filtro-identificacao,
+.dashboard .dashboard-filtro-resumo,
+.dashboard .dashboard-filtro-intervalo,
+.dashboard .dashboard-filtro-acoes {
+  gap: 6px;
+}
+.dashboard .dashboard-filtro-icone {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+}
+.dashboard .dashboard-filtro-icone svg {
+  width: 16px;
+  height: 16px;
+}
+.dashboard .dashboard-filtro-identificacao h2 {
+  font-size: 14px;
+}
+.dashboard .dashboard-filtro-identificacao p {
+  margin-top: 1px;
+  font-size: 11px;
+}
+.dashboard .dashboard-filtro-opcoes {
+  gap: 5px;
+}
+.dashboard .dashboard-filtro-periodo button {
+  min-height: 34px;
+  padding: 5px 9px;
+  gap: 5px;
+}
+.dashboard .dashboard-filtro-resumo {
+  padding: 4px 8px;
+}
+.dashboard .dashboard-filtro-intervalo > div,
+.dashboard .dashboard-filtro-dias {
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.dashboard .dashboard-filtro-dias strong {
+  font-size: 14px;
+}
+.dashboard .dashboard-filtro-personalizado {
+  padding: 8px;
+  gap: 8px;
+}
+.dashboard .dashboard-filtro-campo input {
+  min-height: 36px;
+  padding: 6px 8px;
+}
+.dashboard .dashboard-indicadores {
+  gap: 8px;
+  grid-auto-rows: auto;
+}
+.dashboard .dashboard-indicador {
+  min-height: 88px;
+  padding: 9px 10px;
+  gap: 3px;
+  border-radius: 9px;
+}
+.dashboard .dashboard-indicador-topo {
+  align-items: center;
+  gap: 6px;
+}
+.dashboard .dashboard-indicador-icone {
+  width: 27px;
+  height: 27px;
+  border-radius: 6px;
+}
+.dashboard .dashboard-indicador-icone svg {
+  width: 16px;
+  height: 16px;
+}
+.dashboard .dashboard-indicador-corpo {
+  margin: 2px 0;
+}
+.dashboard .dashboard-indicador-valor {
+  font-size: clamp(19px, 1.5vw, 24px);
+  line-height: 1.2;
+}
+.dashboard .dashboard-indicador-descricao {
+  line-height: 1.3;
+}
+.dashboard .dashboard-indicador:hover {
+  transform: none;
+}
+.dashboard .dashboard-grid,
+.dashboard .dashboard-grid-financeiro,
+.dashboard .dashboard-grid-operacional,
+.dashboard .dashboard-grid-desempenho,
+.dashboard .dashboard-atalhos,
+.dashboard .dashboard-atalhos-grid {
+  gap: 8px;
+}
+.dashboard .dashboard-painel {
+  padding: 12px;
+  gap: 10px;
+  border-radius: 10px;
+}
+.dashboard .dashboard-painel-topo,
+.dashboard .dashboard-painel-identificacao {
+  gap: 8px;
+}
+.dashboard .dashboard-painel-icone,
+.dashboard .dashboard-atalho-icone {
+  width: 32px;
+  height: 32px;
+}
+.dashboard .dashboard-atalho {
+  min-height: 58px;
+  padding: 8px;
+}
+.dashboard .dashboard-grafico-resumo {
+  padding: 8px;
+  gap: 12px;
+}
+.dashboard .dashboard-grafico-resumo > div {
+  gap: 3px;
+}
+.dashboard .dashboard-pagamentos-lista {
+  gap: 8px;
+}
+.dashboard .dashboard-pagamento-item {
+  gap: 6px;
+}
+.dashboard .dashboard-modalidade-card,
+.dashboard .dashboard-mesa-indicador,
+.dashboard .dashboard-ranking-resumo,
+.dashboard .dashboard-pedidos-resumo {
+  padding: 8px;
+  gap: 6px;
+}
+.dashboard .dashboard-ranking-item {
+  padding: 8px 0;
+}
+.dashboard .dashboard-tabela th,
+.dashboard .dashboard-tabela td {
+  padding: 8px 10px;
+}
+.dashboard .dashboard-estado-vazio {
+  min-height: 120px;
+  padding: 12px;
+  gap: 6px;
+}
+.dashboard .dashboard-rodape {
+  padding: 8px 2px;
+}
+@container dashboard-gerencial (min-width: 1101px) {
+  .dashboard .dashboard-indicadores {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@media (max-width: 768px), (pointer: coarse) {
+  .dashboard .dashboard-botao-atualizar,
+  .dashboard .dashboard-filtro-periodo button,
+  .dashboard .dashboard-filtro-campo input {
+    min-height: 44px;
+  }
+}
+@media (max-width: 480px) {
+  .dashboard .dashboard-indicador {
+    min-height: 100px;
+  }
+  .dashboard .dashboard-indicador-valor {
+    font-size: 20px;
+  }
+  .dashboard .dashboard-filtro-intervalo > div,
+  .dashboard .dashboard-filtro-dias {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* ETAPA 22.08.03 — Gestão clara, densidade e contraste. */
+.app-shell-administrativo[data-tema="gestao-claro"]
+  .dashboard
+  .dashboard-header,
+.app-shell-administrativo[data-tema="gestao-claro"]
+  .dashboard
+  .dashboard-indicador {
+  background: #ffffff;
+  box-shadow: none;
+}
+.app-shell-administrativo[data-tema="gestao-claro"]
+  .dashboard
+  .dashboard-indicador::before {
+  height: 2px;
+}
+.app-shell-administrativo[data-tema="gestao-claro"]
+  .dashboard
+  .dashboard-painel {
+  box-shadow: none;
+}
+.app-shell-administrativo[data-tema="gestao-claro"]
+  .dashboard
+  .dashboard-tabela
+  tbody
+  tr:nth-child(even) {
+  background: #f8fafc;
+}
+.app-shell-administrativo[data-tema="gestao-claro"]
+  .dashboard
+  .dashboard-tabela
+  tbody
+  tr:hover {
+  background: #eff6ff;
+}
+.app-shell-administrativo[data-tema="gestao-claro"]
+  .dashboard
+  .dashboard-header
+  nav
+  button[aria-pressed="true"] {
+  background: #dbeafe;
+  color: #1d4ed8;
+  border-color: #93c5fd;
+}
+.app-shell-administrativo[data-tema="gestao-claro"]
+  .dashboard
+  .dashboard-header
+  nav
+  button[aria-pressed="false"] {
+  background: #f8fafc;
+  color: #334155;
+  border-color: #cbd5e1;
+}
+.app-shell-administrativo[data-tema="gestao-claro"]
+  .dashboard
+  .dashboard-grid-operacional:has(> .dashboard-indicador) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@container dashboard-gerencial (min-width: 950px) {
+  .app-shell-administrativo[data-tema="gestao-claro"]
+    .dashboard
+    .dashboard-indicadores {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .app-shell-administrativo[data-tema="gestao-claro"]
+    .dashboard
+    .dashboard-grid-financeiro {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+}
+@container dashboard-gerencial (max-width: 480px) {
+  .app-shell-administrativo[data-tema="gestao-claro"]
+    .dashboard
+    .dashboard-grid-operacional:has(> .dashboard-indicador) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 22.09.01 — acabamento corporativo, exclusivo da gestão. */
+[data-tema="gestao-claro"] .dashboard {
+  --dash-azul: #1e40af;
+  --dash-vermelho: #b91c1c;
+  --dash-verde: #15803d;
+  --dash-roxo: #475569;
+  --dash-laranja: #475569;
+  --dash-amarelo: #a16207;
+}
+.app-shell-administrativo[data-tema="gestao-claro"]
+  .dashboard
+  .dashboard-indicador {
+  --indicador-cor: #475569;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  box-shadow: none;
+  transform: none;
+}
+.app-shell-administrativo[data-tema="gestao-claro"]
+  .dashboard
+  .dashboard-indicador::before {
+  display: none;
+}
+[data-tema="gestao-claro"] .dashboard .dashboard-indicador-valor {
+  color: #1e293b;
+  font-weight: 700;
+}
+[data-tema="gestao-claro"]
+  .dashboard
+  :is(
+    .dashboard-indicador-icone,
+    .dashboard-atalho-icone,
+    .dashboard-painel-icone
+  ) {
+  color: #475569;
+  background: #f1f5f9;
+  border-radius: 6px;
+}
+.app-shell-administrativo[data-tema="gestao-claro"]
+  .dashboard
+  .dashboard-header
+  nav
+  button[aria-pressed="true"] {
+  background: #b91c1c;
+  border-color: #b91c1c;
+  color: #fff;
+}
+[data-tema="gestao-claro"]
+  .dashboard
+  :is(.dashboard-painel, .dashboard-atalho) {
+  border-radius: 8px;
+  box-shadow: none;
+  background: #fff;
+  transform: none;
+}
+[data-tema="gestao-claro"] .dashboard .dashboard-atalho:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+[data-tema="gestao-claro"] .dashboard .dashboard-tabela th {
+  background: #e2e8f0;
+  color: #334155;
+}
+[data-tema="gestao-claro"] .dashboard .dashboard-header {
+  border-radius: 8px;
+}
+[data-tema="gestao-claro"] .dashboard .dashboard-status-atualizacao {
+  font-variant-numeric: tabular-nums;
+}
+[data-tema="gestao-claro"] .dashboard #dashboard-filtros[hidden] {
+  display: none;
+}
+
+/* 22.09.02 — visão geral orientada à operação */
+[data-tema="gestao-claro"] .dashboard .dashboard-indicadores {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+[data-tema="gestao-claro"] .dashboard .dashboard-prioridade-salao {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  align-items: start;
+}
+[data-tema="gestao-claro"] .dashboard .dashboard-atalhos {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+[data-tema="gestao-claro"] .dashboard .dashboard-atalho {
+  min-height: 48px;
+  padding: 8px;
+}
+[data-tema="gestao-claro"] .dashboard .dashboard-atalho-dados span {
+  display: none;
+}
+[data-tema="gestao-claro"]
+  .dashboard
+  .dashboard-prioridade-salao
+  .dashboard-painel {
+  min-height: 0;
+  padding: 12px;
+}
+@media (max-width: 1100px) {
+  [data-tema="gestao-claro"] .dashboard .dashboard-atalhos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 800px) {
+  [data-tema="gestao-claro"] .dashboard .dashboard-indicadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  [data-tema="gestao-claro"] .dashboard .dashboard-prioridade-salao {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  [data-tema="gestao-claro"] .dashboard .dashboard-atalhos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

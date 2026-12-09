@@ -311,6 +311,7 @@ export default function Relatorios() {
   const autorizado = podeVisualizarRelatorios();
 
   const [data, setData] = useState(hoje());
+  const [aba, setAba] = useState("GERAL");
 
   const [dataConsultada, setDataConsultada] = useState(null);
 
@@ -828,11 +829,53 @@ export default function Relatorios() {
         </div>
       )}
 
+      <style>{`
+        @media screen {
+          .rel-premium .rel-aba-inativa { display: none !important; }
+          .rel-premium .rel-abas { display: flex; flex-wrap: wrap; gap: 6px; }
+        }
+        @media print {
+          .rel-premium .rel-abas { display: none !important; }
+        }
+      `}</style>
+      <nav
+        className="rel-abas rel-nao-imprimir"
+        aria-label="Seções dos relatórios"
+      >
+        {[
+          ["GERAL", "Visão geral", BarChart3],
+          ["FINANCEIRO", "Financeiro", Wallet],
+          ["CAIXA", "Caixa", Banknote],
+          ["PRODUTOS", "Produtos", Trophy],
+        ].map(([id, titulo, Icone]) => (
+          <button
+            key={id}
+            type="button"
+            className={
+              "rel-btn rel-btn-secundario" +
+              (aba === id ? " rel-btn-ativo" : "")
+            }
+            aria-pressed={aba === id}
+            onClick={() => setAba(id)}
+          >
+            <Icone size={16} /> {titulo}
+          </button>
+        ))}
+      </nav>
+      {!carregando && dataConsultada && !resumo && aba !== "PRODUTOS" && (
+        <div className="rel-vazio">
+          Relatório financeiro indisponível. Consulte novamente.
+        </div>
+      )}
       {/* INDICADORES */}
 
       {resumo && (
         <>
-          <section className="rel-indicadores">
+          <section
+            className={
+              "rel-indicadores" + (aba === "GERAL" ? "" : " rel-aba-inativa")
+            }
+          >
             <Indicador
               titulo="Faturamento bruto"
               valor={dinheiro(faturamentoBruto)}
@@ -883,7 +926,11 @@ export default function Relatorios() {
 
           {/* GRAFICOS FINANCEIROS */}
 
-          <section className="rel-graficos-grid">
+          <section
+            className={
+              "rel-graficos-grid" + (aba === "GERAL" ? "" : " rel-aba-inativa")
+            }
+          >
             <div className="rel-painel">
               <TituloPainel
                 icone={CreditCard}
@@ -893,7 +940,7 @@ export default function Relatorios() {
 
               <div className="rel-grafico">
                 {dadosGraficoPagamento.length > 0 ? (
-                  <ResponsiveContainer width="100%" height={290}>
+                  <ResponsiveContainer width="100%" height={210}>
                     <BarChart
                       data={dadosGraficoPagamento}
                       margin={{
@@ -964,7 +1011,7 @@ export default function Relatorios() {
 
               <div className="rel-grafico">
                 {dadosGraficoModalidades.length > 0 ? (
-                  <ResponsiveContainer width="100%" height={290}>
+                  <ResponsiveContainer width="100%" height={210}>
                     <BarChart
                       data={dadosGraficoModalidades}
                       margin={{
@@ -1027,7 +1074,11 @@ export default function Relatorios() {
 
           {/* DETALHAMENTO POR PAGAMENTO */}
 
-          <section className="rel-painel">
+          <section
+            className={
+              "rel-painel" + (aba === "FINANCEIRO" ? "" : " rel-aba-inativa")
+            }
+          >
             <TituloPainel
               icone={CreditCard}
               titulo="Detalhamento dos recebimentos"
@@ -1062,7 +1113,11 @@ export default function Relatorios() {
 
           {/* MOVIMENTACOES FINANCEIRAS */}
 
-          <section className="rel-painel">
+          <section
+            className={
+              "rel-painel" + (aba === "CAIXA" ? "" : " rel-aba-inativa")
+            }
+          >
             <TituloPainel
               icone={Wallet}
               titulo="Movimentações de caixa"
@@ -1105,7 +1160,11 @@ export default function Relatorios() {
 
           {/* RESUMO CONSOLIDADO */}
 
-          <section className="rel-painel">
+          <section
+            className={
+              "rel-painel" + (aba === "FINANCEIRO" ? "" : " rel-aba-inativa")
+            }
+          >
             <TituloPainel
               icone={ReceiptText}
               titulo="Resumo financeiro consolidado"
@@ -1156,7 +1215,11 @@ export default function Relatorios() {
       {/* RANKING DE PRODUTOS */}
 
       {dataConsultada && !carregando && (
-        <section className="rel-painel">
+        <section
+          className={
+            "rel-painel" + (aba === "PRODUTOS" ? "" : " rel-aba-inativa")
+          }
+        >
           <div className="rel-painel-cabecalho">
             <TituloPainel
               icone={Trophy}
@@ -1180,7 +1243,7 @@ export default function Relatorios() {
             <div className="rel-grafico-ranking">
               <ResponsiveContainer
                 width="100%"
-                height={Math.max(250, dadosRanking.length * 43)}
+                height={Math.max(160, dadosRanking.length * 30 + 35)}
               >
                 <BarChart
                   data={dadosRanking}

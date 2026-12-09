@@ -3,10 +3,18 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [react()],
+
   server: {
     proxy: {
+      // Inteligência artificial - Python / FastAPI
+      "/api/ia": {
+        target: "http://127.0.0.1:8001",
+        changeOrigin: true,
+      },
+
+      // Backend principal - Java / Spring Boot
       "/api": {
-        target: { protocol: "http:", host: "127.0.0.1", port: 8080 },
+        target: "http://127.0.0.1:8080",
         changeOrigin: true,
       },
     },

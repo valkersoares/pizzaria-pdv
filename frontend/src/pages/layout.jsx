@@ -17,6 +17,8 @@ import Sidebar from "../components/layout/Sidebar";
 import Header from "../components/layout/Header";
 import Footer from "../components/layout/Footer";
 
+import AssistenteIA from "../components/AssistenteIA/AssistenteIA";
+
 import { obterPaginaAtual } from "../components/layout/menuConfig";
 
 // ==================================================
@@ -34,8 +36,23 @@ import useRelogio from "../hooks/useRelogio";
 import "../styles/app.css";
 
 // ==================================================
+// CONFIGURACOES DA INTERFACE
+// ==================================================
+
+const CHAVE_MENU_RECOLHIDO = "pizzaria.interface.menuRecolhido";
+
+function obterPreferenciaMenu() {
+  try {
+    return localStorage.getItem(CHAVE_MENU_RECOLHIDO) === "true";
+  } catch {
+    return false;
+  }
+}
+
+// ==================================================
 // PIZZARIA PDV PRO
-// LAYOUT PRINCIPAL
+// LAYOUT PRINCIPAL ADMINISTRATIVO
+// INTEGRACAO DO ASSISTENTE INTELIGENTE
 // ==================================================
 
 export default function Layout() {
@@ -57,13 +74,21 @@ export default function Layout() {
 
   const [menuAberto, setMenuAberto] = useState(false);
 
+  const [menuRecolhido, setMenuRecolhido] = useState(obterPreferenciaMenu);
+
   const [saindo, setSaindo] = useState(false);
 
   const [erroLogout, setErroLogout] = useState("");
 
+  // ==================================================
+  // REFERENCIAS E CONTROLES
+  // ==================================================
+
   const bloqueioLogout = useRef(false);
 
   const componenteAtivo = useRef(true);
+
+  const areaConteudoRef = useRef(null);
 
   // ==================================================
   // CONTROLE DO CICLO DE VIDA
@@ -82,6 +107,20 @@ export default function Layout() {
   // ==================================================
 
   const paginaAtual = obterPaginaAtual(local.pathname);
+
+  const rotasGestao = [
+    "/dashboard",
+    "/produtos",
+    "/categorias",
+    "/estoque",
+    "/relatorios",
+    "/empresa",
+    "/impressora",
+  ];
+
+  const temaGestaoClaro = rotasGestao.some(
+    (rota) => local.pathname === rota || local.pathname.startsWith(`${rota}/`),
+  );
 
   // ==================================================
   // RELOGIO
@@ -116,7 +155,7 @@ export default function Layout() {
   });
 
   // ==================================================
-  // CONTROLE DO MENU LATERAL
+  // CONTROLE DO MENU LATERAL MOBILE
   // ==================================================
 
   function abrirMenu() {
@@ -132,11 +171,41 @@ export default function Layout() {
   }
 
   // ==================================================
-  // FECHAR MENU AO ALTERAR A ROTA
+  // CONTROLE DO MENU RETRATIL
+  // ==================================================
+
+  function alternarRecolhimentoMenu() {
+    if (bloqueioLogout.current || !estaLogado()) {
+      return;
+    }
+
+    setMenuRecolhido((estadoAtual) => !estadoAtual);
+  }
+
+  // ==================================================
+  // PERSISTENCIA DA PREFERENCIA VISUAL
+  // ==================================================
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CHAVE_MENU_RECOLHIDO, String(menuRecolhido));
+    } catch {
+      // A indisponibilidade do armazenamento local
+      // nao deve impedir a utilizacao do sistema.
+    }
+  }, [menuRecolhido]);
+
+  // ==================================================
+  // CONTROLE DE NAVEGACAO E ROLAGEM
   // ==================================================
 
   useEffect(() => {
     setMenuAberto(false);
+
+    if (areaConteudoRef.current) {
+      areaConteudoRef.current.scrollTop = 0;
+      areaConteudoRef.current.scrollLeft = 0;
+    }
   }, [local.pathname]);
 
   // ==================================================
@@ -206,17 +275,28 @@ export default function Layout() {
   }
 
   // ==================================================
-  // ESTRUTURA PRINCIPAL
+  // ESTRUTURA PRINCIPAL ADMINISTRATIVA
   // ==================================================
 
   return (
-    <div className="app-shell">
+    <div
+      data-tema={temaGestaoClaro ? "gestao-claro" : undefined}
+      className={[
+        "app-shell",
+        "app-shell-administrativo",
+        menuRecolhido ? "app-menu-recolhido" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
       {/* MENU LATERAL */}
 
       <Sidebar
         nomeEmpresa={nomeEmpresa}
         usuario={usuario || {}}
         aberto={menuAberto}
+        recolhido={menuRecolhido}
+        aoAlternarRecolhimento={alternarRecolhimentoMenu}
         aoFechar={fecharMenu}
         aoSair={sair}
         saindo={saindo}
@@ -230,36 +310,52 @@ export default function Layout() {
         aria-busy={saindo}
         inert={saindo ? true : undefined}
       >
-        {/* CABECALHO */}
+        {/* CABECALHO ADMINISTRATIVO */}
 
-        <Header
-          nomeEmpresa={nomeEmpresa}
-          titulo={paginaAtual.rotulo}
-          descricao={paginaAtual.descricao}
-          agora={agora}
-          caixaAberto={caixaAberto}
-          menuAberto={menuAberto}
-          aoAbrirMenu={abrirMenu}
-        />
+        <div className="app-cabecalho-fixo">
+          <Header
+            nomeEmpresa={nomeEmpresa}
+            titulo={paginaAtual.rotulo}
+            descricao={paginaAtual.descricao}
+            agora={agora}
+            caixaAberto={caixaAberto}
+            menuAberto={menuAberto}
+            aoAbrirMenu={abrirMenu}
+          />
+        </div>
 
-        {/* CONTEUDO DAS PAGINAS */}
+        {/* AREA DE TRABALHO INDEPENDENTE */}
 
-        <div className="app-pagina">
+        <div
+          id="app-area-trabalho"
+          className="app-pagina app-area-trabalho"
+          ref={areaConteudoRef}
+          role="region"
+          aria-label={paginaAtual.rotulo}
+        >
           <Outlet />
         </div>
 
         {/* RODAPE OPERACIONAL */}
 
-        <Footer
-          usuario={usuario || {}}
-          caixaAberto={caixaAberto}
-          resumo={resumo}
-        />
+        <div className="app-rodape-fixo">
+          <Footer
+            usuario={usuario || {}}
+            caixaAberto={caixaAberto}
+            resumo={resumo}
+          />
+        </div>
       </main>
+
+      {/* ============================================
+          ASSISTENTE INTELIGENTE - RAG
+      ============================================ */}
+
+      {autenticado && !saindo && <AssistenteIA />}
     </div>
   );
 }
 
 // ==================================================
-// FIM - LAYOUT PRINCIPAL
+// FIM - LAYOUT PRINCIPAL ADMINISTRATIVO
 // ==================================================

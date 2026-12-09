@@ -1,11 +1,12 @@
 import { NavLink } from "react-router-dom";
 
-import { Pizza, LogOut, X } from "lucide-react";
+import { Pizza, LogOut, X, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 
 import { obterMenuPorPerfil, normalizarPerfil } from "./menuConfig";
 
 // ==================================================
 // PIZZARIA PDV PRO - SIDEBAR
+// ETAPA 14.04.4.1 - MENU RETRATIL
 // ==================================================
 
 const PERFIS = {
@@ -19,6 +20,8 @@ export default function Sidebar({
   nomeEmpresa = "Pizzaria PDV Pro",
   usuario = {},
   aberto = false,
+  recolhido = false,
+  aoAlternarRecolhimento,
   aoFechar,
   aoSair,
   saindo = false,
@@ -43,6 +46,28 @@ export default function Sidebar({
 
   const menuPermitido = obterMenuPorPerfil(perfilUsuario);
 
+  // ==================================================
+  // CONTROLE DO MENU RETRATIL
+  // ==================================================
+
+  const rotuloAlternancia = recolhido
+    ? "Expandir menu lateral"
+    : "Recolher menu lateral";
+
+  const IconeAlternancia = recolhido ? PanelLeftOpen : PanelLeftClose;
+
+  function alternarMenu() {
+    if (saindo) {
+      return;
+    }
+
+    aoAlternarRecolhimento?.();
+  }
+
+  // ==================================================
+  // INTERFACE
+  // ==================================================
+
   return (
     <>
       {/* SOBREPOSICAO MOBILE */}
@@ -58,13 +83,20 @@ export default function Sidebar({
 
       <aside
         id="menu-lateral"
-        className={`app-lateral ${aberto ? "aberto" : ""}`}
+        className={[
+          "app-lateral",
+          aberto ? "aberto" : "",
+          recolhido ? "app-lateral-recolhido" : "",
+        ]
+          .filter(Boolean)
+          .join(" ")}
+        aria-label="Menu lateral administrativo"
       >
         {/* IDENTIDADE VISUAL */}
 
         <div className="app-lateral-marca">
-          <div className="app-lateral-logo">
-            <Pizza size={28} strokeWidth={2} />
+          <div className="app-lateral-logo" title={nomeEmpresa}>
+            <Pizza size={28} strokeWidth={2} aria-hidden="true" />
           </div>
 
           <div className="app-lateral-assinatura">
@@ -79,13 +111,44 @@ export default function Sidebar({
             onClick={aoFechar}
             aria-label="Fechar menu lateral"
           >
-            <X size={20} />
+            <X size={20} aria-hidden="true" />
           </button>
         </div>
 
+        {/* CONTROLE DE EXPANSAO E RECOLHIMENTO */}
+
+        {typeof aoAlternarRecolhimento === "function" && (
+          <div className="app-sidebar-controle">
+            <button
+              type="button"
+              className="app-sidebar-retrair"
+              onClick={alternarMenu}
+              disabled={saindo}
+              title={rotuloAlternancia}
+              aria-label={rotuloAlternancia}
+              aria-expanded={!recolhido}
+              aria-controls="app-menu-principal"
+            >
+              <IconeAlternancia
+                size={19}
+                strokeWidth={1.8}
+                aria-hidden="true"
+              />
+
+              <span className="app-sidebar-retrair-texto">
+                {recolhido ? "Expandir menu" : "Recolher menu"}
+              </span>
+            </button>
+          </div>
+        )}
+
         {/* NAVEGACAO POR PERFIL */}
 
-        <nav className="app-lateral-menu" aria-label="Menu principal">
+        <nav
+          id="app-menu-principal"
+          className="app-lateral-menu"
+          aria-label="Menu principal"
+        >
           {menuPermitido.map((secao) => (
             <div className="app-menu-grupo" key={secao.titulo}>
               <p className="app-secao">{secao.titulo}</p>
@@ -97,8 +160,18 @@ export default function Sidebar({
                   <NavLink
                     key={item.para}
                     to={item.para}
-                    onClick={aoFechar}
-                    title={item.descricao}
+                    onClick={(evento) => {
+                      if (saindo) {
+                        evento.preventDefault();
+                        return;
+                      }
+
+                      aoFechar?.();
+                    }}
+                    title={`${item.rotulo} — ${item.descricao}`}
+                    aria-label={item.rotulo}
+                    aria-disabled={saindo || undefined}
+                    tabIndex={saindo ? -1 : undefined}
                     className={({ isActive }) =>
                       "app-lateral-item" + (isActive ? " ativo" : "")
                     }
@@ -118,7 +191,10 @@ export default function Sidebar({
         {/* USUARIO AUTENTICADO */}
 
         <div className="app-lateral-pe">
-          <div className="app-usuario-caixa">
+          <div
+            className="app-usuario-caixa"
+            title={`${nomeUsuario} — ${perfil}`}
+          >
             <span className="app-usuario-inicial">{inicial}</span>
 
             <div className="app-usuario-dados">
@@ -145,8 +221,10 @@ export default function Sidebar({
             className="app-botao-sair"
             onClick={aoSair}
             disabled={saindo}
+            title={saindo ? "Encerrando sessão..." : "Sair do sistema"}
+            aria-label={saindo ? "Encerrando sessão..." : "Sair do sistema"}
           >
-            <LogOut size={18} />
+            <LogOut size={18} aria-hidden="true" />
 
             <span>{saindo ? "Encerrando sessão..." : "Sair do sistema"}</span>
           </button>
@@ -157,3 +235,7 @@ export default function Sidebar({
     </>
   );
 }
+
+// ==================================================
+// FIM - MENU LATERAL ADMINISTRATIVO
+// ==================================================

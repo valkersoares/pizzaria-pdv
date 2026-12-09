@@ -640,7 +640,87 @@ function prepararPagamento(dados) {
 // PAGAMENTOS E ESTORNOS
 // ==================================================
 
+function validarChaveIdempotencia(chave) {
+  if (typeof chave !== "string" || !chave.trim() || chave.trim().length > 100) {
+    throw new Error("Chave de idempotência inválida.");
+  }
+
+  return chave.trim();
+}
+
+export function gerarChaveIdempotencia() {
+  return globalThis.crypto.randomUUID();
+}
+
+function prepararRecebimento(pedidoId, pagamentos, chaveIdempotencia) {
+  if (!Array.isArray(pagamentos) || pagamentos.length === 0) {
+    throw new Error("Informe os pagamentos.");
+  }
+
+  return {
+    pedidoId: validarId(pedidoId, "Pedido"),
+    pagamentos: pagamentos.map(prepararPagamento),
+    chaveIdempotencia: validarChaveIdempotencia(chaveIdempotencia),
+  };
+}
+
 export const pagamentosApi = {
+  async resumo(pedidoId) {
+    exigirPermissao(podeOperarPDV());
+
+    const id = validarId(pedidoId, "Pedido");
+
+    const resposta = await api.get(`/pagamentos/pedido/${id}/resumo`);
+
+    return resposta.data;
+  },
+
+  async registrarParcial(pedidoId, pagamentos, chaveIdempotencia) {
+    exigirPermissao(podeOperarPDV());
+
+    const dados = prepararRecebimento(pedidoId, pagamentos, chaveIdempotencia);
+
+    const resposta = await api.post("/pagamentos/parcial", dados);
+
+    return resposta.data;
+  },
+
+  async quitar(pedidoId, pagamentos, chaveIdempotencia) {
+    exigirPermissao(podeOperarPDV());
+
+    const dados = prepararRecebimento(pedidoId, pagamentos, chaveIdempotencia);
+
+    const resposta = await api.post("/pagamentos/quitacao", dados);
+
+    return resposta.data;
+  },
+
+  async estornarParcial(
+    pedidoId,
+    pagamentoId,
+    valor,
+    motivo,
+    chaveIdempotencia,
+  ) {
+    exigirPermissao(
+      podeEstornar(),
+      "Seu perfil não possui permissão para realizar estornos.",
+    );
+
+    const resposta = await api.post("/pagamentos/estorno/parcial", {
+      pedidoId: validarId(pedidoId, "Pedido"),
+
+      pagamentoId: validarId(pagamentoId, "Pagamento"),
+
+      valor: validarDecimal(valor, "Valor do estorno"),
+
+      motivo: validarMotivo(motivo),
+
+      chaveIdempotencia: validarChaveIdempotencia(chaveIdempotencia),
+    });
+
+    return resposta.data;
+  },
   async listar(pedidoId = null) {
     exigirPermissao(podeOperarPDV());
 

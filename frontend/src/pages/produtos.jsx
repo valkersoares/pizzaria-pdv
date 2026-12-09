@@ -2,6 +2,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Link } from "react-router-dom";
 
+import Modal from "../components/ui/Modal";
+import Button from "../components/ui/Button";
+import StatusBadge from "../components/ui/StatusBadge";
+import GruposAdicionais from "./GruposAdicionais";
+
 import {
   Package,
   Boxes,
@@ -113,7 +118,39 @@ function estoqueZerado(produto) {
 // COMPONENTE PRINCIPAL
 // =====================================================
 
+const TIPOS_PRODUTO = {
+  NAO_CLASSIFICADO: "Não classificado",
+  REVENDA: "Revenda",
+  PRODUCAO_PROPRIA: "Produção própria",
+  COMBO: "Combo",
+  INSUMO: "Insumo",
+};
+const UNIDADES_PRODUTO = {
+  UN: "Unidade",
+  KG: "Quilograma",
+  G: "Grama",
+  L: "Litro",
+  ML: "Mililitro",
+  CX: "Caixa",
+  PCT: "Pacote",
+};
+const normalizarPesquisa = (v) =>
+  String(v ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+
 function CadastroProdutos() {
+  const [modal, setModal] = useState(false);
+  const [codigoInterno, setCodigoInterno] = useState("");
+  const [codigoBarras, setCodigoBarras] = useState("");
+  const [tipoProduto, setTipoProduto] = useState("NAO_CLASSIFICADO");
+  const [unidadeMedida, setUnidadeMedida] = useState("UN");
+  const [categoriaFiltro, setCategoriaFiltro] = useState("");
+  const [tipoFiltro, setTipoFiltro] = useState("");
+  const [situacaoFiltro, setSituacaoFiltro] = useState("");
+  const [ordem, setOrdem] = useState("nome");
   const [produtos, setProdutos] = useState([]);
 
   const [categorias, setCategorias] = useState([]);
@@ -205,7 +242,7 @@ function CadastroProdutos() {
       setCategoriaId((anterior) => {
         if (anterior) return anterior;
 
-        return listaCategorias.length ? String(listaCategorias[0].id) : "";
+        return String(listaCategorias.find((c) => c.ativo !== false)?.id ?? "");
       });
     } catch (e) {
       if (
@@ -263,6 +300,10 @@ function CadastroProdutos() {
   // ===================================================
 
   function limpar() {
+    setCodigoInterno("");
+    setCodigoBarras("");
+    setTipoProduto("NAO_CLASSIFICADO");
+    setUnidadeMedida("UN");
     setNome("");
 
     setDescricao("");
@@ -281,7 +322,7 @@ function CadastroProdutos() {
 
     setEditando(null);
 
-    setCategoriaId(categorias.length ? String(categorias[0].id) : "");
+    setCategoriaId(String(categorias.find((c) => c.ativo !== false)?.id ?? ""));
 
     setErro("");
   }
@@ -290,6 +331,11 @@ function CadastroProdutos() {
     if (operacao.current) return;
 
     setEditando(produto);
+    setCodigoInterno(produto.codigoInterno ?? "");
+    setCodigoBarras(produto.codigoBarras ?? "");
+    setTipoProduto(produto.tipoProduto ?? "NAO_CLASSIFICADO");
+    setUnidadeMedida(produto.unidadeMedida ?? "UN");
+    setModal(true);
 
     setNome(produto.nome ?? "");
 
@@ -389,7 +435,22 @@ function CadastroProdutos() {
         );
       }
 
+      if (
+        descricao.trim().length > 255 ||
+        codigoInterno.trim().length > 50 ||
+        codigoBarras.trim().length > 50
+      )
+        throw new Error("Descrição ou código excede o limite permitido.");
+      if (
+        categorias.find((c) => Number(c.id) === idCategoria)?.ativo === false &&
+        Number(editando?.categoriaId) !== idCategoria
+      )
+        throw new Error("Selecione uma categoria ativa.");
       corpo = {
+        codigoInterno: codigoInterno.trim(),
+        codigoBarras: codigoBarras.trim(),
+        tipoProduto,
+        unidadeMedida,
         nome: nomeValidado,
 
         descricao: descricao.trim(),
@@ -445,7 +506,7 @@ function CadastroProdutos() {
         : "Produto cadastrado com sucesso.";
 
       limpar();
-
+      setModal(false);
       setAviso(mensagem);
 
       await carregar();
@@ -456,7 +517,7 @@ function CadastroProdutos() {
 
       if (!e?.response || e.response.status >= 500) {
         setDadosDisponiveis(false);
-
+        setModal(false);
         setErro(
           "Não foi possível confirmar o resultado da operação. Atualize a lista e verifique o produto antes de tentar novamente.",
         );
@@ -582,10 +643,17 @@ function CadastroProdutos() {
   // ===================================================
 
   const filtrados = produtos.filter((p) => {
-    const texto =
-      `${p.nome ?? ""} ${nomeCategoria(p.categoriaId)}`.toLowerCase();
+    const texto = normalizarPesquisa(
+      `${p.nome ?? ""} ${nomeCategoria(p.categoriaId)} ${p.codigoInterno ?? ""} ${p.codigoBarras ?? ""}`,
+    );
+    if (categoriaFiltro && String(p.categoriaId) !== categoriaFiltro)
+      return false;
+    if (tipoFiltro && (p.tipoProduto ?? "NAO_CLASSIFICADO") !== tipoFiltro)
+      return false;
+    if (situacaoFiltro && (p.ativo !== false) !== (situacaoFiltro === "ATIVOS"))
+      return false;
 
-    if (!texto.includes(busca.trim().toLowerCase())) {
+    if (!texto.includes(normalizarPesquisa(busca))) {
       return false;
     }
 
@@ -610,6 +678,24 @@ function CadastroProdutos() {
     }
   });
 
+  filtrados.sort((a, b) =>
+    ordem === "preco"
+      ? Number(a.preco) - Number(b.preco)
+      : ordem === "nome-desc"
+        ? String(b.nome).localeCompare(String(a.nome), "pt-BR")
+        : String(a.nome).localeCompare(String(b.nome), "pt-BR"),
+  );
+  useEffect(() => {
+    if (!aviso) return;
+    const timer = setTimeout(() => setAviso(""), 3500);
+    return () => clearTimeout(timer);
+  }, [aviso]);
+  function fecharModal() {
+    if (operacao.current || ocupado) return;
+    if (!window.confirm("Fechar o cadastro sem salvar?")) return;
+    setModal(false);
+    limpar();
+  }
   const bloqueado = ocupado || carregando || !dadosDisponiveis;
 
   // ===================================================
@@ -632,6 +718,17 @@ function CadastroProdutos() {
         </div>
 
         <div className="prod-header-acoes">
+          <Button
+            icone={Plus}
+            disabled={bloqueado}
+            onClick={() => {
+              limpar();
+              setAviso("");
+              setModal(true);
+            }}
+          >
+            Novo produto
+          </Button>
           <button
             type="button"
             className="botao botao-claro"
@@ -647,14 +744,24 @@ function CadastroProdutos() {
         </div>
       </header>
 
-      {erro && (
+      {erro && !modal && (
         <div className="aviso aviso-erro" role="alert">
           {erro}
         </div>
       )}
 
       {aviso && (
-        <div className="aviso aviso-ok" role="status">
+        <div
+          className="aviso aviso-ok"
+          role="status"
+          style={{
+            position: "fixed",
+            top: 76,
+            right: 16,
+            zIndex: 900,
+            maxWidth: "calc(100vw - 32px)",
+          }}
+        >
           <CheckCircle2 size={18} />
 
           {aviso}
@@ -691,201 +798,282 @@ function CadastroProdutos() {
         </div>
       )}
 
-      <form className="cartao" onSubmit={salvar}>
-        <h3 className="cad-sub">
-          {editando ? <Pencil size={20} /> : <Plus size={20} />}
-
-          {editando ? "Editar produto" : "Novo produto"}
-        </h3>
-
-        <fieldset disabled={bloqueado} className="prod-fieldset">
-          <div className="cad-linha">
-            <div className="campo grande">
-              <label htmlFor="prod-nome">Nome do produto</label>
-
-              <input
-                id="prod-nome"
-                value={nome}
-                maxLength={150}
-                required
-                placeholder="Ex.: Pizza Calabresa"
-                onChange={(e) => setNome(e.target.value)}
-              />
+      <Modal
+        aberto={modal}
+        titulo={editando ? "Editar produto" : "Novo produto"}
+        icone={Package}
+        tamanho="grande"
+        aoFechar={fecharModal}
+        carregando={ocupado}
+        rodape={
+          <>
+            <Button
+              variante="secundario"
+              disabled={ocupado}
+              onClick={fecharModal}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              form="produto-form"
+              carregando={ocupado}
+              disabled={bloqueado}
+            >
+              {editando ? "Salvar alterações" : "Cadastrar produto"}
+            </Button>
+          </>
+        }
+      >
+        <form id="produto-form" onSubmit={salvar}>
+          {erro && (
+            <div className="aviso aviso-erro" role="alert">
+              {erro}
             </div>
-
-            <div className="campo">
-              <label htmlFor="prod-categoria">Categoria</label>
-
-              <select
-                id="prod-categoria"
-                value={categoriaId}
-                required
-                onChange={(e) => setCategoriaId(e.target.value)}
-              >
-                <option value="">Selecione</option>
-
-                {categorias.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nome}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {categoriaId && temTamanho(categoriaId) && (
-            <p className="cad-dica">
-              Esta categoria utiliza tamanhos na seleção de produtos do PDV.
-            </p>
           )}
 
-          <div className="cad-linha">
-            <div className="campo grande">
-              <label htmlFor="prod-descricao">Descrição</label>
+          <fieldset disabled={bloqueado} className="prod-fieldset">
+            <div className="cad-linha">
+              <div className="campo grande">
+                <label htmlFor="prod-nome">Nome do produto</label>
 
-              <input
-                id="prod-descricao"
-                value={descricao}
-                placeholder="Descrição opcional"
-                onChange={(e) => setDescricao(e.target.value)}
-              />
-            </div>
-          </div>
+                <input
+                  id="prod-nome"
+                  value={nome}
+                  maxLength={150}
+                  required
+                  placeholder="Ex.: Pizza Calabresa"
+                  onChange={(e) => setNome(e.target.value)}
+                />
+              </div>
 
-          <div className="cad-linha">
-            <div className="campo">
-              <label htmlFor="prod-preco">Preço de venda (R$)</label>
+              <div className="campo">
+                <label htmlFor="prod-categoria">Categoria</label>
 
-              <input
-                id="prod-preco"
-                type="number"
-                step="0.01"
-                min="0"
-                max="99999999.99"
-                required
-                value={preco}
-                onChange={(e) => setPreco(e.target.value)}
-              />
-            </div>
+                <select
+                  id="prod-categoria"
+                  value={categoriaId}
+                  required
+                  onChange={(e) => setCategoriaId(e.target.value)}
+                >
+                  <option value="">Selecione</option>
 
-            <div className="campo">
-              <label htmlFor="prod-custo">Custo (R$)</label>
-
-              <input
-                id="prod-custo"
-                type="number"
-                step="0.01"
-                min="0"
-                max="99999999.99"
-                value={custo}
-                onChange={(e) => setCusto(e.target.value)}
-              />
+                  {categorias
+                    .filter(
+                      (c) =>
+                        c.ativo !== false ||
+                        Number(c.id) === Number(editando?.categoriaId),
+                    )
+                    .map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.nome}
+                      </option>
+                    ))}
+                </select>
+              </div>
             </div>
 
-            <div className="campo">
-              <label htmlFor="prod-ativo">Situação</label>
+            {categoriaId && temTamanho(categoriaId) && (
+              <p className="cad-dica">
+                Esta categoria utiliza tamanhos na seleção de produtos do PDV.
+              </p>
+            )}
 
-              <select
-                id="prod-ativo"
-                value={String(ativo)}
-                onChange={(e) => setAtivo(e.target.value === "true")}
-              >
-                <option value="true">Ativo</option>
+            <div className="cad-linha">
+              <div className="campo grande">
+                <label htmlFor="prod-descricao">Descrição</label>
 
-                <option value="false">Inativo</option>
-              </select>
+                <input
+                  id="prod-descricao"
+                  value={descricao}
+                  maxLength={255}
+                  placeholder="Descrição opcional"
+                  onChange={(e) => setDescricao(e.target.value)}
+                />
+              </div>
             </div>
-          </div>
-
-          {/* CONFIGURACOES DE ESTOQUE */}
-
-          <div className="prod-secao-estoque">
-            <h3 className="cad-sub">
-              <Boxes size={20} />
-              Configurações de estoque
-            </h3>
 
             <div className="cad-linha">
               <div className="campo">
-                <label htmlFor="prod-controle">Controla estoque</label>
+                <label htmlFor="prod-preco">Preço de venda (R$)</label>
+
+                <input
+                  id="prod-preco"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  max="99999999.99"
+                  required
+                  value={preco}
+                  onChange={(e) => setPreco(e.target.value)}
+                />
+              </div>
+
+              <div className="campo">
+                <label htmlFor="prod-custo">Custo (R$)</label>
+
+                <input
+                  id="prod-custo"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  max="99999999.99"
+                  value={custo}
+                  onChange={(e) => setCusto(e.target.value)}
+                />
+              </div>
+
+              <div className="campo">
+                <label htmlFor="prod-ativo">Situação</label>
 
                 <select
-                  id="prod-controle"
-                  value={String(controlaEstoque)}
-                  onChange={(e) =>
-                    setControlaEstoque(e.target.value === "true")
-                  }
+                  id="prod-ativo"
+                  value={String(ativo)}
+                  onChange={(e) => setAtivo(e.target.value === "true")}
                 >
-                  <option value="false">Não</option>
+                  <option value="true">Ativo</option>
 
-                  <option value="true">Sim</option>
+                  <option value="false">Inativo</option>
                 </select>
-              </div>
-
-              <div className="campo">
-                <label htmlFor="prod-saldo">
-                  {editando ? "Estoque registrado" : "Estoque inicial"}
-                </label>
-
-                <input
-                  id="prod-saldo"
-                  type="number"
-                  step="0.001"
-                  min="0"
-                  max="9999999.999"
-                  value={estoque}
-                  disabled={!controlaEstoque || Boolean(editando)}
-                  onChange={(e) => setEstoque(e.target.value)}
-                />
-              </div>
-
-              <div className="campo">
-                <label htmlFor="prod-minimo">Estoque mínimo</label>
-
-                <input
-                  id="prod-minimo"
-                  type="number"
-                  step="0.001"
-                  min="0"
-                  max="9999999.999"
-                  value={estoqueMinimo}
-                  disabled={!controlaEstoque}
-                  onChange={(e) => setEstoqueMinimo(e.target.value)}
-                />
               </div>
             </div>
 
-            {editando && (
-              <p className="cad-dica">
-                O saldo registrado não pode ser alterado diretamente. Utilize
-                movimentações de estoque para registrar entradas, saídas e
-                ajustes.
-              </p>
-            )}
-          </div>
+            <div className="cad-linha">
+              <div className="campo">
+                <label htmlFor="prod-sku">Código interno (SKU)</label>
+                <input
+                  id="prod-sku"
+                  maxLength={50}
+                  value={codigoInterno}
+                  onChange={(e) => setCodigoInterno(e.target.value)}
+                />
+              </div>
+              <div className="campo">
+                <label htmlFor="prod-barras">Código de barras</label>
+                <input
+                  id="prod-barras"
+                  maxLength={50}
+                  value={codigoBarras}
+                  onChange={(e) => setCodigoBarras(e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="cad-linha">
+              <div className="campo">
+                <label htmlFor="prod-tipo">Tipo de produto</label>
+                <select
+                  id="prod-tipo"
+                  value={tipoProduto}
+                  onChange={(e) => setTipoProduto(e.target.value)}
+                >
+                  {Object.entries(TIPOS_PRODUTO).map(([v, l]) => (
+                    <option key={v} value={v}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="campo">
+                <label htmlFor="prod-unidade">Unidade de medida</label>
+                <select
+                  id="prod-unidade"
+                  value={unidadeMedida}
+                  disabled={!!editando && Number(editando.estoque) !== 0}
+                  onChange={(e) => setUnidadeMedida(e.target.value)}
+                >
+                  {Object.entries(UNIDADES_PRODUTO).map(([v, l]) => (
+                    <option key={v} value={v}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            {preco !== "" &&
+              Number.isFinite(Number(preco)) &&
+              Number.isFinite(Number(custo)) && (
+                <p className="cad-dica">
+                  Lucro bruto unitário estimado:{" "}
+                  {dinheiro(Number(preco) - Number(custo))} · Margem bruta
+                  estimada:{" "}
+                  {Number(preco) > 0
+                    ? (
+                        ((Number(preco) - Number(custo)) / Number(preco)) *
+                        100
+                      ).toFixed(1) + "%"
+                    : "—"}{" "}
+                  (sem despesas e tributos).
+                </p>
+              )}
+            {/* CONFIGURACOES DE ESTOQUE */}
 
-          <div className="rodape-form">
-            <button type="submit" className="botao" disabled={bloqueado}>
-              {ocupado
-                ? "Salvando..."
-                : editando
-                  ? "Salvar alterações"
-                  : "Cadastrar produto"}
-            </button>
+            <div className="prod-secao-estoque">
+              <h3 className="cad-sub">
+                <Boxes size={20} />
+                Configurações de estoque
+              </h3>
 
-            {editando && (
-              <button
-                type="button"
-                className="botao botao-claro"
-                onClick={limpar}
-                disabled={ocupado}
-              >
-                Cancelar
-              </button>
-            )}
-          </div>
-        </fieldset>
-      </form>
+              <div className="cad-linha">
+                <div className="campo">
+                  <label htmlFor="prod-controle">Controla estoque</label>
+
+                  <select
+                    id="prod-controle"
+                    value={String(controlaEstoque)}
+                    onChange={(e) =>
+                      setControlaEstoque(e.target.value === "true")
+                    }
+                  >
+                    <option value="false">Não</option>
+
+                    <option value="true">Sim</option>
+                  </select>
+                </div>
+
+                <div className="campo">
+                  <label htmlFor="prod-saldo">
+                    {editando ? "Estoque registrado" : "Estoque inicial"}
+                  </label>
+
+                  <input
+                    id="prod-saldo"
+                    type="number"
+                    step="0.001"
+                    min="0"
+                    max="9999999.999"
+                    value={estoque}
+                    disabled={!controlaEstoque || Boolean(editando)}
+                    onChange={(e) => setEstoque(e.target.value)}
+                  />
+                </div>
+
+                <div className="campo">
+                  <label htmlFor="prod-minimo">Estoque mínimo</label>
+
+                  <input
+                    id="prod-minimo"
+                    type="number"
+                    step="0.001"
+                    min="0"
+                    max="9999999.999"
+                    value={estoqueMinimo}
+                    disabled={!controlaEstoque}
+                    onChange={(e) => setEstoqueMinimo(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              {editando && (
+                <p className="cad-dica">
+                  O saldo registrado não pode ser alterado diretamente. Utilize
+                  movimentações de estoque para registrar entradas, saídas e
+                  ajustes.
+                </p>
+              )}
+            </div>
+          </fieldset>
+        </form>
+      </Modal>
 
       {/* LISTAGEM DE PRODUTOS */}
 
@@ -897,7 +1085,7 @@ function CadastroProdutos() {
             <Search size={18} />
 
             <input
-              placeholder="Buscar produto ou categoria..."
+              placeholder="Nome, categoria, SKU ou código de barras..."
               aria-label="Buscar produtos"
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
@@ -923,6 +1111,68 @@ function CadastroProdutos() {
           </select>
         </div>
 
+        <div className="cad-linha">
+          <div className="campo">
+            <label>Categoria</label>
+            <select
+              value={categoriaFiltro}
+              onChange={(e) => setCategoriaFiltro(e.target.value)}
+            >
+              <option value="">Todas</option>
+              {categorias.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nome}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="campo">
+            <label>Tipo</label>
+            <select
+              value={tipoFiltro}
+              onChange={(e) => setTipoFiltro(e.target.value)}
+            >
+              <option value="">Todos</option>
+              {Object.entries(TIPOS_PRODUTO).map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="campo">
+            <label>Situação</label>
+            <select
+              value={situacaoFiltro}
+              onChange={(e) => setSituacaoFiltro(e.target.value)}
+            >
+              <option value="">Todas</option>
+              <option value="ATIVOS">Ativos</option>
+              <option value="INATIVOS">Inativos</option>
+            </select>
+          </div>
+          <div className="campo">
+            <label>Ordenar</label>
+            <select value={ordem} onChange={(e) => setOrdem(e.target.value)}>
+              <option value="nome">Nome A–Z</option>
+              <option value="nome-desc">Nome Z–A</option>
+              <option value="preco">Menor preço</option>
+            </select>
+          </div>
+          <Button
+            variante="secundario"
+            onClick={() => {
+              setBusca("");
+              setFiltro("TODOS");
+              setCategoriaFiltro("");
+              setTipoFiltro("");
+              setSituacaoFiltro("");
+              setOrdem("nome");
+            }}
+          >
+            Limpar filtros
+          </Button>
+        </div>
         <div className="prod-tabela-scroll">
           <table className="tabela">
             <thead>
@@ -968,6 +1218,15 @@ function CadastroProdutos() {
                   <tr key={p.id} className={emAlerta(p) ? "linha-alerta" : ""}>
                     <td>
                       <strong>{p.nome}</strong>
+                      <small style={{ display: "block" }}>
+                        {[
+                          p.codigoInterno,
+                          p.codigoBarras,
+                          TIPOS_PRODUTO[p.tipoProduto ?? "NAO_CLASSIFICADO"],
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </small>
 
                       {temTamanho(p.categoriaId) && (
                         <small className="cad-marca"> · com tamanhos</small>
@@ -983,7 +1242,7 @@ function CadastroProdutos() {
                     <td>
                       {p.controlaEstoque === true ? (
                         <span className={emAlerta(p) ? "cad-falta" : ""}>
-                          {quantidade(p.estoque)}
+                          {quantidade(p.estoque)} {p.unidadeMedida ?? "UN"}
                         </span>
                       ) : (
                         "—"
@@ -997,15 +1256,10 @@ function CadastroProdutos() {
                     </td>
 
                     <td>
-                      <span
-                        className={
-                          p.ativo === false
-                            ? "prod-status inativo"
-                            : "prod-status ativo"
-                        }
-                      >
-                        {p.ativo === false ? "INATIVO" : "ATIVO"}
-                      </span>
+                      <StatusBadge
+                        status={p.ativo !== false}
+                        tamanho="compacto"
+                      />
                     </td>
 
                     <td>
@@ -1038,6 +1292,13 @@ function CadastroProdutos() {
             </tbody>
           </table>
         </div>
+        <div role="status" style={{ padding: "8px 0", fontSize: "0.875rem" }}>
+          {dadosDisponiveis
+            ? `${filtrados.length} ${filtrados.length === 1 ? "registro" : "registros"}`
+            : carregando
+              ? "Carregando registros..."
+              : "Registros indisponíveis"}
+        </div>
       </section>
     </div>
   );
@@ -1046,6 +1307,1105 @@ function CadastroProdutos() {
 // =====================================================
 // CONTROLE DE ACESSO
 // =====================================================
+
+function CentralCardapio() {
+  const [aba, setAba] = useState("produtos");
+  return (
+    <div>
+      <nav
+        className="cartao cad-acoes"
+        aria-label="Central de cardápio"
+        style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}
+      >
+        <button
+          type="button"
+          className={aba === "produtos" ? "botao" : "botao botao-claro"}
+          aria-pressed={aba === "produtos"}
+          onClick={() => setAba("produtos")}
+        >
+          Produtos
+        </button>
+        <Link className="botao botao-claro" to="/categorias">
+          Categorias
+        </Link>
+        <button
+          type="button"
+          className={aba === "tamanhos" ? "botao" : "botao botao-claro"}
+          aria-pressed={aba === "tamanhos"}
+          onClick={() => setAba("tamanhos")}
+        >
+          Tamanhos
+        </button>
+        <button
+          type="button"
+          className={aba === "adicionais" ? "botao" : "botao botao-claro"}
+          aria-pressed={aba === "adicionais"}
+          onClick={() => setAba("adicionais")}
+        >
+          Adicionais
+        </button>
+        <button
+          type="button"
+          className={
+            aba === "grupos-adicionais" ? "botao" : "botao botao-claro"
+          }
+          aria-pressed={aba === "grupos-adicionais"}
+          onClick={() => setAba("grupos-adicionais")}
+        >
+          Grupos de adicionais
+        </button>
+      </nav>
+      <div hidden={aba !== "produtos"}>
+        <CadastroProdutos />
+      </div>
+      <div hidden={aba !== "tamanhos"}>
+        <CadastroTamanhos />
+      </div>
+      <div hidden={aba !== "adicionais"}>
+        <CadastroAdicionais />
+      </div>
+      {aba === "grupos-adicionais" && <GruposAdicionais />}
+    </div>
+  );
+}
+
+function CadastroTamanhos() {
+  const [lista, setLista] = useState([]);
+  const [busca, setBusca] = useState("");
+  const [filtro, setFiltro] = useState("TODOS");
+  const [erro, setErro] = useState("");
+  const [aviso, setAviso] = useState("");
+  const [carregando, setCarregando] = useState(true);
+  const [disponivel, setDisponivel] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [form, setForm] = useState(null);
+  const trava = useRef(false);
+  const montado = useRef(false);
+  const consulta = useRef(null);
+  const carregar = useCallback(async () => {
+    consulta.current?.abort();
+    const controller = new AbortController();
+    consulta.current = controller;
+    setCarregando(true);
+    setDisponivel(false);
+    setErro("");
+    try {
+      const r = await api.get("/tamanhos", { signal: controller.signal });
+      if (!controller.signal.aborted) {
+        setLista(asLista(r.data));
+        setDisponivel(true);
+      }
+    } catch (e) {
+      if (!controller.signal.aborted) setErro(mensagemErro(e));
+    } finally {
+      if (!controller.signal.aborted) setCarregando(false);
+    }
+  }, []);
+  useEffect(() => {
+    montado.current = true;
+    carregar();
+    return () => {
+      montado.current = false;
+      consulta.current?.abort();
+    };
+  }, [carregar]);
+  const bloqueado = ocupado || carregando || !disponivel;
+  function abrir(t) {
+    if (bloqueado || trava.current) return;
+    setErro("");
+    setAviso("");
+    setForm({
+      id: t?.id,
+      nome: t?.nome ?? "",
+      descricao: t?.descricao ?? "",
+      diametroCm: String(t?.diametroCm ?? ""),
+      diametroOriginal: t?.diametroCm,
+      fatias: String(t?.fatias ?? 1),
+      maxSabores: String(t?.maxSabores ?? 1),
+      multiplicador: String(t?.multiplicador ?? 1),
+      ordemExibicao: String(t?.ordemExibicao ?? 0),
+      ativo: t?.ativo !== false,
+    });
+  }
+  function campo(chave, valor) {
+    setForm((f) => ({ ...f, [chave]: valor }));
+  }
+  function inteiro(valor, min, max, nome) {
+    const n = Number(valor);
+    if (
+      !/^\d+$/.test(String(valor)) ||
+      !Number.isSafeInteger(n) ||
+      n < min ||
+      n > max
+    )
+      throw new Error(`${nome}: informe um inteiro entre ${min} e ${max}.`);
+    return n;
+  }
+  async function executar(acao, mensagem) {
+    if (trava.current || bloqueado || !podeGerenciar()) return;
+    trava.current = true;
+    setOcupado(true);
+    setErro("");
+    setAviso("");
+    try {
+      await acao();
+      if (!montado.current) return;
+      setForm(null);
+      setAviso(mensagem);
+      await carregar();
+    } catch (e) {
+      if (!montado.current) return;
+      if (!e.response || e.response.status >= 500) {
+        setDisponivel(false);
+        setForm(null);
+        setErro(
+          "Resultado não confirmado. Atualize a lista e confira o registro antes de repetir.",
+        );
+      } else setErro(e.response.data?.erro || mensagemErro(e));
+    } finally {
+      trava.current = false;
+      if (montado.current) setOcupado(false);
+    }
+  }
+  async function salvar(e) {
+    e.preventDefault();
+    if (!form || bloqueado || trava.current) return;
+    let corpo;
+    try {
+      const nome = form.nome.trim();
+      if (!nome || nome.length > 50)
+        throw new Error("Informe um nome de até 50 caracteres.");
+      if (form.descricao.length > 250)
+        throw new Error("Descrição muito longa.");
+      const fatias = inteiro(form.fatias, 1, 100, "Fatias");
+      const multiplicador = validarDecimal(
+        form.multiplicador,
+        3,
+        999.999,
+        "Multiplicador",
+      );
+      const diametroCm = form.diametroCm.trim()
+        ? validarDecimal(form.diametroCm, 2, 999.99, "Diâmetro")
+        : null;
+      if (multiplicador <= 0 || diametroCm === 0)
+        throw new Error(
+          "Multiplicador e diâmetro informado devem ser positivos.",
+        );
+      if (diametroCm === null && form.diametroOriginal != null)
+        throw new Error(
+          "O servidor ainda não permite apagar um diâmetro registrado.",
+        );
+      corpo = {
+        nome,
+        descricao: form.descricao.trim(),
+        diametroCm,
+        fatias,
+        maxSabores: inteiro(form.maxSabores, 1, fatias, "Máximo de sabores"),
+        multiplicador,
+        ordemExibicao: inteiro(form.ordemExibicao, 0, 9999, "Ordem"),
+        ativo: form.ativo,
+      };
+    } catch (e) {
+      setErro(e.message);
+      return;
+    }
+    await executar(
+      () =>
+        form.id
+          ? api.put(`/tamanhos/${form.id}`, corpo)
+          : api.post("/tamanhos", corpo),
+      "Tamanho salvo com sucesso.",
+    );
+  }
+  function alternar(t) {
+    const ativo = t.ativo === false;
+    if (
+      bloqueado ||
+      form ||
+      !window.confirm(`${ativo ? "Ativar" : "Desativar"} o tamanho ${t.nome}?`)
+    )
+      return;
+    executar(
+      () => api.patch(`/tamanhos/${t.id}/status`, { ativo }),
+      "Situação atualizada.",
+    );
+  }
+  const filtrados = lista.filter(
+    (t) =>
+      String(t.nome || "")
+        .toLowerCase()
+        .includes(busca.trim().toLowerCase()) &&
+      (filtro === "TODOS" || (t.ativo !== false) === (filtro === "ATIVOS")),
+  );
+  return (
+    <div className="produtos-premium">
+      <header className="prod-header">
+        <div className="prod-identidade">
+          <div className="prod-header-icone">
+            <Package size={28} />
+          </div>
+          <div>
+            <h2>Tamanhos de pizzas</h2>
+            <p>Configure dimensões, sabores e multiplicadores.</p>
+          </div>
+        </div>
+        <div className="prod-header-acoes">
+          <button
+            className="botao botao-claro"
+            disabled={ocupado || carregando || !!form}
+            onClick={carregar}
+          >
+            <RefreshCw size={17} /> Atualizar
+          </button>
+          <button
+            className="botao"
+            disabled={bloqueado || !!form}
+            onClick={() => abrir()}
+          >
+            <Plus size={17} /> Novo tamanho
+          </button>
+        </div>
+      </header>
+      {erro && (
+        <div className="aviso aviso-erro" role="alert">
+          {erro}
+        </div>
+      )}
+      {aviso && (
+        <div className="aviso aviso-ok" role="status">
+          {aviso}
+        </div>
+      )}
+      <section className="prod-indicadores">
+        {[
+          ["Cadastrados", lista.length],
+          ["Ativos", lista.filter((t) => t.ativo !== false).length],
+          ["Inativos", lista.filter((t) => t.ativo === false).length],
+        ].map(([titulo, valor]) => (
+          <div className="prod-indicador" key={titulo}>
+            <span>{titulo}</span>
+            <strong>{disponivel ? valor : "—"}</strong>
+          </div>
+        ))}
+      </section>
+      {form && (
+        <form className="cartao" onSubmit={salvar}>
+          <h3 className="cad-sub">
+            {form.id ? "Editar tamanho" : "Novo tamanho"}
+          </h3>
+          <fieldset className="prod-fieldset" disabled={bloqueado}>
+            <div className="cad-linha">
+              <div className="campo grande">
+                <label htmlFor="tam-nome">Nome</label>
+                <input
+                  id="tam-nome"
+                  autoFocus
+                  required
+                  maxLength={50}
+                  value={form.nome}
+                  onChange={(e) => campo("nome", e.target.value)}
+                />
+              </div>
+              <div className="campo grande">
+                <label htmlFor="tam-desc">Descrição</label>
+                <input
+                  id="tam-desc"
+                  maxLength={250}
+                  value={form.descricao}
+                  onChange={(e) => campo("descricao", e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="cad-linha">
+              {[
+                ["diametroCm", "Diâmetro (cm)", "decimal"],
+                ["fatias", "Fatias", "numeric"],
+                ["maxSabores", "Máximo de sabores", "numeric"],
+                ["multiplicador", "Multiplicador", "decimal"],
+                ["ordemExibicao", "Ordem de exibição", "numeric"],
+              ].map(([chave, titulo, modo]) => (
+                <div className="campo" key={chave}>
+                  <label htmlFor={`tam-${chave}`}>{titulo}</label>
+                  <input
+                    id={`tam-${chave}`}
+                    inputMode={modo}
+                    required={chave !== "diametroCm"}
+                    value={form[chave]}
+                    onChange={(e) => campo(chave, e.target.value)}
+                  />
+                </div>
+              ))}
+            </div>
+            <div className="cad-linha">
+              <div className="campo">
+                <label htmlFor="tam-ativo">Situação</label>
+                <select
+                  id="tam-ativo"
+                  value={String(form.ativo)}
+                  onChange={(e) => campo("ativo", e.target.value === "true")}
+                >
+                  <option value="true">Ativo</option>
+                  <option value="false">Inativo</option>
+                </select>
+              </div>
+            </div>
+            <p className="cad-dica">
+              O multiplicador incide sobre o preço base. Exemplo: R$ 40,00 × 1,3
+              = R$ 52,00. Preços fixos por tamanho serão integrados
+              posteriormente.
+            </p>
+            <div className="rodape-form">
+              <button type="submit" className="botao" disabled={bloqueado}>
+                {ocupado ? "Salvando..." : "Salvar tamanho"}
+              </button>
+              <button
+                type="button"
+                className="botao botao-claro"
+                disabled={ocupado}
+                onClick={() => {
+                  setForm(null);
+                  setErro("");
+                }}
+              >
+                Cancelar
+              </button>
+            </div>
+          </fieldset>
+        </form>
+      )}
+      <section className="cartao">
+        <h3 className="cad-sub">Tamanhos cadastrados</h3>
+        <div className="cad-busca">
+          <div className="prod-busca">
+            <Search size={18} />
+            <input
+              aria-label="Buscar tamanho"
+              placeholder="Buscar tamanho..."
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+            />
+          </div>
+          <select
+            aria-label="Filtrar tamanhos"
+            value={filtro}
+            onChange={(e) => setFiltro(e.target.value)}
+          >
+            <option value="TODOS">Todos</option>
+            <option value="ATIVOS">Ativos</option>
+            <option value="INATIVOS">Inativos</option>
+          </select>
+        </div>
+        <div className="prod-tabela-scroll">
+          <table className="tabela">
+            <thead>
+              <tr>
+                {[
+                  "Nome",
+                  "Diâmetro (cm)",
+                  "Fatias",
+                  "Máx. sabores",
+                  "Multiplicador",
+                  "Ordem",
+                  "Situação",
+                  "Ações",
+                ].map((t) => (
+                  <th key={t}>{t}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {!disponivel || carregando || !filtrados.length ? (
+                <tr>
+                  <td colSpan={8} className="vazio">
+                    {carregando
+                      ? "Carregando..."
+                      : !disponivel
+                        ? "Atualize a consulta."
+                        : "Nenhum tamanho encontrado."}
+                  </td>
+                </tr>
+              ) : (
+                filtrados.map((t) => (
+                  <tr key={t.id}>
+                    <td>
+                      <strong>{t.nome}</strong>
+                      {t.descricao && <small> · {t.descricao}</small>}
+                    </td>
+                    <td>{quantidade(t.diametroCm)}</td>
+                    <td>{t.fatias}</td>
+                    <td>{t.maxSabores}</td>
+                    <td>{quantidade(t.multiplicador)}×</td>
+                    <td>{t.ordemExibicao}</td>
+                    <td>
+                      <span
+                        className={
+                          "prod-status " +
+                          (t.ativo === false ? "inativo" : "ativo")
+                        }
+                      >
+                        {t.ativo === false ? "INATIVO" : "ATIVO"}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="cad-acoes">
+                        <button
+                          className="botao botao-claro"
+                          disabled={bloqueado || !!form}
+                          onClick={() => abrir(t)}
+                        >
+                          <Pencil size={15} /> Editar
+                        </button>
+                        <button
+                          className="botao botao-claro"
+                          disabled={bloqueado || !!form}
+                          onClick={() => alternar(t)}
+                        >
+                          {t.ativo === false ? "Ativar" : "Desativar"}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function CadastroAdicionais() {
+  const [lista, setLista] = useState([]);
+  const [busca, setBusca] = useState("");
+  const [filtro, setFiltro] = useState("TODOS");
+  const [erro, setErro] = useState("");
+  const [aviso, setAviso] = useState("");
+  const [carregando, setCarregando] = useState(true);
+  const [disponivel, setDisponivel] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [form, setForm] = useState(null);
+  const [precos, setPrecos] = useState(null);
+  const trava = useRef(false);
+  const montado = useRef(false);
+  const consulta = useRef(null);
+  const carregar = useCallback(async () => {
+    consulta.current?.abort();
+    const controller = new AbortController();
+    consulta.current = controller;
+    setCarregando(true);
+    setDisponivel(false);
+    setErro("");
+    try {
+      const r = await api.get("/adicionais", { signal: controller.signal });
+      if (!controller.signal.aborted) {
+        setLista(asLista(r.data));
+        setDisponivel(true);
+      }
+    } catch (e) {
+      if (!controller.signal.aborted) setErro(mensagemErro(e));
+    } finally {
+      if (!controller.signal.aborted) setCarregando(false);
+    }
+  }, []);
+  useEffect(() => {
+    montado.current = true;
+    carregar();
+    return () => {
+      montado.current = false;
+      consulta.current?.abort();
+    };
+  }, [carregar]);
+  const bloqueado = ocupado || carregando || !disponivel;
+  function abrir(t) {
+    if (bloqueado || trava.current) return;
+    setErro("");
+    setAviso("");
+    setForm({
+      id: t?.id,
+      nome: t?.nome ?? "",
+      descricao: t?.descricao ?? "",
+      tipo: t?.tipo ?? "BORDA",
+      preco: String(t?.preco ?? 0),
+      quantidadeMaxima: String(t?.quantidadeMaxima ?? 1),
+      ordemExibicao: String(t?.ordemExibicao ?? 0),
+      ativo: t?.ativo !== false,
+    });
+  }
+  function campo(chave, valor) {
+    setForm((f) => ({ ...f, [chave]: valor }));
+  }
+  function inteiro(valor, min, max, nome) {
+    const n = Number(valor);
+    if (
+      !/^\d+$/.test(String(valor)) ||
+      !Number.isSafeInteger(n) ||
+      n < min ||
+      n > max
+    )
+      throw new Error(`${nome}: informe um inteiro entre ${min} e ${max}.`);
+    return n;
+  }
+  async function executar(acao, mensagem) {
+    if (trava.current || bloqueado || !podeGerenciar()) return;
+    trava.current = true;
+    setOcupado(true);
+    setErro("");
+    setAviso("");
+    try {
+      await acao();
+      if (!montado.current) return;
+      setForm(null);
+      setAviso(mensagem);
+      await carregar();
+    } catch (e) {
+      if (!montado.current) return;
+      if (!e.response || e.response.status >= 500) {
+        setDisponivel(false);
+        setForm(null);
+        setErro(
+          "Resultado não confirmado. Atualize a lista e confira o registro antes de repetir.",
+        );
+      } else setErro(e.response.data?.erro || mensagemErro(e));
+    } finally {
+      trava.current = false;
+      if (montado.current) setOcupado(false);
+    }
+  }
+  async function salvar(e) {
+    e.preventDefault();
+    if (!form || bloqueado || trava.current) return;
+    let corpo;
+    try {
+      const nome = form.nome.trim();
+      if (!nome || nome.length > 100)
+        throw new Error("Informe um nome de até 100 caracteres.");
+      if (form.descricao.length > 250)
+        throw new Error("Descrição muito longa.");
+      if (!["BORDA", "COMPLEMENTO"].includes(form.tipo))
+        throw new Error("Tipo inválido.");
+      corpo = {
+        nome,
+        descricao: form.descricao.trim(),
+        tipo: form.tipo,
+        preco: validarDecimal(form.preco, 2, 99999999.99, "Preço base"),
+        quantidadeMaxima: inteiro(
+          form.quantidadeMaxima,
+          1,
+          100,
+          "Quantidade máxima",
+        ),
+        ordemExibicao: inteiro(form.ordemExibicao, 0, 9999, "Ordem"),
+        ativo: form.ativo,
+      };
+    } catch (e) {
+      setErro(e.message);
+      return;
+    }
+    await executar(
+      () =>
+        form.id
+          ? api.put(`/adicionais/${form.id}`, corpo)
+          : api.post("/adicionais", corpo),
+      "Adicional salvo com sucesso.",
+    );
+  }
+  function alternar(t) {
+    const ativo = t.ativo === false;
+    if (
+      bloqueado ||
+      form ||
+      precos ||
+      !window.confirm(
+        `${ativo ? "Ativar" : "Desativar"} o adicional ${t.nome}?`,
+      )
+    )
+      return;
+    executar(
+      () => api.patch(`/adicionais/${t.id}/status`, { ativo }),
+      "Situação atualizada.",
+    );
+  }
+  const filtrados = lista.filter(
+    (t) =>
+      String(t.nome || "")
+        .toLowerCase()
+        .includes(busca.trim().toLowerCase()) &&
+      (filtro === "TODOS" || (t.ativo !== false) === (filtro === "ATIVOS")),
+  );
+  return (
+    <div className="produtos-premium">
+      <header className="prod-header">
+        <div className="prod-identidade">
+          <div className="prod-header-icone">
+            <Package size={28} />
+          </div>
+          <div>
+            <h2>Adicionais e bordas</h2>
+            <p>Gerencie bordas, complementos e preços base.</p>
+          </div>
+        </div>
+        <div className="prod-header-acoes">
+          <button
+            className="botao botao-claro"
+            disabled={ocupado || carregando || !!form || !!precos}
+            onClick={carregar}
+          >
+            <RefreshCw size={17} /> Atualizar
+          </button>
+          <button
+            className="botao"
+            disabled={bloqueado || !!form || !!precos}
+            onClick={() => abrir()}
+          >
+            <Plus size={17} /> Novo adicional
+          </button>
+        </div>
+      </header>
+      {erro && (
+        <div className="aviso aviso-erro" role="alert">
+          {erro}
+        </div>
+      )}
+      {aviso && (
+        <div className="aviso aviso-ok" role="status">
+          {aviso}
+        </div>
+      )}
+      <section className="prod-indicadores">
+        {[
+          ["Cadastrados", lista.length],
+          ["Ativos", lista.filter((t) => t.ativo !== false).length],
+          ["Inativos", lista.filter((t) => t.ativo === false).length],
+        ].map(([titulo, valor]) => (
+          <div className="prod-indicador" key={titulo}>
+            <span>{titulo}</span>
+            <strong>{disponivel ? valor : "—"}</strong>
+          </div>
+        ))}
+      </section>
+      {precos && (
+        <PrecosAdicional adicional={precos} fechar={() => setPrecos(null)} />
+      )}
+      {form && (
+        <form className="cartao" onSubmit={salvar}>
+          <h3 className="cad-sub">
+            {form.id ? "Editar adicional" : "Novo adicional"}
+          </h3>
+          <fieldset className="prod-fieldset" disabled={bloqueado}>
+            <div className="cad-linha">
+              <div className="campo grande">
+                <label htmlFor="ad-nome">Nome</label>
+                <input
+                  id="ad-nome"
+                  autoFocus
+                  required
+                  maxLength={100}
+                  value={form.nome}
+                  onChange={(e) => campo("nome", e.target.value)}
+                />
+              </div>
+              <div className="campo grande">
+                <label htmlFor="ad-desc">Descrição</label>
+                <input
+                  id="ad-desc"
+                  maxLength={250}
+                  value={form.descricao}
+                  onChange={(e) => campo("descricao", e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="cad-linha">
+              {[
+                ["preco", "Preço base (R$)", "decimal"],
+                ["quantidadeMaxima", "Quantidade máxima", "numeric"],
+                ["ordemExibicao", "Ordem de exibição", "numeric"],
+              ].map(([chave, titulo, modo]) => (
+                <div className="campo" key={chave}>
+                  <label htmlFor={`ad-${chave}`}>{titulo}</label>
+                  <input
+                    id={`ad-${chave}`}
+                    inputMode={modo}
+                    required
+                    value={form[chave]}
+                    onChange={(e) => campo(chave, e.target.value)}
+                  />
+                </div>
+              ))}
+            </div>
+            <div className="cad-linha">
+              <div className="campo">
+                <label htmlFor="ad-tipo">Tipo</label>
+                <select
+                  id="ad-tipo"
+                  value={form.tipo}
+                  onChange={(e) => campo("tipo", e.target.value)}
+                >
+                  <option value="BORDA">Borda</option>
+                  <option value="COMPLEMENTO">Complemento</option>
+                </select>
+              </div>
+              <div className="campo">
+                <label htmlFor="ad-ativo">Situação</label>
+                <select
+                  id="ad-ativo"
+                  value={String(form.ativo)}
+                  onChange={(e) => campo("ativo", e.target.value === "true")}
+                >
+                  <option value="true">Ativo</option>
+                  <option value="false">Inativo</option>
+                </select>
+              </div>
+            </div>
+            <p className="cad-dica">
+              O preço base será utilizado quando não houver preço específico
+              ativo por tamanho. A integração dos preços específicos será feita
+              na próxima etapa.
+            </p>
+            <div className="rodape-form">
+              <button type="submit" className="botao" disabled={bloqueado}>
+                {ocupado ? "Salvando..." : "Salvar adicional"}
+              </button>
+              <button
+                type="button"
+                className="botao botao-claro"
+                disabled={ocupado}
+                onClick={() => {
+                  setForm(null);
+                  setErro("");
+                }}
+              >
+                Cancelar
+              </button>
+            </div>
+          </fieldset>
+        </form>
+      )}
+      <section className="cartao">
+        <h3 className="cad-sub">Adicionais cadastrados</h3>
+        <div className="cad-busca">
+          <div className="prod-busca">
+            <Search size={18} />
+            <input
+              aria-label="Buscar adicional"
+              placeholder="Buscar adicional..."
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+            />
+          </div>
+          <select
+            aria-label="Filtrar adicionais"
+            value={filtro}
+            onChange={(e) => setFiltro(e.target.value)}
+          >
+            <option value="TODOS">Todos</option>
+            <option value="ATIVOS">Ativos</option>
+            <option value="INATIVOS">Inativos</option>
+          </select>
+        </div>
+        <div className="prod-tabela-scroll">
+          <table className="tabela">
+            <thead>
+              <tr>
+                {[
+                  "Nome",
+                  "Tipo",
+                  "Preço base",
+                  "Quantidade máxima",
+                  "Ordem",
+                  "Situação",
+                  "Ações",
+                ].map((t) => (
+                  <th key={t}>{t}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {!disponivel || carregando || !filtrados.length ? (
+                <tr>
+                  <td colSpan={7} className="vazio">
+                    {carregando
+                      ? "Carregando..."
+                      : !disponivel
+                        ? "Atualize a consulta."
+                        : "Nenhum adicional encontrado."}
+                  </td>
+                </tr>
+              ) : (
+                filtrados.map((t) => (
+                  <tr key={t.id}>
+                    <td>
+                      <strong>{t.nome}</strong>
+                      {t.descricao && <small> · {t.descricao}</small>}
+                    </td>
+                    <td>{t.tipo === "BORDA" ? "Borda" : "Complemento"}</td>
+                    <td>{dinheiro(t.preco)}</td>
+                    <td>{t.quantidadeMaxima}</td>
+                    <td>{t.ordemExibicao}</td>
+                    <td>
+                      <span
+                        className={
+                          "prod-status " +
+                          (t.ativo === false ? "inativo" : "ativo")
+                        }
+                      >
+                        {t.ativo === false ? "INATIVO" : "ATIVO"}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="cad-acoes">
+                        <button
+                          className="botao botao-claro"
+                          disabled={bloqueado || !!form || !!precos}
+                          onClick={() => abrir(t)}
+                        >
+                          <Pencil size={15} /> Editar
+                        </button>
+                        <button
+                          type="button"
+                          className="botao botao-claro"
+                          disabled={bloqueado || !!form || !!precos}
+                          onClick={() => setPrecos(t)}
+                        >
+                          Preços por tamanho
+                        </button>
+                        <button
+                          className="botao botao-claro"
+                          disabled={bloqueado || !!form || !!precos}
+                          onClick={() => alternar(t)}
+                        >
+                          {t.ativo === false ? "Ativar" : "Desativar"}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function PrecosAdicional({ adicional, fechar }) {
+  const [dados, setDados] = useState(null);
+  const [erro, setErro] = useState("");
+  const [aviso, setAviso] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const trava = useRef(false);
+  const consulta = useRef(null);
+  const carregar = useCallback(async () => {
+    consulta.current?.abort();
+    const c = new AbortController();
+    consulta.current = c;
+    setDados(null);
+    setErro("");
+    try {
+      const [t, p, a] = await Promise.all([
+        api.get("/tamanhos", { signal: c.signal }),
+        api.get(`/adicionais-tamanhos/adicional/${adicional.id}`, {
+          signal: c.signal,
+        }),
+        api.get(`/adicionais/${adicional.id}`, { signal: c.signal }),
+      ]);
+      const regras = asLista(p.data);
+      const linhas = asLista(t.data).map((tamanho) => {
+        const regra = regras.find(
+          (r) => String(r.tamanhoId) === String(tamanho.id),
+        );
+        return { tamanho, regra, valor: String(regra?.preco ?? a.data.preco) };
+      });
+      if (!c.signal.aborted) setDados({ adicional: a.data, linhas });
+    } catch (e) {
+      if (!c.signal.aborted) setErro(mensagemErro(e));
+    }
+  }, [adicional.id]);
+  useEffect(() => {
+    carregar();
+    return () => consulta.current?.abort();
+  }, [carregar]);
+  async function salvar(linha, base) {
+    if (trava.current || !dados || !podeGerenciar()) return;
+    let preco;
+    try {
+      if (!base)
+        preco = validarDecimal(
+          linha.valor,
+          2,
+          99999999.99,
+          "Preço personalizado",
+        );
+    } catch (e) {
+      setErro(e.message);
+      return;
+    }
+    if (base && (!linha.regra || linha.regra.ativo === false)) return;
+    trava.current = true;
+    setOcupado(true);
+    setErro("");
+    setAviso("");
+    try {
+      if (base)
+        await api.patch(`/adicionais-tamanhos/${linha.regra.id}/status`, {
+          ativo: false,
+        });
+      else
+        await api.post("/adicionais-tamanhos", {
+          adicionalId: adicional.id,
+          tamanhoId: linha.tamanho.id,
+          preco,
+          ativo: true,
+        });
+      await carregar();
+      setAviso("Operação registrada. Confira os valores atualizados.");
+    } catch (e) {
+      if (!e.response || e.response.status >= 500) {
+        setDados(null);
+        setErro(
+          "Resultado não confirmado. Atualize a consulta antes de repetir.",
+        );
+      } else setErro(e.response.data?.erro || mensagemErro(e));
+    } finally {
+      trava.current = false;
+      setOcupado(false);
+    }
+  }
+  return (
+    <section className="cartao">
+      <h3 className="cad-sub">Preços por tamanho — {adicional.nome}</h3>
+      <p className="cad-dica">
+        Salve cada tamanho individualmente. Usar preço base desativa a regra
+        personalizada. Zero é um preço válido. Ao atualizar, valores ainda não
+        salvos serão descartados.
+      </p>
+      {erro && (
+        <div className="aviso aviso-erro" role="alert">
+          {erro}
+        </div>
+      )}
+      {aviso && (
+        <div className="aviso aviso-ok" role="status">
+          {aviso}
+        </div>
+      )}
+      <div className="cad-acoes">
+        <button
+          type="button"
+          className="botao botao-claro"
+          disabled={ocupado}
+          onClick={carregar}
+        >
+          Atualizar preços
+        </button>
+        <button
+          type="button"
+          className="botao botao-claro"
+          disabled={ocupado}
+          onClick={fechar}
+        >
+          Fechar
+        </button>
+      </div>
+      {!dados ? (
+        <p className="cad-dica">
+          {erro ? "Atualize para consultar os preços." : "Carregando preços..."}
+        </p>
+      ) : (
+        <div className="prod-tabela-scroll">
+          <table className="tabela">
+            <thead>
+              <tr>
+                {[
+                  "Tamanho",
+                  "Preço base",
+                  "Personalizado",
+                  "Preço aplicado",
+                  "Ações",
+                ].map((t) => (
+                  <th key={t}>{t}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {dados.linhas.map((l) => {
+                const ativo = l.regra && l.regra.ativo !== false;
+                const disponivel =
+                  l.tamanho.ativo !== false && dados.adicional.ativo !== false;
+                return (
+                  <tr key={l.tamanho.id}>
+                    <td>
+                      <strong>{l.tamanho.nome}</strong>
+                      {l.tamanho.ativo === false && " (inativo)"}
+                    </td>
+                    <td>{dinheiro(dados.adicional.preco)}</td>
+                    <td>
+                      <div className="campo">
+                        <input
+                          aria-label={`Preço de ${l.tamanho.nome}`}
+                          inputMode="decimal"
+                          disabled={ocupado}
+                          value={l.valor}
+                          onChange={(e) => {
+                            const valor = e.target.value;
+                            setDados((d) => ({
+                              ...d,
+                              linhas: d.linhas.map((x) =>
+                                x.tamanho.id === l.tamanho.id
+                                  ? { ...x, valor }
+                                  : x,
+                              ),
+                            }));
+                          }}
+                        />
+                      </div>
+                      <small>
+                        {ativo ? "Personalizado ativo" : "Usando preço base"}
+                      </small>
+                    </td>
+                    <td>
+                      {disponivel
+                        ? dinheiro(
+                            ativo ? l.regra.preco : dados.adicional.preco,
+                          )
+                        : "Indisponível"}
+                    </td>
+                    <td>
+                      <div className="cad-acoes">
+                        <button
+                          type="button"
+                          className="botao"
+                          disabled={ocupado}
+                          onClick={() => salvar(l, false)}
+                        >
+                          Salvar preço
+                        </button>
+                        <button
+                          type="button"
+                          className="botao botao-claro"
+                          disabled={ocupado || !ativo}
+                          onClick={() => salvar(l, true)}
+                        >
+                          Usar preço base
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+              {!dados.linhas.length && (
+                <tr>
+                  <td colSpan={5}>Nenhum tamanho cadastrado.</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
 
 export default function Produtos() {
   if (!podeGerenciar()) {
@@ -1068,5 +2428,5 @@ export default function Produtos() {
     );
   }
 
-  return <CadastroProdutos />;
+  return <CentralCardapio />;
 }

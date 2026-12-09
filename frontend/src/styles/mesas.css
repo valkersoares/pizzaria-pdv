@@ -555,3 +555,114 @@
     transform: none;
   }
 }
+
+/* Compactação do gerenciamento — preserva os controles existentes. */
+.mesas-gerenciamento {
+  gap: 8px;
+}
+.mesas-gerenciamento-header {
+  gap: 8px;
+}
+.mesas-gerenciamento-header .app-titulo {
+  font-size: 18px;
+}
+.mesas-gerenciamento-subtitulo {
+  margin-top: 2px;
+}
+.mesas-gerenciamento-header .botao {
+  min-height: 36px;
+}
+.mesas-indicadores {
+  gap: 6px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.mesas-gerenciamento .mesas-indicador {
+  min-height: 0;
+  padding: 9px 10px;
+  gap: 4px;
+  border-radius: 8px;
+}
+.mesas-indicador:hover {
+  transform: none;
+}
+.mesas-indicador > strong {
+  font-size: 20px;
+}
+.mesas-indicador:last-child > strong {
+  font-size: 17px;
+}
+.mesas-gerenciamento > .cartao {
+  padding: 10px;
+  border-radius: 8px;
+}
+.mesas-gerenciamento .cad-sub {
+  margin-bottom: 8px;
+  font-size: 15px;
+}
+.mesas-gerenciamento .cad-linha {
+  gap: 8px;
+}
+.mesas-gerenciamento .campo label {
+  margin-bottom: 4px;
+}
+.mesas-gerenciamento .campo input,
+.mesas-gerenciamento .campo select {
+  min-height: 36px;
+  padding: 6px 9px;
+}
+.mesas-gerenciamento .rodape-form {
+  margin-top: 8px;
+}
+.mesas-gerenciamento .mesas-filtros {
+  margin-bottom: 8px;
+}
+.mesas-tabela-container {
+  overflow: auto;
+  max-height: 55vh;
+}
+.mesas-tabela-container .tabela th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 9px 10px;
+}
+.mesas-tabela-container .tabela td {
+  padding: 7px 10px;
+}
+.mesas-tabela-container .tabela .vazio {
+  padding: 18px 10px;
+}
+.mesas-gerenciamento .mesa-consumo {
+  padding: 4px 7px;
+}
+.mesas-status-info {
+  margin-top: 3px;
+}
+.mesas-listagem-rodape {
+  margin-top: 8px;
+  gap: 8px;
+}
+@media (max-width: 1100px) {
+  .mesas-indicadores {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .mesas-indicadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mesas-gerenciamento .campo input,
+  .mesas-gerenciamento .campo select,
+  .mesas-gerenciamento .botao,
+  .mesas-gerenciamento .cad-status {
+    min-height: 44px;
+  }
+  .mesas-tabela-container {
+    max-height: 60vh;
+  }
+}
+@media (max-width: 340px) {
+  .mesas-indicadores {
+    grid-template-columns: 1fr;
+  }
+}

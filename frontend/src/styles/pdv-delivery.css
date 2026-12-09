@@ -1,0 +1,759 @@
+/* PIZZARIA PDV PRO — Delivery */
+.pdvo-conteudo > .pdv.pdv-delivery {
+  height: 100%;
+  min-height: 0;
+}
+.pdv.pdv-delivery {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #1e293b;
+}
+.pdv-delivery .dl-central {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: 8px;
+}
+.pdv-delivery .dl-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 8px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+}
+.pdv-delivery .dl-toolbar h2,
+.pdv-delivery .dl-lista h3,
+.pdv-delivery .dl-catalogo h3 {
+  margin: 0;
+  font-size: 14px;
+  color: #1e293b;
+}
+.pdv-delivery .dl-toolbar nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pdv-delivery .dl-toolbar button,
+.pdv-delivery .dl-lista button,
+.pdv-delivery .dl-botao,
+.pdv-delivery .dl-clientes-encontrados button {
+  border: 1px solid #b8c5d5;
+  border-radius: 7px;
+  background: #f8fafc;
+  color: #1e293b;
+  padding: 3px 8px;
+  min-height: 30px;
+  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.pdv-delivery .dl-toolbar button[aria-pressed="true"] {
+  background: #b91c1c;
+  color: #fff;
+  border-color: #991b1b;
+}
+.pdv-delivery .dl-pedido button:not(.dl-secundario) {
+  background: #15803d;
+  border-color: #15803d;
+  color: white;
+}
+.pdv-delivery button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.pdv-delivery .dl-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 61fr) minmax(0, 39fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 8px;
+  flex: 1;
+  min-height: 0;
+  align-items: stretch;
+}
+.pdv-delivery .dl-comanda,
+.pdv-delivery .dl-catalogo,
+.pdv-delivery .dl-lista {
+  min-width: 0;
+  min-height: 0;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 8px;
+}
+.pdv-delivery .dl-comanda > .pdv-comanda {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  /* A comanda compartilhada impõe altura automática com !important. */
+  height: 100% !important;
+  min-height: 0;
+  max-height: none;
+  padding: 0;
+  gap: 8px;
+  background: transparent;
+  overflow: visible;
+}
+.pdv-delivery .pdv-comanda-topo {
+  position: static;
+  flex: none;
+  padding: 8px 0;
+  background: transparent;
+  color: #fff;
+}
+.pdv-delivery .pdv-comanda-topo h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.pdv-delivery .dl-cliente {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(112px, 0.6fr) minmax(
+      0,
+      1.35fr
+    ) minmax(78px, 0.42fr);
+  gap: 8px;
+  flex: none;
+}
+.pdv-delivery .dl-cliente-nome {
+  position: relative;
+  min-width: 0;
+}
+.pdv-delivery .dl-clientes-encontrados {
+  position: absolute;
+  z-index: 3;
+  top: 100%;
+  inset-inline: 0;
+  display: grid;
+  gap: 4px;
+  max-height: 180px;
+  overflow: auto;
+  padding: 6px;
+  border: 1px solid #b8c5d5;
+  border-radius: 8px;
+  background: #e2e8f0;
+}
+.pdv-delivery .dl-clientes-encontrados button {
+  justify-content: space-between;
+  text-align: left;
+}
+.pdv-delivery .pdv-campo {
+  min-width: 0;
+  margin: 0;
+  color: #475569;
+  font-size: 12px;
+}
+.pdv-delivery .pdv-campo input,
+.pdv-delivery .pdv-busca {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  background: #fff;
+  color: #1e293b;
+  border: 1px solid #b8c5d5;
+  border-radius: 6px;
+  padding: 8px;
+}
+.pdv-delivery .pdv-comanda-unificada .pdv-comanda-itens {
+  flex: 1 1 120px !important;
+  min-height: 120px !important;
+  max-height: none !important;
+  overscroll-behavior: contain;
+}
+
+.pdv-delivery .pdv-comanda-unificada .pdv-tabela-pedido :is(th, td) {
+  padding-block: 4px;
+}
+
+.pdv-delivery .pdv-comanda-unificada .pdv-tabela-pedido .pdv-tabela-vazia {
+  height: 70px;
+  padding: 12px;
+  text-align: center;
+}
+
+.pdv-delivery .dl-fechamento {
+  flex: none;
+  display: grid;
+  gap: 6px;
+}
+
+.pdv-delivery :is(.dl-acoes-comanda, .dl-valores, .dl-pagamento, .dl-filtros) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+}
+
+.pdv-delivery .dl-acoes-comanda {
+  justify-content: flex-end;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+
+.pdv-delivery .dl-acoes-comanda .dl-botao {
+  background: #29323d;
+  border-color: #465466;
+  color: #f8fafc;
+}
+
+.pdv-delivery .dl-financeiro {
+  display: grid;
+  gap: 5px;
+  padding: 7px 9px;
+  border: 1px solid #30333a;
+  border-radius: 7px;
+  background: #181a1e;
+  color: #f8fafc;
+}
+
+.pdv-delivery .dl-valores {
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.pdv-delivery .dl-pagamento {
+  justify-content: space-between;
+}
+
+.pdv-delivery .dl-pagamento > div:first-child {
+  display: grid;
+  font-size: 12px;
+}
+
+.pdv-delivery .dl-pagamento strong {
+  color: #86efac;
+  font-size: 24px;
+  line-height: 1.15;
+}
+
+.pdv-delivery .dl-receber {
+  background: #15803d;
+  border-color: #15803d;
+  color: #fff;
+  min-height: 36px;
+}
+
+.pdv-delivery .dl-estorno {
+  margin-inline-start: auto;
+}
+
+.pdv-delivery .dl-atalhos {
+  display: none;
+}
+
+.pdv-delivery .dl-catalogo .pdv-cardapio-lista .pdv-busca-caixa .pdv-busca {
+  height: 36px;
+  min-height: 36px;
+  font-size: 13px;
+}
+
+.pdv-delivery .dl-catalogo .pdv-cardapio-lista .pdv-cat {
+  min-height: 32px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+.pdv-delivery .dl-catalogo .pdv-cardapio-lista .pdv-produto-linha {
+  min-height: 44px;
+  padding: 3px 6px;
+  gap: 8px;
+}
+
+.pdv-delivery .dl-catalogo {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  overflow: hidden;
+}
+.pdv-delivery .dl-catalogo > .pdv-catalogo {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  padding: 0;
+  background: transparent;
+}
+.pdv-delivery .pdv-categorias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-height: 100px;
+  overflow: auto;
+}
+.pdv-delivery .pdv-cat.escolhida {
+  background: #dc2626;
+  color: white;
+  border-color: #dc2626;
+}
+.pdv-delivery .pdv-lista-produtos {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.pdv-delivery .dl-lista {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 8px;
+}
+
+.pdv-delivery .dl-lista-ferramentas,
+.pdv-delivery .dl-paginacao,
+.pdv-delivery .dl-cadastro {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pdv-delivery .dl-busca {
+  display: flex;
+  flex: 1 1 210px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  background: #fff;
+  border: 1px solid #b8c5d5;
+  border-radius: 7px;
+}
+
+.pdv-delivery .dl-busca input,
+.pdv-delivery .dl-cadastro input,
+.pdv-delivery .dl-filtros :is(input, select),
+.pdv-delivery .dl-pedido select {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 34px;
+  padding: 4px 8px;
+  color: #1e293b;
+  background: #fff;
+  border: 1px solid #b8c5d5;
+  border-radius: 7px;
+  font: inherit;
+  color-scheme: light;
+}
+
+.pdv-delivery .dl-busca input {
+  flex: 1;
+  border: 0;
+}
+
+.pdv-delivery .dl-cadastro label {
+  display: grid;
+  gap: 3px;
+  flex: 1 1 140px;
+}
+
+.pdv-delivery .dl-cadastro {
+  align-items: end;
+  padding: 8px;
+  background: #e2e8f0;
+  border-radius: 8px;
+}
+
+.pdv-delivery .dl-lista-rolagem {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.pdv-delivery .dl-pedido {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(140px, 320px);
+  align-items: start;
+  gap: 8px;
+  background: #e2e8f0;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+}
+
+.pdv-delivery .dl-pedido-info,
+.pdv-delivery .dl-pedido-status {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pdv-delivery .dl-situacao {
+  width: fit-content;
+  padding: 3px 7px;
+  border-radius: 6px;
+  color: #1e293b;
+  background: #dbe4ef;
+  font-size: 12px;
+}
+
+.pdv-delivery .dl-situacao[data-status="entregue"] {
+  color: #166534;
+  background: #dcfce7;
+}
+
+.pdv-delivery .dl-situacao[data-status="cancelado"] {
+  color: #991b1b;
+  background: #fee2e2;
+}
+
+.pdv-delivery .dl-pedido small,
+.pdv-delivery .dl-pedido-info span,
+.pdv-delivery .dl-vazio {
+  color: #475569;
+}
+
+.pdv-delivery .dl-pedido-status strong {
+  color: #1e293b;
+}
+
+.pdv-delivery .dl-mensagem {
+  margin: 0;
+  padding: 8px;
+  border-radius: 6px;
+  background: #183127;
+  color: #dcfce7;
+}
+
+.pdv-delivery .dl-erro {
+  background: #451a1a;
+  color: #fecaca;
+}
+
+.pdv-delivery .dl-paginacao span {
+  flex: 1 1 auto;
+  color: #475569;
+}
+
+.pdv-delivery :is(button, input, select, .dl-lista-rolagem):focus-visible {
+  outline: 2px solid #fbbf24;
+  outline-offset: -2px;
+}
+
+.pdv-delivery .dl-pedido-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  gap: 4px;
+}
+
+.pdv-delivery .dl-expedicao {
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pdv-delivery .dl-etapa {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.pdv-delivery .dl-etapa h4 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0;
+  padding: 7px 10px;
+  background: #fef3c7;
+  border-radius: 7px 7px 0 0;
+  color: #78350f;
+  font-size: 14px;
+}
+.pdv-delivery .dl-etapa + .dl-etapa h4 {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.pdv-delivery .dl-etapa-pedidos {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 6px;
+}
+
+.pdv-delivery .dl-etapa .dl-pedido {
+  grid-template-columns: minmax(0, 1fr) auto;
+  background: #f8fafc;
+}
+
+.pdv-delivery .dl-etapa .dl-pedido-acoes {
+  grid-column: 1 / -1;
+  justify-content: flex-start;
+}
+
+.pdv-delivery .dl-tempo {
+  color: #334155;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pdv-delivery .dl-filtros label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+}
+
+.pdv-delivery .dl-historico {
+  width: 100%;
+  min-width: 585px;
+  border-spacing: 0;
+  font-size: 13px;
+}
+
+.pdv-delivery .dl-historico th,
+.pdv-delivery .dl-historico td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #cbd5e1;
+  text-align: left;
+}
+
+.pdv-delivery .dl-historico thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #e2e8f0;
+}
+
+.pdv-delivery .dl-historico tbody tr:nth-child(even) {
+  background: #fff;
+}
+
+.pdv-delivery .dl-historico small {
+  display: block;
+  color: #475569;
+  overflow-wrap: anywhere;
+}
+
+/* Superfícies e contraste alinhados ao PDV Balcão. */
+.pdv-delivery .pdv-comanda-unificada,
+.pdv.pdv-delivery .dl-catalogo .pdv-cardapio-lista {
+  --premium-fundo: #f1f5f9;
+  --premium-painel: #f8fafc;
+  --premium-card: #e2e8f0;
+  --premium-borda: #cbd5e1;
+  --premium-texto: #1e293b;
+  --premium-texto-secundario: #475569;
+  --premium-preco: #1e293b;
+  color: #1e293b;
+  color-scheme: light;
+}
+
+.pdv-delivery .pdv-comanda-unificada .pdv-comanda-topo,
+.pdv-delivery .dl-catalogo > h3 {
+  padding: 4px 7px;
+  background: #e2e8f0;
+  border-radius: 6px;
+}
+
+.pdv-delivery .dl-notificacao {
+  position: fixed;
+  inset-inline-end: 14px;
+  bottom: 44px;
+  z-index: 100;
+  max-width: min(340px, calc(100vw - 28px));
+  padding: 6px 10px;
+  border: 1px solid #b7dbcb;
+  border-radius: 6px;
+  background: #ecfdf5;
+  color: #14532d;
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.pdv-delivery .dl-itens-contagem {
+  margin-inline-start: auto;
+  color: #475569;
+  font-size: 12px;
+}
+
+.pdv-delivery .dl-catalogo > h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pdv-delivery .dl-catalogo > h3 small {
+  color: #475569;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.pdv-delivery .pdv-comanda-unificada .dl-cliente .pdv-campo {
+  gap: 2px;
+  font-size: 12px;
+}
+
+.pdv-delivery .pdv-comanda-unificada .dl-cliente input {
+  height: 34px;
+  min-height: 34px;
+  padding: 4px 7px;
+  font-size: 13px;
+}
+
+.pdv-delivery .pdv-comanda-unificada .pdv-tabela-produto {
+  display: inline;
+}
+
+.pdv-delivery .pdv-comanda-unificada .pdv-tabela-pedido .pdv-observacao-atalho {
+  margin: 0 0 0 5px;
+  min-height: 24px;
+  padding: 2px 4px;
+  border-color: #cbd5e1;
+  background: #fff;
+  color: #334155;
+  font-size: 11px;
+  vertical-align: middle;
+}
+
+.pdv-delivery
+  .pdv-comanda-unificada
+  .pdv-tabela-pedido
+  :is(.pdv-tabela-qtd button, .pdv-tabela-remover, .pdv-item-desconto) {
+  min-height: 28px;
+  height: 28px;
+  padding: 0 5px;
+  font-size: 13px;
+}
+
+.pdv-delivery .pdv-comanda-unificada .pdv-tabela-pedido .pdv-item-desconto {
+  min-width: 28px;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+}
+
+.pdv-delivery .pdv-comanda-unificada .pdv-tabela-pedido thead th {
+  background: #e2e8f0;
+}
+
+.pdv-delivery .pdv-comanda-unificada .pdv-tabela-pedido tbody tr:hover,
+.pdv.pdv-delivery .dl-catalogo .pdv-cardapio-lista .pdv-produto-linha:hover {
+  background: #e2e8f0;
+}
+
+.pdv.pdv-delivery .dl-catalogo .pdv-cardapio-lista :is(.pdv-busca, .pdv-cat) {
+  background: #fff;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+}
+
+.pdv.pdv-delivery .dl-catalogo .pdv-cardapio-lista .pdv-categorias {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.pdv.pdv-delivery
+  .dl-catalogo
+  .pdv-cardapio-lista
+  .pdv-cardapio-resultados
+  strong {
+  color: #1e293b;
+}
+
+.pdv.pdv-delivery
+  .dl-catalogo
+  .pdv-cardapio-lista
+  :is(
+    .pdv-cardapio-resultados span,
+    .premium-produto-categoria,
+    .premium-produto-preco-base
+  ) {
+  color: #475569;
+}
+
+.pdv.pdv-delivery .dl-catalogo .pdv-cardapio-lista .pdv-cat.escolhida,
+.pdv.pdv-delivery .dl-catalogo .pdv-cardapio-lista .premium-produto-adicionar {
+  background: #b91c1c;
+  color: #fff;
+  border-color: #991b1b;
+}
+
+.pdv.pdv-delivery .dl-catalogo .pdv-cardapio-lista .premium-produto-adicionar {
+  width: 34px;
+  min-height: 34px;
+  height: 34px;
+}
+
+.pdv.pdv-delivery .dl-catalogo .pdv-cardapio-lista .premium-produto-visual {
+  display: none;
+}
+
+@media (max-width: 900px), (max-height: 550px) {
+  .pdvo-conteudo > .pdv.pdv-delivery {
+    height: auto;
+    min-height: 100%;
+  }
+  .pdv-delivery .dl-workspace {
+    grid-template-rows: auto;
+  }
+  .pdv-delivery :is(.dl-etapa-pedidos, .pdv-lista-produtos, .dl-lista-rolagem) {
+    max-height: 55dvh;
+  }
+  .pdv-delivery .dl-comanda > .pdv-comanda {
+    height: auto !important;
+  }
+  .pdv-delivery .pdv-comanda-unificada .pdv-comanda-itens {
+    max-height: 40dvh !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .pdv-delivery .dl-cliente {
+    grid-template-columns: minmax(0, 1fr) minmax(92px, 28%);
+  }
+  .pdv-delivery .dl-workspace,
+  .pdv-delivery .dl-expedicao {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pdv-delivery .dl-lista-rolagem:has(.dl-expedicao) {
+    max-height: none;
+  }
+  .pdv-delivery .dl-atalhos {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .pdv-delivery .dl-atalhos a {
+    padding: 7px 10px;
+    background: #e2e8f0;
+    color: #1e293b;
+    border-radius: 6px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 600px) {
+  .pdv-delivery .dl-pedido {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pdv-delivery .dl-pagamento .dl-acoes-comanda {
+    order: 1;
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+  .pdv-delivery .dl-pedido-acoes {
+    justify-content: flex-start;
+  }
+}

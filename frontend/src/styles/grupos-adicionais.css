@@ -1,0 +1,286 @@
+/* Grupos de adicionais — interface administrativa */
+.grupos-adicionais-premium {
+  min-width: 0;
+  width: 100%;
+}
+.grupos-adicionais-premium .prod-indicadores {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.grupos-adicionais-premium .grupo-configuracoes,
+.grupos-adicionais-premium .grupo-vincular-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--prod-borda);
+  border-radius: 8px;
+  background: var(--prod-card);
+}
+.grupos-adicionais-premium .grupo-configuracoes .cad-sub {
+  margin-bottom: 0;
+}
+.grupos-adicionais-premium .grupo-tipo,
+.grupos-adicionais-premium .grupo-status,
+.grupos-adicionais-premium .grupo-limite,
+.grupos-adicionais-premium .grupo-contador {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 8px;
+  border: 1px solid var(--prod-borda);
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.grupos-adicionais-premium .grupo-tipo.obrigatorio {
+  color: #fbbf24;
+}
+.grupos-adicionais-premium .grupo-tipo.opcional {
+  color: var(--prod-texto);
+}
+.grupos-adicionais-premium .grupo-status.ativo {
+  color: #4ade80;
+}
+.grupos-adicionais-premium .grupo-status.inativo {
+  color: var(--prod-secundario);
+}
+.grupos-adicionais-premium .grupo-limites {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.grupos-adicionais-premium .grupo-limite-separador {
+  color: var(--prod-secundario);
+  font-size: 11px;
+}
+.grupos-adicionais-premium .grupo-nome {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.grupos-adicionais-premium .grupo-nome strong {
+  color: var(--prod-texto);
+  font-size: 13px;
+}
+.grupos-adicionais-premium .grupo-descricao {
+  color: var(--prod-secundario);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.grupos-adicionais-premium .grupo-vinculos {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.grupos-adicionais-premium .grupo-vinculos-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--prod-borda);
+}
+.grupos-adicionais-premium .grupo-vinculos-identidade {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.grupos-adicionais-premium .grupo-vinculos-icone {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border: 1px solid var(--prod-borda);
+  border-radius: 7px;
+}
+.grupos-adicionais-premium .grupo-vinculos-identidade h3 {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.grupos-adicionais-premium .grupo-vinculos-identidade p {
+  font-size: 12px;
+  color: var(--prod-secundario);
+}
+.grupos-adicionais-premium :is(.grupo-informacao, .grupo-alerta) {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--prod-borda);
+  border-radius: 7px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.grupos-adicionais-premium :is(.grupo-informacao, .grupo-alerta) svg {
+  flex-shrink: 0;
+}
+.grupos-adicionais-premium .grupo-alerta {
+  color: #fde68a;
+}
+.grupos-adicionais-premium .grupo-informacao {
+  color: var(--prod-texto);
+}
+.grupos-adicionais-premium .grupo-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 64px;
+  padding: 8px 10px;
+  color: var(--prod-texto);
+  background: var(--prod-fundo);
+  border: 1px solid var(--prod-borda);
+  border-radius: 7px;
+  font: inherit;
+  resize: vertical;
+}
+.grupos-adicionais-premium .grupo-ordem-input {
+  max-width: 85px;
+}
+.grupos-adicionais-premium .cad-acoes {
+  flex-wrap: wrap;
+}
+.grupos-adicionais-premium .tabela {
+  min-width: 850px;
+}
+.grupos-adicionais-premium .grupo-vinculos .tabela {
+  min-width: 650px;
+}
+[data-tema="gestao-claro"] .grupos-adicionais-premium .prod-header {
+  background: #f8f9fb;
+  border-color: #d1d5db;
+}
+[data-tema="gestao-claro"]
+  .grupos-adicionais-premium
+  :is(.prod-header-icone, .grupo-vinculos-icone) {
+  color: #b91c1c;
+  background: #edf0f3;
+  border-color: #d1d5db;
+}
+[data-tema="gestao-claro"] .grupos-adicionais-premium .prod-indicador {
+  --prod-indicador-cor: #3d4652;
+  background: #f8f9fb;
+  border-color: #d1d5db;
+  min-height: 48px;
+  padding: 8px 10px;
+}
+[data-tema="gestao-claro"] .grupos-adicionais-premium .prod-indicador strong {
+  color: #1e293b;
+}
+[data-tema="gestao-claro"]
+  .grupos-adicionais-premium
+  :is(
+    .grupo-configuracoes,
+    .grupo-vincular-form,
+    .grupo-limite,
+    .grupo-contador
+  ) {
+  background: #edf0f3;
+  color: #1e293b;
+  border-color: #d1d5db;
+}
+[data-tema="gestao-claro"] .grupos-adicionais-premium .grupo-tipo.obrigatorio {
+  color: #854d0e;
+  background: #fef3c7;
+  border-color: #e7cf90;
+}
+[data-tema="gestao-claro"] .grupos-adicionais-premium .grupo-tipo.opcional {
+  color: #475569;
+  background: #edf0f3;
+}
+[data-tema="gestao-claro"] .grupos-adicionais-premium .grupo-status.ativo {
+  color: #166534;
+  background: #dcfce7;
+  border-color: #bbf7d0;
+}
+[data-tema="gestao-claro"] .grupos-adicionais-premium .grupo-status.inativo {
+  color: #475569;
+  background: #edf0f3;
+}
+[data-tema="gestao-claro"] .grupos-adicionais-premium .grupo-alerta {
+  color: #854d0e;
+  background: #fffbeb;
+  border-color: #e7cf90;
+}
+[data-tema="gestao-claro"]
+  .grupos-adicionais-premium
+  .grupo-alerta[role="alert"] {
+  color: #991b1b;
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+[data-tema="gestao-claro"] .grupos-adicionais-premium .grupo-informacao {
+  color: #334155;
+  background: #edf0f3;
+  border-color: #d1d5db;
+}
+[data-tema="gestao-claro"]
+  .grupos-adicionais-premium
+  .grupo-informacao[role="status"] {
+  color: #166534;
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+[data-tema="gestao-claro"]
+  .grupos-adicionais-premium
+  :is(.grupo-textarea, .grupo-ordem-input) {
+  color: #1e293b;
+  background: #fafbfc;
+  border: 1px solid #d1d5db;
+  color-scheme: light;
+}
+[data-tema="gestao-claro"] .grupos-adicionais-premium .prod-tabela-scroll {
+  max-height: none;
+  overflow-x: auto;
+}
+[data-tema="gestao-claro"] .grupos-adicionais-premium .tabela thead th {
+  background: #3d4652;
+  color: #fff;
+}
+[data-tema="gestao-claro"] .grupos-adicionais-premium .tabela tbody tr {
+  background: #fafbfc;
+}
+[data-tema="gestao-claro"]
+  .grupos-adicionais-premium
+  .tabela
+  tbody
+  tr:nth-child(even) {
+  background: #f0f2f5;
+}
+[data-tema="gestao-claro"] .grupos-adicionais-premium .botao:not(.botao-claro) {
+  background: #b91c1c;
+  color: #fff;
+  border-color: #b91c1c;
+}
+[data-tema="gestao-claro"]
+  .grupos-adicionais-premium
+  .rodape-form
+  .botao[type="submit"] {
+  background: #166534;
+  border-color: #166534;
+}
+@media (max-width: 1100px) {
+  .grupos-adicionais-premium .prod-indicadores {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 768px) {
+  .grupos-adicionais-premium .prod-indicadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .grupos-adicionais-premium .grupo-vincular-form .botao {
+    width: 100%;
+  }
+  .grupos-adicionais-premium .botao {
+    min-height: 44px;
+  }
+}
+@media (max-width: 350px) {
+  .grupos-adicionais-premium .prod-indicadores {
+    grid-template-columns: 1fr;
+  }
+}

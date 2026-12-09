@@ -2,6 +2,11 @@ package br.com.pizzariapdv.service;
 
 import br.com.pizzariapdv.model.Pagamento;
 import br.com.pizzariapdv.model.Pedido;
+import br.com.pizzariapdv.model.MovimentacaoCaixa;
+import br.com.pizzariapdv.repository.MesaRepository;
+import br.com.pizzariapdv.security.EmpresaAtual;
+import java.math.RoundingMode;
+import java.util.Objects;
 
 import br.com.pizzariapdv.repository.PagamentoRepository;
 import br.com.pizzariapdv.repository.PedidoRepository;
@@ -43,12 +48,21 @@ public class EstornoService {
 
     private final BloqueioFinanceiroService bloqueioFinanceiroService;
 
+    private static final List<String> STATUS_ATIVOS = List.of(
+            "ABERTO", "EM_PREPARO", "PRONTO", "EM_ENTREGA");
+    private final ReservaEstoqueService reservaEstoqueService;
+    private final MesaRepository mesaRepository;
+    private final EmpresaAtual empresaAtual;
+
     public EstornoService(
             PedidoRepository pedidoRepository,
             PagamentoRepository pagamentoRepository,
             EstoqueService estoqueService,
             CaixaService caixaService,
-            BloqueioFinanceiroService bloqueioFinanceiroService) {
+            BloqueioFinanceiroService bloqueioFinanceiroService,
+            ReservaEstoqueService reservaEstoqueService,
+            MesaRepository mesaRepository,
+            EmpresaAtual empresaAtual) {
 
         this.pedidoRepository = pedidoRepository;
 
@@ -58,288 +72,243 @@ public class EstornoService {
 
         this.caixaService = caixaService;
         this.bloqueioFinanceiroService = bloqueioFinanceiroService;
+        this.reservaEstoqueService = reservaEstoqueService;
+        this.mesaRepository = mesaRepository;
+        this.empresaAtual = empresaAtual;
     }
 
-    // =====================================================
-    // ESTORNO FINANCEIRO COMPLETO
-    // =====================================================
-
+    // Cancelamento integral: devolve somente o saldo ainda recebido.
     @Transactional
-    public Map<String, Object> estornarPedido(
-            Long empresaId,
-            Long pedidoId,
+    public Map<String, Object> estornarPedido(Long empresaId, Long pedidoId,
             String motivo) {
-
-        if (empresaId == null || empresaId <= 0
-                || pedidoId == null || pedidoId <= 0) {
-
-            throw erro("Empresa ou pedido invalido.");
-        }
-
+        Long operador = validarOperador(empresaId, pedidoId);
         String motivoFinal = validarMotivo(motivo);
-
-        // Bloqueia a empresa antes de qualquer bloqueio de pedido.
-        bloqueioFinanceiroService.bloquear(empresaId);
-
-        // Verifica a existencia de caixa aberto.
-
-        if (caixaService.turnoAberto(empresaId) == null) {
-
-            throw conflito(
-                    "Abra o caixa antes de realizar o estorno.");
+        Pedido pedido = bloquearPedido(empresaId, pedidoId);
+        boolean finalizado = "FINALIZADO".equals(pedido.getStatus());
+        if (!finalizado && !STATUS_ATIVOS.contains(pedido.getStatus())) {
+            throw conflito("Pedido indisponivel para cancelamento.");
         }
-
-        // Bloqueia o pedido durante toda a transacao.
-
-        Pedido pedido = pedidoRepository
-                .buscarParaAtualizacao(
-                        pedidoId,
-                        empresaId)
-                .orElseThrow(() ->
-                        new ResponseStatusException(
-                                HttpStatus.NOT_FOUND,
-                                "Pedido nao encontrado."));
-
-        validarPedido(pedido);
-
-        // Recupera os pagamentos originais.
-
-        List<Pagamento> recebimentos =
-                pagamentoRepository
-                        .buscarRecebimentosDoPedido(
-                                pedidoId,
-                                empresaId);
-
-        if (recebimentos.isEmpty()) {
-
-            throw conflito(
-                    "O pedido nao possui recebimentos "
-                    + "validos para estorno.");
+        List<Pagamento> originais = pagamentoRepository
+                .buscarRecebimentosDoPedido(pedidoId, empresaId);
+        Map<Pagamento, BigDecimal> saldos = conferirHistorico(pedido, originais);
+        if (originais.isEmpty()) {
+            throw conflito("Pedido sem recebimentos. Utilize o cancelamento comum.");
         }
-
-        // Impede estornos duplicados.
-
-        List<Pagamento> estornosExistentes =
-                pagamentoRepository
-                        .buscarEstornosDoPedido(
-                                pedidoId,
-                                empresaId);
-
-        if (!estornosExistentes.isEmpty()) {
-
-            throw conflito(
-                    "Este pedido ja possui registros de estorno.");
+        BigDecimal saldo = saldos.values().stream().reduce(ZERO, BigDecimal::add);
+        if (finalizado && saldo.compareTo(pedido.getTotal()) != 0) {
+            throw conflito("Venda finalizada com divergencia financeira.");
         }
-
-        // =================================================
-        // VALIDACAO FINANCEIRA
-        // =================================================
-
-        BigDecimal totalRecebido = ZERO;
-        BigDecimal estornoDinheiro = ZERO;
-
-        for (Pagamento original : recebimentos) {
-
-            if (original.getValor() == null
-                    || original.getValor().signum() <= 0) {
-
-                throw conflito(
-                        "Pagamento original inconsistente.");
-            }
-
-            if (original.getForma() == null
-                    || !FORMAS_VALIDAS.contains(
-                            original.getForma())) {
-
-                throw conflito(
-                        "Forma de pagamento original invalida.");
-            }
-
-            totalRecebido = totalRecebido.add(
-                    original.getValor());
-
-            if ("DINHEIRO".equals(original.getForma())) {
-                estornoDinheiro = estornoDinheiro.add(original.getValor());
+        MovimentacaoCaixa turno = exigirTurno(empresaId);
+        BigDecimal dinheiro = ZERO;
+        for (var entrada : saldos.entrySet()) {
+            if ("DINHEIRO".equals(entrada.getKey().getForma())) {
+                dinheiro = dinheiro.add(entrada.getValue());
             }
         }
-
-        BigDecimal saldoFinanceiro =
-                pagamentoRepository.somarSaldoDoPedido(
-                        pedidoId,
-                        empresaId);
-
-        if (saldoFinanceiro == null
-                || saldoFinanceiro.compareTo(
-                        totalRecebido) != 0) {
-
-            throw conflito(
-                    "Saldo financeiro inconsistente. "
-                    + "Verifique o historico do pedido.");
-        }
-
-        // Confere a gaveta sob o mesmo bloqueio financeiro.
-        if (estornoDinheiro.signum() > 0) {
-            BigDecimal saldoGaveta = caixaService.saldoGaveta(empresaId);
-            if (saldoGaveta.compareTo(estornoDinheiro) < 0) {
-                throw conflito("Saldo insuficiente na gaveta para estorno. "
-                        + "Disponivel: R$ " + saldoGaveta
-                        + " | Necessario: R$ " + estornoDinheiro);
-            }
-        }
-
-        // =================================================
-        // DEVOLUCAO TRANSACIONAL DE ESTOQUE
-        // =================================================
-
-        List<Map<String, Object>> itensDevolvidos =
-                estoqueService.devolverEstoqueVenda(
-                        empresaId,
-                        pedidoId,
-                        motivoFinal);
-
-        // =================================================
-        // REGISTRO DOS ESTORNOS FINANCEIROS
-        // =================================================
-
+        conferirGaveta(empresaId, dinheiro);
+        List<Map<String, Object>> devolvidos = finalizado
+                ? estoqueService.devolverEstoqueVenda(empresaId, pedidoId, motivoFinal)
+                : List.of();
         LocalDateTime agora = LocalDateTime.now();
-
-        List<Pagamento> registrosEstorno =
-                new ArrayList<>();
-
-        Map<String, BigDecimal> porForma =
-                new LinkedHashMap<>();
-
-        BigDecimal totalEstornado = ZERO;
-
-        for (Pagamento original : recebimentos) {
-
-            BigDecimal valorOriginal =
-                    original.getValor();
-
-            BigDecimal valorNegativo =
-                    valorOriginal.negate();
-
-            Pagamento estorno = new Pagamento();
-
-            estorno.setPedido(pedido);
-
-            estorno.setForma(original.getForma());
-
-            estorno.setValor(valorNegativo);
-
-            estorno.setTroco(ZERO);
-
-            estorno.setPagoEm(agora);
-
-            registrosEstorno.add(estorno);
-
-            totalEstornado = totalEstornado.add(
-                    valorOriginal);
-
-            porForma.merge(
-                    original.getForma(),
-                    valorOriginal,
-                    BigDecimal::add);
+        List<Pagamento> registros = new ArrayList<>();
+        for (var entrada : saldos.entrySet()) {
+            if (entrada.getValue().signum() > 0) {
+                registros.add(criarEstorno(pedido, entrada.getKey(), entrada.getValue(),
+                        motivoFinal, operador, turno.getId(), agora, null));
+            }
         }
-
-        // Preserva os pagamentos originais.
-
-        pedido.getPagamentos().addAll(
-                registrosEstorno);
-
-        // =================================================
-        // CANCELAMENTO FINANCEIRO DO PEDIDO
-        // =================================================
-
+        pedido.getPagamentos().addAll(registros);
         pedido.setStatus("CANCELADO");
-
-        registrarMotivo(
-                pedido,
-                motivoFinal,
-                agora);
-
-        // A data original de finalizacao e preservada.
-
+        registrarMotivo(pedido, motivoFinal, agora);
         pedidoRepository.saveAndFlush(pedido);
-
-        // =================================================
-        // CONFERENCIA DO SALDO FINAL
-        // =================================================
-
-        BigDecimal saldoFinal =
-                pagamentoRepository.somarSaldoDoPedido(
-                        pedidoId,
-                        empresaId);
-
-        if (saldoFinal == null
-                || saldoFinal.compareTo(ZERO) != 0) {
-
-            throw conflito(
-                    "Nao foi possivel zerar o saldo "
-                    + "financeiro do pedido.");
-        }
-
-        // =================================================
-        // RESPOSTA PARA O FRONTEND
-        // =================================================
-
-        Map<String, Object> resultado =
-                new LinkedHashMap<>();
-
-        resultado.put("pedidoId", pedido.getId());
-
-        resultado.put("status", pedido.getStatus());
-
-        resultado.put("totalOriginal", pedido.getTotal());
-
-        resultado.put("valorEstornado", totalEstornado);
-        resultado.put("estornoDinheiro", estornoDinheiro);
-
-        resultado.put("saldoFinanceiro", saldoFinal);
-
-        resultado.put("motivo", motivoFinal);
-
+        conferirSaldo(pedido, ZERO);
+        reservaEstoqueService.liberarReservas(empresaId, pedidoId);
+        boolean mesaLiberada = liberarMesa(pedido);
+        Map<String, Object> resultado = resposta(pedido, registros, ZERO, motivoFinal, false);
         resultado.put("estornadoEm", agora);
-
-        resultado.put("porForma", porForma);
-
-        resultado.put(
-                "quantidadeEstornos",
-                registrosEstorno.size());
-
-        resultado.put(
-                "itensDevolvidosAoEstoque",
-                itensDevolvidos);
-
-        resultado.put(
-                "quantidadeProdutosDevolvidos",
-                itensDevolvidos.size());
-
-        resultado.put(
-                "mensagem",
-                "Estorno registrado com sucesso.");
-
+        resultado.put("mesaLiberada", mesaLiberada);
+        resultado.put("itensDevolvidosAoEstoque", devolvidos);
+        resultado.put("quantidadeProdutosDevolvidos", devolvidos.size());
         return resultado;
     }
 
-    // =====================================================
-    // VALIDACAO DO PEDIDO
-    // =====================================================
-
-    private void validarPedido(Pedido pedido) {
-
-        if ("CANCELADO".equals(pedido.getStatus())) {
-
-            throw conflito(
-                    "Este pedido ja esta cancelado.");
+    // Estorno individual em pedido ativo: nao cancela nem altera estoque.
+    @Transactional
+    public Map<String, Object> estornarPagamentoParcial(Long empresaId, Long pedidoId,
+            Long pagamentoId, BigDecimal valor, String motivo, String chaveIdempotencia) {
+        Long operador = validarOperador(empresaId, pedidoId);
+        String motivoFinal = validarMotivo(motivo);
+        if (pagamentoId == null || pagamentoId <= 0 || valor == null) {
+            throw erro("Pagamento ou valor invalido.");
         }
-
-        if (!"FINALIZADO".equals(pedido.getStatus())) {
-
-            throw conflito(
-                    "Somente pedidos finalizados "
-                    + "podem ser estornados.");
+        try { valor = valor.setScale(2, RoundingMode.UNNECESSARY); }
+        catch (ArithmeticException e) { throw erro("Valor com mais de duas casas decimais."); }
+        if (valor.signum() <= 0 || valor.compareTo(new BigDecimal("99999999.99")) > 0) {
+            throw erro("Valor de estorno invalido.");
         }
+        if (chaveIdempotencia == null || chaveIdempotencia.isBlank()
+                || chaveIdempotencia.trim().length() > 100) {
+            throw erro("Informe uma chave de idempotencia valida.");
+        }
+        String chave = chaveIdempotencia.trim();
+        Pedido pedido = bloquearPedido(empresaId, pedidoId);
+        List<Pagamento> anteriores = pagamentoRepository
+                .buscarPorChaveIdempotencia(empresaId, pedidoId, chave);
+        if (!anteriores.isEmpty()) {
+            Pagamento anterior = anteriores.get(0);
+            if (anteriores.size() != 1 || !Objects.equals(anterior.getPagamentoOriginalId(), pagamentoId)
+                    || anterior.getValor().compareTo(valor.negate()) != 0
+                    || !Objects.equals(anterior.getMotivoEstorno(), motivoFinal)) {
+                throw conflito("Chave de idempotencia ja utilizada com outros dados.");
+            }
+            return resposta(pedido, anteriores, saldoAtual(pedido), motivoFinal, true);
+        }
+        if (!STATUS_ATIVOS.contains(pedido.getStatus())) {
+            throw conflito("Estorno individual permitido somente em pedidos ativos.");
+        }
+        Map<Pagamento, BigDecimal> saldos = conferirHistorico(pedido,
+                pagamentoRepository.buscarRecebimentosDoPedido(pedidoId, empresaId));
+        Pagamento original = saldos.keySet().stream()
+                .filter(p -> pagamentoId.equals(p.getId())).findFirst()
+                .orElseThrow(() -> erro("Recebimento original nao encontrado neste pedido."));
+        if (valor.compareTo(saldos.get(original)) > 0) {
+            throw conflito("Estorno superior ao saldo do recebimento original.");
+        }
+        BigDecimal saldoAnterior = saldoAtual(pedido);
+        MovimentacaoCaixa turno = exigirTurno(empresaId);
+        conferirGaveta(empresaId, "DINHEIRO".equals(original.getForma()) ? valor : ZERO);
+        Pagamento registro = criarEstorno(pedido, original, valor, motivoFinal,
+                operador, turno.getId(), LocalDateTime.now(), chave);
+        pedido.getPagamentos().add(registro);
+        pedidoRepository.saveAndFlush(pedido);
+        BigDecimal saldoFinal = saldoAnterior.subtract(valor);
+        conferirSaldo(pedido, saldoFinal);
+        return resposta(pedido, List.of(registro), saldoFinal, motivoFinal, false);
+    }
+
+    private Long validarOperador(Long empresaId, Long pedidoId) {
+        if (empresaId == null || empresaId <= 0 || pedidoId == null || pedidoId <= 0) {
+            throw erro("Empresa ou pedido invalido.");
+        }
+        Long operador = empresaAtual.usuarioId();
+        if (!empresaId.equals(empresaAtual.id()) || operador == null || operador <= 0) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Operador nao autorizado.");
+        }
+        return operador;
+    }
+
+    private Pedido bloquearPedido(Long empresaId, Long pedidoId) {
+        bloqueioFinanceiroService.bloquear(empresaId);
+        return pedidoRepository.buscarParaAtualizacao(pedidoId, empresaId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Pedido nao encontrado."));
+    }
+
+    private MovimentacaoCaixa exigirTurno(Long empresaId) {
+        MovimentacaoCaixa turno = caixaService.turnoAberto(empresaId);
+        if (turno == null) throw conflito("Abra o caixa antes de realizar o estorno.");
+        return turno;
+    }
+
+    private BigDecimal saldoAtual(Pedido pedido) {
+        BigDecimal saldo = pagamentoRepository.somarSaldoDoPedido(pedido.getId(), pedido.getEmpresaId());
+        if (saldo == null) throw conflito("Saldo financeiro indisponivel.");
+        return saldo;
+    }
+
+    private void conferirSaldo(Pedido pedido, BigDecimal esperado) {
+        if (saldoAtual(pedido).compareTo(esperado) != 0) {
+            throw conflito("Saldo financeiro inconsistente.");
+        }
+    }
+
+    private Map<Pagamento, BigDecimal> conferirHistorico(Pedido pedido, List<Pagamento> originais) {
+        Long empresaId = pedido.getEmpresaId();
+        Long pedidoId = pedido.getId();
+        if (!pagamentoRepository.buscarEstornosSemVinculoOriginal(empresaId, pedidoId).isEmpty()) {
+            throw conflito("Historico legado sem vinculo de estorno. Necessaria conciliacao.");
+        }
+        Map<Pagamento, BigDecimal> saldos = new LinkedHashMap<>();
+        BigDecimal total = ZERO;
+        for (Pagamento original : originais) {
+            if (original.getValor() == null || original.getValor().signum() <= 0
+                    || original.getForma() == null || !FORMAS_VALIDAS.contains(original.getForma())) {
+                throw conflito("Recebimento original inconsistente.");
+            }
+            BigDecimal estornado = pagamentoRepository.somarEstornosDoPagamentoOriginal(
+                    empresaId, pedidoId, original.getId());
+            if (estornado == null || estornado.signum() < 0
+                    || estornado.compareTo(original.getValor()) > 0) {
+                throw conflito("Historico de estorno inconsistente.");
+            }
+            BigDecimal restante = original.getValor().subtract(estornado);
+            saldos.put(original, restante);
+            total = total.add(restante);
+        }
+        conferirSaldo(pedido, total);
+        return saldos;
+    }
+
+    private void conferirGaveta(Long empresaId, BigDecimal dinheiro) {
+        if (dinheiro.signum() > 0 && caixaService.saldoGaveta(empresaId).compareTo(dinheiro) < 0) {
+            throw conflito("Saldo insuficiente na gaveta para estorno.");
+        }
+    }
+
+    private Pagamento criarEstorno(Pedido pedido, Pagamento original, BigDecimal valor,
+            String motivo, Long operador, Long turno, LocalDateTime agora, String chave) {
+        Pagamento registro = new Pagamento();
+        registro.setPedido(pedido);
+        registro.setEmpresaId(pedido.getEmpresaId());
+        registro.setForma(original.getForma());
+        registro.setValor(valor.negate());
+        registro.setTroco(ZERO);
+        registro.setPagoEm(agora);
+        registro.setUsuarioId(operador);
+        registro.setTurnoCaixaId(turno);
+        registro.setPagamentoOriginalId(original.getId());
+        registro.setMotivoEstorno(motivo);
+        if (chave != null) {
+            registro.setChaveIdempotencia(chave);
+            registro.setSequenciaOperacao(1);
+        }
+        return registro;
+    }
+
+    private boolean liberarMesa(Pedido pedido) {
+        if (pedido.getMesaId() == null || pedidoRepository.existsByEmpresaIdAndMesaIdAndStatusIn(
+                pedido.getEmpresaId(), pedido.getMesaId(), STATUS_ATIVOS)) return false;
+        return mesaRepository.findById(pedido.getMesaId())
+                .filter(m -> pedido.getEmpresaId().equals(m.getEmpresaId()))
+                .map(m -> { m.setStatus("LIVRE"); mesaRepository.save(m); return true; })
+                .orElse(false);
+    }
+
+    private Map<String, Object> resposta(Pedido pedido, List<Pagamento> registros,
+            BigDecimal saldo, String motivo, boolean repeticao) {
+        Map<String, BigDecimal> porForma = new LinkedHashMap<>();
+        BigDecimal total = ZERO;
+        for (Pagamento registro : registros) {
+            BigDecimal valor = registro.getValor().negate();
+            total = total.add(valor);
+            porForma.merge(registro.getForma(), valor, BigDecimal::add);
+        }
+        Map<String, Object> resultado = new LinkedHashMap<>();
+        resultado.put("pedidoId", pedido.getId());
+        resultado.put("status", pedido.getStatus());
+        resultado.put("totalOriginal", pedido.getTotal());
+        resultado.put("valorEstornado", total);
+        resultado.put("estornoDinheiro", porForma.getOrDefault("DINHEIRO", ZERO));
+        resultado.put("saldoFinanceiro", saldo);
+        resultado.put("motivo", motivo);
+        resultado.put("estornadoEm", registros.isEmpty() ? null : registros.get(0).getPagoEm());
+        resultado.put("porForma", porForma);
+        resultado.put("quantidadeEstornos", registros.size());
+        resultado.put("repeticaoIdempotente", repeticao);
+        resultado.put("itensDevolvidosAoEstoque", List.of());
+        resultado.put("quantidadeProdutosDevolvidos", 0);
+        resultado.put("mensagem", repeticao ? "Estorno ja registrado." : "Estorno registrado com sucesso.");
+        return resultado;
     }
 
     // =====================================================

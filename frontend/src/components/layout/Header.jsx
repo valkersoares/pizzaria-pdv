@@ -1,17 +1,9 @@
-import {
-  Menu,
-  CalendarDays,
-  Clock3,
-  Wallet,
-} from "lucide-react";
+import { Menu, CalendarDays, Clock3, Wallet } from "lucide-react";
 
-import {
-  dataBrasil,
-  horaBrasil,
-} from "../../utils/formatadores";
+import { dataBrasil, horaBrasil } from "../../utils/formatadores";
 
 // ==================================================
-// PIZZARIA PDV PRO - HEADER
+// PIZZARIA PDV PRO - HEADER GLOBAL COMPACTO
 // ==================================================
 
 export default function Header({
@@ -24,11 +16,7 @@ export default function Header({
   aoAbrirMenu,
 }) {
   const statusCaixa =
-    caixaAberto === null
-      ? "indefinido"
-      : caixaAberto
-        ? "on"
-        : "off";
+    caixaAberto === null ? "indefinido" : caixaAberto ? "on" : "off";
 
   const textoCaixa =
     caixaAberto === null
@@ -38,12 +26,10 @@ export default function Header({
         : "Caixa fechado";
 
   return (
-    <header className="app-topo">
-
-      {/* IDENTIFICACAO DA PAGINA */}
+    <header className="app-topo app-topo-compacto">
+      {/* IDENTIFICAÇÃO DA PÁGINA */}
 
       <div className="app-topo-principal">
-
         <button
           type="button"
           className="app-menu-toggle"
@@ -52,65 +38,39 @@ export default function Header({
           aria-controls="menu-lateral"
           aria-expanded={menuAberto}
         >
-          <Menu size={24} />
+          <Menu size={20} />
         </button>
 
-        <div className="app-topo-titulo">
-
-          <div className="app-topo-empresa">
-            {nomeEmpresa}
-          </div>
-
-          <h1 className="app-nome-empresa">
-            {titulo}
-          </h1>
-
-          {descricao && (
-            <small>{descricao}</small>
-          )}
-
+        <div className="app-topo-titulo" title={descricao || nomeEmpresa}>
+          <h1 className="app-nome-empresa">{titulo}</h1>
         </div>
-
       </div>
 
-      {/* INFORMACOES OPERACIONAIS */}
+      {/* INFORMAÇÕES OPERACIONAIS */}
 
       <div className="app-topo-lado">
-
         <div className="app-data">
-
           <div className="app-data-linha">
-            <CalendarDays size={16} />
+            <CalendarDays size={15} />
 
-            <span>
-              {dataBrasil(agora)}
-            </span>
+            <span>{dataBrasil(agora)}</span>
           </div>
 
           <div className="app-hora-linha">
-            <Clock3 size={14} />
+            <Clock3 size={15} />
 
-            <small>
-              {horaBrasil(agora)}
-            </small>
+            <span>{horaBrasil(agora)}</span>
           </div>
-
         </div>
 
-        <div
-          className={`app-selo ${statusCaixa}`}
-          role="status"
-        >
-          <Wallet size={17} />
+        <div className={`app-selo ${statusCaixa}`} role="status">
+          <Wallet size={16} />
 
           <i aria-hidden="true" />
 
           <span>{textoCaixa}</span>
-
         </div>
-
       </div>
-
     </header>
   );
 }

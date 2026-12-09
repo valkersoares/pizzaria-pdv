@@ -62,4 +62,15 @@ public class ImpressoraController {
             return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage()));
         }
     }
+    @GetMapping(value = "/entrega/{pedidoId}", produces = MediaType.TEXT_PLAIN_VALUE)
+    public ResponseEntity<?> visualizarEntrega(@PathVariable Long pedidoId) {
+        try { return ResponseEntity.ok(impressoraService.montarViaEntrega(pedidoId)); }
+        catch (IllegalArgumentException e) { return ResponseEntity.badRequest().body(e.getMessage()); }
+    }
+
+    @PostMapping("/entrega/{pedidoId}")
+    public ResponseEntity<?> imprimirEntrega(@PathVariable Long pedidoId) {
+        try { return ResponseEntity.ok(Map.of("resultado", impressoraService.imprimirEntrega(pedidoId))); }
+        catch (IllegalArgumentException e) { return ResponseEntity.badRequest().body(Map.of("erro", e.getMessage())); }
+    }
 }

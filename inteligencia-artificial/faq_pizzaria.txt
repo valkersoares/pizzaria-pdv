@@ -1,0 +1,96 @@
+PIZZARIA PDV PRO
+BASE DE CONHECIMENTO DO ASSISTENTE INTELIGENTE
+Versão 1.0
+
+PERGUNTA: O que é o PIZZARIA PDV PRO?
+RESPOSTA: É um sistema de gestão comercial desenvolvido para pizzarias, destinado ao gerenciamento de vendas, atendimento, pedidos, mesas, delivery, retirada, produtos, estoque e operações financeiras.
+
+PERGUNTA: Qual é o objetivo do sistema?
+RESPOSTA: Centralizar as operações da pizzaria, melhorar a organização dos atendimentos, reduzir erros operacionais e facilitar o controle comercial e financeiro do estabelecimento.
+
+PERGUNTA: Quais tecnologias são utilizadas no sistema?
+RESPOSTA: O backend utiliza Java 21 e Spring Boot. O frontend utiliza React e JavaScript. O banco de dados utiliza PostgreSQL. O módulo de inteligência artificial utiliza Python, ChromaDB e técnicas de RAG.
+
+PERGUNTA: Quais são os módulos do sistema?
+RESPOSTA: O sistema possui módulos de dashboard, PDV balcão, atendimento por mesas, delivery, retirada, caixa, produtos, categorias, estoque, relatórios, impressora e configurações da empresa.
+
+PERGUNTA: Como funciona o PDV balcão?
+RESPOSTA: O operador seleciona os produtos do cardápio, informa as quantidades, configura os adicionais quando disponíveis, confere o valor do pedido e realiza o recebimento.
+
+PERGUNTA: Como funciona o atendimento por mesas?
+RESPOSTA: O operador seleciona uma mesa, registra os produtos consumidos e acompanha a comanda. Após a quitação integral e finalização do atendimento, a mesa é liberada.
+
+PERGUNTA: Como funciona o delivery?
+RESPOSTA: O módulo de delivery permite registrar pedidos com informações do cliente, telefone, endereço de entrega, produtos e taxa de entrega. O módulo está em evolução para ampliar o gerenciamento das entregas.
+
+PERGUNTA: Como funciona a retirada de pedidos?
+RESPOSTA: O módulo de retirada é destinado ao gerenciamento dos pedidos que serão retirados pelos clientes no estabelecimento.
+
+PERGUNTA: Quais formas de pagamento o sistema aceita?
+RESPOSTA: O sistema trabalha com dinheiro, PIX, cartão de débito, cartão de crédito e voucher.
+
+PERGUNTA: Como funciona a abertura de caixa?
+RESPOSTA: O operador inicia um turno de caixa informando o valor inicial disponível. As movimentações financeiras são registradas durante a operação.
+
+PERGUNTA: O que é sangria de caixa?
+RESPOSTA: Sangria é uma operação utilizada para registrar a retirada de dinheiro do caixa durante o turno de trabalho.
+
+PERGUNTA: O que é suprimento de caixa?
+RESPOSTA: Suprimento é uma operação utilizada para registrar a entrada adicional de dinheiro no caixa.
+
+PERGUNTA: Como funciona o fechamento de caixa?
+RESPOSTA: O fechamento encerra o turno de caixa e permite conferir as movimentações financeiras registradas durante o período.
+
+PERGUNTA: Como funciona o controle de estoque?
+RESPOSTA: O sistema registra movimentações de estoque, incluindo entradas, saídas, ajustes, vendas e estornos, conforme as regras implementadas.
+
+PERGUNTA: É possível cadastrar produtos?
+RESPOSTA: Sim. O módulo de produtos permite gerenciar os itens comercializados pela pizzaria, incluindo informações comerciais, preços e configurações disponíveis.
+
+PERGUNTA: Para que servem as categorias?
+RESPOSTA: As categorias organizam os produtos em grupos, facilitando a localização dos itens no cardápio e no ponto de venda.
+
+PERGUNTA: O sistema possui adicionais?
+RESPOSTA: Sim. O sistema possui estruturas para adicionais, complementos, bordas e configurações relacionadas aos produtos. Esse módulo está em desenvolvimento e aperfeiçoamento.
+
+PERGUNTA: Quais perfis de usuário existem?
+RESPOSTA: O sistema possui os perfis ADMIN, GERENTE, ATENDENTE e COZINHA, utilizados para organizar as responsabilidades e permissões de acesso.
+
+PERGUNTA: O sistema possui impressão térmica?
+RESPOSTA: O sistema possui estrutura para impressão de pedidos e comprovantes, incluindo configuração de impressora térmica e geração de cupons em arquivos.
+
+PERGUNTA: O sistema possui relatórios?
+RESPOSTA: O sistema possui um módulo destinado aos relatórios e ao acompanhamento das informações comerciais e operacionais.
+
+PERGUNTA: Qual banco de dados é utilizado?
+RESPOSTA: O sistema utiliza PostgreSQL para armazenar informações de empresas, usuários, produtos, clientes, pedidos, pagamentos e demais registros operacionais.
+
+PERGUNTA: Como são realizadas as atualizações do banco de dados?
+RESPOSTA: O projeto utiliza Flyway para controlar e versionar as migrações da estrutura do banco de dados.
+
+PERGUNTA: O sistema pode atender várias empresas?
+RESPOSTA: A arquitetura foi planejada considerando a identificação das empresas nos registros. O suporte multiempresa completo faz parte da evolução do projeto.
+
+PERGUNTA: O que é o assistente inteligente do PIZZARIA PDV PRO?
+RESPOSTA: É um agente de inteligência artificial desenvolvido para auxiliar os usuários com informações sobre o funcionamento do sistema, utilizando uma base de conhecimento própria.
+
+PERGUNTA: O que significa RAG?
+RESPOSTA: RAG significa Retrieval-Augmented Generation, ou geração aumentada por recuperação. Essa técnica recupera informações relevantes de uma base de conhecimento antes de gerar uma resposta.
+
+PERGUNTA: Para que serve o ChromaDB?
+RESPOSTA: O ChromaDB é utilizado como banco vetorial para armazenar representações numéricas dos trechos da base de conhecimento e permitir buscas semânticas.
+
+PERGUNTA: O que é busca semântica?
+RESPOSTA: É uma técnica que procura informações pelo significado da pergunta, permitindo encontrar conteúdos relevantes mesmo quando as palavras utilizadas são diferentes.
+
+PERGUNTA: O assistente pode inventar informações?
+RESPOSTA: Não. O assistente deve responder com base nas informações recuperadas da base de conhecimento. Quando não encontrar informações suficientes, deve informar essa limitação.
+
+PERGUNTA: O assistente pode alterar pedidos ou realizar pagamentos?
+RESPOSTA: Não. Nesta versão, o assistente possui finalidade informativa e não está autorizado a executar operações financeiras ou modificar registros do sistema.
+
+PERGUNTA: O assistente pode consultar dados pessoais de clientes?
+RESPOSTA: Não. Nesta versão, a base de conhecimento contém informações sobre o funcionamento do sistema, sem acesso direto aos dados pessoais dos clientes.
+
+PERGUNTA: O sistema está completamente finalizado?
+RESPOSTA: O PIZZARIA PDV PRO está em desenvolvimento contínuo, com funcionalidades implementadas e melhorias planejadas para ampliar sua capacidade comercial e operacional.

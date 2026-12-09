@@ -5,25 +5,25 @@
   box-sizing: border-box;
 }
 :root {
-  --fundo: #0f1720;
-  --fundo-2: #16202b;
-  --cartao: #1c2833;
-  --cartao-2: #22303d;
-  --borda: #2d3d4d;
-  --texto: #e8eef5;
-  --texto-claro: #a8bccf;
-  --vermelho: #e53935;
-  --vermelho-escuro: #a01c1a;
-  --verde: #22c55e;
+  --fundo: var(--ds-admin-background, #0f1720);
+  --fundo-2: var(--ds-admin-background-secondary, #16202b);
+  --cartao: var(--ds-admin-surface, #1c2833);
+  --cartao-2: var(--ds-admin-surface-hover, #22303d);
+  --borda: var(--ds-admin-border, #2d3d4d);
+  --texto: var(--ds-text-primary, #e8eef5);
+  --texto-claro: var(--ds-text-secondary, #a8bccf);
+  --vermelho: var(--ds-brand, #e53935);
+  --vermelho-escuro: var(--ds-brand-hover, #a01c1a);
+  --verde: var(--ds-success, #22c55e);
   --verde-escuro: #15803d;
-  --azul: #3b82f6;
-  --amarelo: #f59e0b;
-  --lateral: 224px;
+  --azul: var(--ds-info, #3b82f6);
+  --amarelo: var(--ds-warning, #f59e0b);
+  --lateral: var(--ds-admin-sidebar-width, 224px);
   --base: 17px;
 }
 body {
   margin: 0;
-  font-family: "Segoe UI", Roboto, Arial, sans-serif;
+  font-family: var(--ds-font-family, "Segoe UI", Roboto, Arial, sans-serif);
   font-size: var(--base);
   background: var(--fundo);
   color: var(--texto);
@@ -260,7 +260,7 @@ button {
   display: flex;
   flex-direction: column;
   overflow-y: auto;
-  background: #131c26;
+  background: var(--ds-admin-sidebar, #131c26);
   border-right: 1px solid var(--borda);
   z-index: 50;
 }
@@ -656,9 +656,384 @@ button {
     flex-direction: column;
   }
 }
+
+/* ETAPA 14.03 — Densidade funcional administrativa.
+   Escopo local: preserva login e ambiente operacional. */
+@media (min-width: 901px) {
+  .app-shell .app-conteudo {
+    padding: var(--ds-admin-content-padding, 16px);
+  }
+  .app-shell .app-topo {
+    gap: 12px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+  }
+  .app-shell .app-nome-empresa {
+    font-size: var(--ds-font-2xl, 20px);
+  }
+  .app-shell .app-lateral-marca,
+  .app-shell .app-lateral-topo {
+    padding: 12px 14px;
+  }
+  .app-shell .app-lateral-menu {
+    gap: 12px;
+    padding: 12px;
+  }
+  .app-shell .app-secao {
+    margin-bottom: 4px;
+  }
+  .app-shell .app-lateral-item {
+    min-height: 40px;
+    padding: 8px 12px;
+  }
+  .app-shell .app-lateral-pe {
+    gap: 8px;
+    padding: 12px;
+  }
+  .app-shell .app-rodape {
+    margin-top: 12px;
+    padding: 8px 12px;
+  }
+  .app-shell .pagina-cabecalho {
+    margin-bottom: 12px;
+    gap: 12px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .app-lateral,
   .app-lateral-item {
     transition: none;
   }
+}
+
+/* ETAPA 14.04.2 — Área de trabalho administrativa independente.
+   Em telas pequenas, preserva a navegação natural da página. */
+@media (min-width: 901px) and (min-height: 500px) {
+  .app-shell-administrativo {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .app-shell-administrativo > .app-conteudo {
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .app-shell-administrativo .app-cabecalho-fixo,
+  .app-shell-administrativo .app-rodape-fixo {
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+
+  .app-shell-administrativo .app-area-trabalho {
+    flex: 1 1 0;
+    min-height: 0;
+    min-width: 0;
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ds-scrollbar-thumb, #384757) transparent;
+  }
+}
+
+/* ETAPA 14.04.4.3 — Menu administrativo retrátil */
+.app-shell-administrativo .app-sidebar-controle {
+  display: none;
+}
+
+@media (min-width: 901px) {
+  .app-shell-administrativo.app-menu-recolhido {
+    --lateral: var(--ds-admin-sidebar-compact, 64px);
+  }
+
+  .app-shell-administrativo .app-sidebar-controle {
+    display: flex;
+    flex-shrink: 0;
+    padding: 8px 12px 0;
+  }
+
+  .app-shell-administrativo .app-sidebar-retrair {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 36px;
+    padding: 6px;
+    border: 1px solid var(--borda);
+    border-radius: var(--ds-radius-md, 8px);
+    background: var(--cartao);
+    color: var(--texto);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  .app-shell-administrativo .app-sidebar-retrair:hover:not(:disabled) {
+    background: var(--cartao-2);
+  }
+
+  .app-shell-administrativo .app-sidebar-retrair:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .app-shell-administrativo .app-lateral {
+    overflow-x: hidden;
+  }
+
+  .app-shell-administrativo .app-lateral-menu {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  .app-shell-administrativo .app-menu-grupo {
+    flex-shrink: 0;
+  }
+
+  .app-shell-administrativo .app-lateral-recolhido .app-lateral-assinatura,
+  .app-shell-administrativo .app-lateral-recolhido .app-secao,
+  .app-shell-administrativo .app-lateral-recolhido .app-lateral-texto,
+  .app-shell-administrativo .app-lateral-recolhido .app-sidebar-retrair-texto,
+  .app-shell-administrativo .app-lateral-recolhido .app-usuario-dados,
+  .app-shell-administrativo .app-lateral-recolhido .app-usuario-online,
+  .app-shell-administrativo .app-lateral-recolhido .app-botao-sair span,
+  .app-shell-administrativo .app-lateral-recolhido .app-versao {
+    display: none;
+  }
+
+  .app-shell-administrativo .app-lateral-recolhido .app-lateral-marca,
+  .app-shell-administrativo .app-lateral-recolhido .app-lateral-pe {
+    align-items: center;
+    justify-content: center;
+    padding: 10px 6px;
+  }
+
+  .app-shell-administrativo .app-lateral-recolhido .app-sidebar-controle,
+  .app-shell-administrativo .app-lateral-recolhido .app-lateral-menu {
+    padding: 8px 6px;
+  }
+
+  .app-shell-administrativo
+    .app-lateral-recolhido
+    .app-menu-grupo
+    + .app-menu-grupo {
+    border-top: 1px solid var(--borda);
+    padding-top: 8px;
+  }
+
+  .app-shell-administrativo .app-lateral-recolhido .app-lateral-item {
+    justify-content: center;
+    padding: 8px 0;
+  }
+
+  .app-shell-administrativo .app-lateral-recolhido .app-botao-sair {
+    width: 100%;
+    padding: 8px 0;
+  }
+
+  .app-shell-administrativo .app-lateral-recolhido .app-lateral-pe .aviso {
+    width: 100%;
+    padding: 4px;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* ETAPA 22.08.01 — Tema administrativo opt-in.
+   Sem alteração de :root, body ou estilos do PDV. */
+.app-shell-administrativo[data-tema="gestao-claro"] {
+  --ds-admin-background: #f1f5f9;
+  --ds-admin-background-secondary: #f8fafc;
+  --ds-admin-surface: #ffffff;
+  --ds-admin-surface-hover: #e2e8f0;
+  --ds-admin-border: #cbd5e1;
+  --ds-admin-sidebar: #ffffff;
+  --ds-text-primary: #1e293b;
+  --ds-text-secondary: #475569;
+  --ds-scrollbar-thumb: #94a3b8;
+  --fundo: #f1f5f9;
+  --fundo-2: #f8fafc;
+  --cartao: #ffffff;
+  --cartao-2: #e2e8f0;
+  --borda: #cbd5e1;
+  --texto: #1e293b;
+  --texto-claro: #475569;
+  --verde: #15803d;
+  --azul: #2563eb;
+  --amarelo: #a16207;
+  background: var(--fundo);
+  color: var(--texto);
+  color-scheme: light;
+}
+.app-shell-administrativo[data-tema="gestao-claro"] .app-lateral,
+.app-shell-administrativo[data-tema="gestao-claro"] .app-cabecalho-fixo,
+.app-shell-administrativo[data-tema="gestao-claro"] .app-rodape {
+  background: var(--cartao);
+  color: var(--texto);
+}
+.app-shell-administrativo[data-tema="gestao-claro"] .app-conteudo {
+  background: var(--fundo);
+  color: var(--texto);
+}
+.app-shell-administrativo[data-tema="gestao-claro"] .app-topo {
+  background: var(--cartao);
+}
+.app-shell-administrativo[data-tema="gestao-claro"] .app-nome-empresa,
+.app-shell-administrativo[data-tema="gestao-claro"] .app-titulo {
+  color: var(--texto);
+}
+.app-shell-administrativo[data-tema="gestao-claro"]
+  .app-lateral-item:hover:not(.ativo) {
+  background: #e2e8f0;
+  color: #1e293b;
+}
+.app-shell-administrativo[data-tema="gestao-claro"] .app-lateral-item.ativo {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+.app-shell-administrativo[data-tema="gestao-claro"] .app-selo.on {
+  background: #dcfce7;
+  border-color: #bbf7d0;
+  color: #166534;
+}
+.app-shell-administrativo[data-tema="gestao-claro"] .app-selo.off {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+.app-shell-administrativo[data-tema="gestao-claro"] .app-selo.indefinido {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #92400e;
+}
+.app-shell-administrativo[data-tema="gestao-claro"] .app-rodape-caixa.on,
+.app-shell-administrativo[data-tema="gestao-claro"] .app-rodape-vendas strong {
+  color: #166534;
+}
+.app-shell-administrativo[data-tema="gestao-claro"] .app-rodape-caixa.off {
+  color: #991b1b;
+}
+.app-shell-administrativo[data-tema="gestao-claro"]
+  .app-rodape-caixa.indefinido {
+  color: #92400e;
+}
+.app-shell-administrativo[data-tema="gestao-claro"]
+  .botao-claro:hover:not(:disabled) {
+  background: #cbd5e1;
+  border-color: #94a3b8;
+}
+.app-shell-administrativo[data-tema="gestao-claro"] .botao:disabled {
+  background: #e2e8f0;
+  color: #64748b;
+}
+.app-shell-administrativo[data-tema="gestao-claro"] .botao-verde {
+  color: #fff;
+}
+.app-shell-administrativo[data-tema="gestao-claro"] .aviso-erro {
+  background: #fef2f2;
+  color: #991b1b;
+  border-color: #fecaca;
+}
+.app-shell-administrativo[data-tema="gestao-claro"] .aviso-ok {
+  background: #f0fdf4;
+  color: #166534;
+  border-color: #bbf7d0;
+}
+.app-shell-administrativo[data-tema="gestao-claro"] .tabela th {
+  background: #e2e8f0;
+}
+.app-shell-administrativo[data-tema="gestao-claro"] .campo input:focus,
+.app-shell-administrativo[data-tema="gestao-claro"] .campo select:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px #dbeafe;
+}
+
+/* ETAPA 22.09.03 — Estrutura híbrida da gestão.
+   Mantém o atributo existente e restringe os tokens escuros à navegação. */
+.app-shell-administrativo[data-tema="gestao-claro"] {
+  --fundo: #edf0f3;
+  --ds-admin-background: #edf0f3;
+}
+.app-shell-administrativo[data-tema="gestao-claro"]
+  :is(.app-lateral, .app-cabecalho-fixo, .app-rodape-fixo) {
+  --cartao: #292e35;
+  --cartao-2: #373d46;
+  --borda: #414751;
+  --texto: #f1f3f5;
+  --texto-claro: #c4cad2;
+  --ds-admin-sidebar: #20242a;
+  --ds-text-primary: #f1f3f5;
+  --ds-text-secondary: #c4cad2;
+  color: var(--texto);
+  color-scheme: dark;
+}
+.app-shell-administrativo[data-tema="gestao-claro"] .app-lateral {
+  background: #20242a;
+}
+.app-shell-administrativo[data-tema="gestao-claro"]
+  .app-lateral-item:hover:not(.ativo) {
+  background: #373d46;
+  color: #fff;
+}
+.app-shell-administrativo[data-tema="gestao-claro"] .app-lateral-item.ativo {
+  background: #b91c1c;
+  color: #fff;
+}
+.app-shell-administrativo[data-tema="gestao-claro"] .app-cabecalho-fixo {
+  background: #292e35;
+  border-radius: 8px;
+}
+.app-shell-administrativo[data-tema="gestao-claro"]
+  .app-cabecalho-fixo
+  .app-topo {
+  background: transparent;
+  margin: 0;
+  padding: 8px 12px;
+  border-bottom: 0;
+  min-height: 48px;
+}
+.app-shell-administrativo[data-tema="gestao-claro"] .app-cabecalho-fixo {
+  margin-bottom: 10px;
+}
+.app-shell-administrativo[data-tema="gestao-claro"]
+  .app-cabecalho-fixo
+  .app-titulo {
+  margin: 0;
+}
+.app-shell-administrativo[data-tema="gestao-claro"] .app-rodape {
+  background: #292e35;
+  color: #e2e5e9;
+  border-color: #414751;
+  border-radius: 8px;
+}
+.app-shell-administrativo[data-tema="gestao-claro"] .app-selo.on {
+  background: #233b30;
+  border-color: #42614e;
+  color: #bbebca;
+}
+.app-shell-administrativo[data-tema="gestao-claro"] .app-selo.off {
+  background: #442b2e;
+  border-color: #714348;
+  color: #fecaca;
+}
+.app-shell-administrativo[data-tema="gestao-claro"] .app-selo.indefinido {
+  background: #403724;
+  border-color: #685638;
+  color: #fde68a;
+}
+.app-shell-administrativo[data-tema="gestao-claro"] .app-rodape-caixa.on,
+.app-shell-administrativo[data-tema="gestao-claro"] .app-rodape-vendas strong {
+  color: #bbebca;
+}
+.app-shell-administrativo[data-tema="gestao-claro"] .app-rodape-caixa.off {
+  color: #fecaca;
+}
+.app-shell-administrativo[data-tema="gestao-claro"]
+  .app-rodape-caixa.indefinido {
+  color: #fde68a;
 }

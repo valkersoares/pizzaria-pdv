@@ -1,139 +1,201 @@
 package br.com.pizzariapdv.security;
 
 import org.springframework.context.annotation.Bean;
+
 import org.springframework.context.annotation.Configuration;
 
 import org.springframework.http.HttpMethod;
+
 import org.springframework.http.HttpStatus;
 
 import org.springframework.security.authentication.AuthenticationManager;
+
 import org.springframework.security.authentication.ProviderManager;
+
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+
 import org.springframework.security.config.http.SessionCreationPolicy;
 
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import org.springframework.security.web.SecurityFilterChain;
+
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 
 import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
+
 import org.springframework.security.web.authentication.session.CompositeSessionAuthenticationStrategy;
+
 import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
 
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+
 import org.springframework.security.web.context.SecurityContextRepository;
 
 import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
+
 import org.springframework.security.web.csrf.CsrfTokenRepository;
+
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 
 import java.util.List;
 
 // =====================================================
+
 // PIZZARIA PDV PRO
+
 // CONFIGURACAO CENTRAL DE SEGURANCA
+
 // =====================================================
 
 @Configuration
+
 @EnableWebSecurity
+
 @EnableMethodSecurity
+
 public class SecurityConfig {
 
     private final UsuarioDetailsService usuarioDetailsService;
 
     // =====================================================
+
     // PERFIS DE ACESSO
+
     // =====================================================
 
     private static final String ADMIN = "ADMIN";
 
     private static final String[] GESTAO = {
+
         "ADMIN",
+
         "GERENTE"
+
     };
 
     private static final String[] OPERACAO = {
+
         "ADMIN",
+
         "GERENTE",
+
         "ATENDENTE"
+
     };
 
     private static final String[] CARDAPIO = {
+
         "ADMIN",
+
         "GERENTE",
+
         "ATENDENTE",
+
         "COZINHA"
+
     };
 
     // =====================================================
+
     // CONSTRUTOR
+
     // =====================================================
 
     public SecurityConfig(
+
             UsuarioDetailsService usuarioDetailsService) {
 
         this.usuarioDetailsService = usuarioDetailsService;
+
     }
 
     // =====================================================
+
     // CRIPTOGRAFIA DE SENHAS
+
     // =====================================================
 
     @Bean
+
     public PasswordEncoder passwordEncoder() {
 
         return new BCryptPasswordEncoder();
+
     }
 
     // =====================================================
+
     // GERENCIADOR DE AUTENTICACAO
+
     // =====================================================
 
     @Bean
+
     public AuthenticationManager authenticationManager(
+
             PasswordEncoder passwordEncoder) {
 
         DaoAuthenticationProvider provider =
+
                 new DaoAuthenticationProvider(
+
                         usuarioDetailsService
+
                 );
 
         provider.setPasswordEncoder(passwordEncoder);
 
         return new ProviderManager(provider);
+
     }
 
     // =====================================================
+
     // CONTEXTO DE SEGURANCA
+
     // =====================================================
 
     @Bean
+
     public SecurityContextRepository securityContextRepository() {
 
         return new HttpSessionSecurityContextRepository();
+
     }
 
     // =====================================================
+
     // PROTECAO CSRF
+
     // =====================================================
 
     @Bean
+
     public CsrfTokenRepository csrfTokenRepository() {
 
         return new HttpSessionCsrfTokenRepository();
+
     }
 
     // =====================================================
+
     // GERENCIAMENTO DE SESSAO
+
     // =====================================================
 
     @Bean
+
     public SessionAuthenticationStrategy sessionAuthenticationStrategy(
+
             CsrfTokenRepository csrfTokenRepository) {
 
         return new CompositeSessionAuthenticationStrategy(
@@ -143,19 +205,25 @@ public class SecurityConfig {
                 new ChangeSessionIdAuthenticationStrategy(),
 
                 new CsrfAuthenticationStrategy(
+
                         csrfTokenRepository
+
                 )
 
             )
 
         );
+
     }
 
     // =====================================================
+
     // CONFIGURACAO PRINCIPAL
+
     // =====================================================
 
     @Bean
+
     public SecurityFilterChain filterChain(
 
             HttpSecurity http,
@@ -173,31 +241,41 @@ public class SecurityConfig {
         http
 
             // =============================================
+
             // AUTENTICACAO
+
             // =============================================
 
             .authenticationManager(authenticationManager)
 
             // =============================================
+
             // PROTECAO CSRF
+
             // =============================================
 
             .csrf(csrf -> csrf
 
                 .csrfTokenRepository(
+
                     csrfTokenRepository
+
                 )
 
             )
 
             // =============================================
+
             // CONTEXTO DE SEGURANCA
+
             // =============================================
 
             .securityContext(context -> context
 
                 .securityContextRepository(
+
                     securityContextRepository
+
                 )
 
                 .requireExplicitSave(true)
@@ -205,23 +283,31 @@ public class SecurityConfig {
             )
 
             // =============================================
+
             // GERENCIAMENTO DE SESSAO
+
             // =============================================
 
             .sessionManagement(session -> session
 
                 .sessionCreationPolicy(
+
                     SessionCreationPolicy.IF_REQUIRED
+
                 )
 
                 .sessionAuthenticationStrategy(
+
                     sessionAuthenticationStrategy
+
                 )
 
             )
 
             // =============================================
+
             // DESABILITA AUTENTICACAO LEGADA
+
             // =============================================
 
             .httpBasic(basic -> basic.disable())
@@ -233,7 +319,9 @@ public class SecurityConfig {
             .requestCache(cache -> cache.disable())
 
             // =============================================
+
             // TRATAMENTO DE ERROS DE SEGURANCA
+
             // =============================================
 
             .exceptionHandling(exceptions -> exceptions
@@ -241,7 +329,9 @@ public class SecurityConfig {
                 .authenticationEntryPoint(
 
                     new HttpStatusEntryPoint(
+
                         HttpStatus.UNAUTHORIZED
+
                     )
 
                 )
@@ -253,13 +343,19 @@ public class SecurityConfig {
                         response.setStatus(403);
 
                         response.setContentType(
+
                             "application/json;charset=UTF-8"
+
                         );
 
                         response.getWriter().write(
+
                             "{\"erro\":\"Acesso negado. "
+
                             + "Seu perfil não possui autorização "
+
                             + "para esta operação.\"}"
+
                         );
 
                     }
@@ -269,13 +365,17 @@ public class SecurityConfig {
             )
 
             // =============================================
+
             // REGRAS DE AUTORIZACAO
+
             // =============================================
 
             .authorizeHttpRequests(auth -> auth
 
                 // =========================================
+
                 // ARQUIVOS PUBLICOS DO REACT
+
                 // =========================================
 
                 .requestMatchers(
@@ -283,20 +383,31 @@ public class SecurityConfig {
                     HttpMethod.GET,
 
                     "/",
+
                     "/index.html",
+
                     "/favicon.svg",
+
                     "/icons.svg",
+
                     "/assets/**",
+
                     "/*.js",
+
                     "/*.css",
+
                     "/*.png",
+
                     "/*.svg",
+
                     "/*.ico"
 
                 ).permitAll()
 
                 // =========================================
+
                 // ROTAS DA INTERFACE REACT
+
                 // =========================================
 
                 .requestMatchers(
@@ -304,22 +415,35 @@ public class SecurityConfig {
                     HttpMethod.GET,
 
                     "/dashboard",
+
                     "/pdv",
+
                     "/mesas",
+
                     "/produtos",
+
                     "/categorias",
+
                     "/estoque",
+
                     "/empresa",
+
                     "/caixa",
+
                     "/relatorios",
+
                     "/impressora",
+
                     "/login",
+
                     "/configuracao"
 
                 ).permitAll()
 
                 // =========================================
+
                 // ENDPOINTS PUBLICOS
+
                 // =========================================
 
                 .requestMatchers(
@@ -327,8 +451,11 @@ public class SecurityConfig {
                     HttpMethod.GET,
 
                     "/api/health",
+
                     "/api/csrf",
+
                     "/api/setup/status",
+
                     "/api/publico/**"
 
                 ).permitAll()
@@ -338,12 +465,15 @@ public class SecurityConfig {
                     HttpMethod.POST,
 
                     "/api/login",
+
                     "/api/setup/iniciar"
 
                 ).permitAll()
 
                 // =========================================
+
                 // IDENTIFICACAO DA SESSAO
+
                 // =========================================
 
                 .requestMatchers(
@@ -351,68 +481,98 @@ public class SecurityConfig {
                     HttpMethod.GET,
 
                     "/api/eu",
+
                     "/api/empresas/atual"
 
                 ).authenticated()
 
                 // =========================================
+
                 // DASHBOARD E RELATORIOS
+
                 // =========================================
 
                 .requestMatchers(
 
                     "/api/dashboard/**",
+
                     "/api/relatorios/**"
 
                 ).hasAnyRole(GESTAO)
 
                 // =========================================
+
                 // USUARIOS E EMPRESAS
+
                 // =========================================
 
                 .requestMatchers(
 
                     "/api/usuarios/**",
+
                     "/api/empresas/**"
 
                 ).hasRole(ADMIN)
 
                 // =========================================
+
                 // CONTROLE DE ESTOQUE
+
                 // =========================================
+
+                // Consulta operacional de disponibilidade (somente leitura).
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/produtos/estoque/disponibilidade",
+                    "/api/produtos/*/estoque/disponibilidade"
+                ).hasAnyRole(OPERACAO)
 
                 .requestMatchers(
 
                     "/api/produtos/estoque/**",
+
                     "/api/produtos/*/estoque/**",
+
                     "/api/estoque/**"
 
                 ).hasAnyRole(GESTAO)
 
                 // =========================================
+
                 // ESTORNOS FINANCEIROS
+
                 // =========================================
 
                 .requestMatchers(
 
+                    "/api/pagamentos/estorno",
+
+                    "/api/pagamentos/estorno/parcial",
+
                     "/api/pagamentos/estorno/**",
+
                     "/api/pagamentos/*/estornar"
 
                 ).hasAnyRole(GESTAO)
 
                 // =========================================
+
                 // SANGRIA E SUPRIMENTO
+
                 // =========================================
 
                 .requestMatchers(
 
                     "/api/caixa/sangria",
+
                     "/api/caixa/suprimento"
 
                 ).hasAnyRole(GESTAO)
 
                 // =========================================
+
                 // LEITURA DO CARDAPIO
+
                 // =========================================
 
                 .requestMatchers(
@@ -420,29 +580,57 @@ public class SecurityConfig {
                     HttpMethod.GET,
 
                     "/api/categorias/**",
+
                     "/api/produtos/**",
+
                     "/api/sabores/**",
+
                     "/api/tamanhos/**",
-                    "/api/adicionais/**"
+
+                    "/api/adicionais/**",
+
+                    "/api/adicionais-tamanhos",
+
+                    "/api/adicionais-tamanhos/**",
+                    "/api/grupos-adicionais",
+                    "/api/grupos-adicionais/**",
+                    "/api/grupos-adicionais-itens",
+                    "/api/grupos-adicionais-itens/**"
 
                 ).hasAnyRole(CARDAPIO)
 
                 // =========================================
+
                 // CADASTRO E ALTERACAO DO CARDAPIO
+
                 // =========================================
 
                 .requestMatchers(
 
                     "/api/categorias/**",
+
                     "/api/produtos/**",
+
                     "/api/sabores/**",
+
                     "/api/tamanhos/**",
-                    "/api/adicionais/**"
+
+                    "/api/adicionais/**",
+
+                    "/api/adicionais-tamanhos",
+
+                    "/api/adicionais-tamanhos/**",
+                    "/api/grupos-adicionais",
+                    "/api/grupos-adicionais/**",
+                    "/api/grupos-adicionais-itens",
+                    "/api/grupos-adicionais-itens/**"
 
                 ).hasAnyRole(GESTAO)
 
                 // =========================================
+
                 // RESUMO OPERACIONAL
+
                 // =========================================
 
                 .requestMatchers(
@@ -450,13 +638,17 @@ public class SecurityConfig {
                     HttpMethod.GET,
 
                     "/api/resumo/dia",
+
                     "/api/resumo/fechadas",
+
                     "/api/resumo/retirada"
 
                 ).hasAnyRole(OPERACAO)
 
                 // =========================================
+
                 // CONSULTA DE MESAS
+
                 // =========================================
 
                 .requestMatchers(
@@ -468,7 +660,9 @@ public class SecurityConfig {
                 ).hasAnyRole(OPERACAO)
 
                 // =========================================
+
                 // ALTERACAO OPERACIONAL DE STATUS
+
                 // =========================================
 
                 .requestMatchers(
@@ -480,7 +674,9 @@ public class SecurityConfig {
                 ).hasAnyRole(OPERACAO)
 
                 // =========================================
+
                 // CADASTRO E EXCLUSAO DE MESAS
+
                 // =========================================
 
                 .requestMatchers(
@@ -490,7 +686,9 @@ public class SecurityConfig {
                 ).hasAnyRole(GESTAO)
 
                 // =========================================
+
                 // CONSULTA DE ENTREGADORES
+
                 // =========================================
 
                 .requestMatchers(
@@ -502,7 +700,9 @@ public class SecurityConfig {
                 ).hasAnyRole(OPERACAO)
 
                 // =========================================
+
                 // CADASTRO DE ENTREGADORES
+
                 // =========================================
 
                 .requestMatchers(
@@ -512,20 +712,27 @@ public class SecurityConfig {
                 ).hasAnyRole(GESTAO)
 
                 // =========================================
+
                 // CONFIGURACAO ADMINISTRATIVA DA IMPRESSORA
+
                 // =========================================
 
                 .requestMatchers(
 
                     "/api/impressora/config",
+
                     "/api/impressora/config/**",
+
                     "/api/impressora/configuracao",
+
                     "/api/impressora/configuracao/**"
 
                 ).hasRole(ADMIN)
 
                 // =========================================
+
                 // IMPRESSAO OPERACIONAL
+
                 // =========================================
 
                 .requestMatchers(
@@ -535,28 +742,62 @@ public class SecurityConfig {
                 ).hasAnyRole(OPERACAO)
 
                 // =========================================
+
+                // OPERACOES FINANCEIRAS DO PDV
+
+                // =========================================
+
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/pagamentos/pedido/*/resumo"
+                ).hasAnyRole(OPERACAO)
+
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/api/pagamentos/parcial",
+                    "/api/pagamentos/quitacao"
+                ).hasAnyRole(OPERACAO)
+
+                // =========================================
+
                 // PEDIDOS E PAGAMENTOS
+
                 // =========================================
 
                 .requestMatchers(
 
                     "/api/pedidos/**",
+
                     "/api/pagamentos/**"
 
                 ).hasAnyRole(OPERACAO)
 
                 // =========================================
+
                 // CLIENTES
+
                 // =========================================
 
                 .requestMatchers(
-
+                    HttpMethod.GET,
+                    "/api/clientes",
                     "/api/clientes/**"
-
                 ).hasAnyRole(OPERACAO)
 
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/api/clientes"
+                ).hasAnyRole(OPERACAO)
+
+                .requestMatchers(
+                    "/api/clientes",
+                    "/api/clientes/**"
+                ).hasAnyRole(GESTAO)
+
                 // =========================================
+
                 // OPERACOES DE CAIXA
+
                 // =========================================
 
                 .requestMatchers(
@@ -566,7 +807,9 @@ public class SecurityConfig {
                 ).hasAnyRole(OPERACAO)
 
                 // =========================================
+
                 // DEMAIS OPERACOES
+
                 // =========================================
 
                 .anyRequest().hasAnyRole(GESTAO)
@@ -574,7 +817,9 @@ public class SecurityConfig {
             )
 
             // =============================================
+
             // ENCERRAMENTO SEGURO DA SESSAO
+
             // =============================================
 
             .logout(logout -> logout
@@ -594,11 +839,15 @@ public class SecurityConfig {
                         response.setStatus(200);
 
                         response.setContentType(
+
                             "application/json;charset=UTF-8"
+
                         );
 
                         response.getWriter().write(
+
                             "{\"mensagem\":\"Sessao encerrada.\"}"
+
                         );
 
                     }
@@ -608,9 +857,13 @@ public class SecurityConfig {
             );
 
         return http.build();
+
     }
+
 }
 
 // =====================================================
+
 // FIM - CONFIGURACAO CENTRAL DE SEGURANCA
+
 // =====================================================
