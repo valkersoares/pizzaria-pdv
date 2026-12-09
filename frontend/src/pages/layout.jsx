@@ -17,6 +17,8 @@ import Sidebar from "../components/layout/Sidebar";
 import Header from "../components/layout/Header";
 import Footer from "../components/layout/Footer";
 
+import AssistenteIA from "../components/AssistenteIA/AssistenteIA";
+
 import { obterPaginaAtual } from "../components/layout/menuConfig";
 
 // ==================================================
@@ -50,7 +52,7 @@ function obterPreferenciaMenu() {
 // ==================================================
 // PIZZARIA PDV PRO
 // LAYOUT PRINCIPAL ADMINISTRATIVO
-// ETAPA 14.04.4.2
+// INTEGRACAO DO ASSISTENTE INTELIGENTE
 // ==================================================
 
 export default function Layout() {
@@ -105,6 +107,7 @@ export default function Layout() {
   // ==================================================
 
   const paginaAtual = obterPaginaAtual(local.pathname);
+
   const rotasGestao = [
     "/dashboard",
     "/produtos",
@@ -343,6 +346,12 @@ export default function Layout() {
           />
         </div>
       </main>
+
+      {/* ============================================
+          ASSISTENTE INTELIGENTE - RAG
+      ============================================ */}
+
+      {autenticado && !saindo && <AssistenteIA />}
     </div>
   );
 }

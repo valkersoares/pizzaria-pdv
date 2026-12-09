@@ -1,0 +1,761 @@
+/* =====================================================
+   PIZZARIA PDV PRO
+   ASSISTENTE INTELIGENTE - PREMIUM
+===================================================== */
+
+.assistente-ia {
+  --ia-vermelho: #dc2626;
+  --ia-vermelho-hover: #b91c1c;
+  --ia-fundo: #101114;
+  --ia-painel: #181a1e;
+  --ia-card: #202227;
+  --ia-borda: #30333a;
+  --ia-texto: #f8fafc;
+  --ia-secundario: #9ca3af;
+  --ia-verde: #22c55e;
+  --ia-amarelo: #fbbf24;
+
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1100;
+  color: var(--ia-texto);
+  font-family: inherit;
+}
+
+.assistente-ia *,
+.assistente-ia *::before,
+.assistente-ia *::after {
+  box-sizing: border-box;
+}
+
+.assistente-ia button,
+.assistente-ia input {
+  font-family: inherit;
+}
+
+.assistente-ia button {
+  cursor: pointer;
+  transition:
+    background 0.18s,
+    border-color 0.18s,
+    color 0.18s,
+    transform 0.18s;
+}
+
+.assistente-ia button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.assistente-ia button:focus-visible,
+.assistente-ia input:focus-visible {
+  outline: 2px solid var(--ia-vermelho);
+  outline-offset: 3px;
+}
+
+/* =====================================================
+   BOTAO FLUTUANTE
+===================================================== */
+
+.ia-botao-flutuante {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  margin: 0;
+  color: #ffffff;
+  background: var(--ia-vermelho);
+  border: 1px solid #ef4444;
+  border-radius: 17px;
+  box-shadow: 0 8px 28px #0006;
+}
+
+.ia-botao-flutuante:hover {
+  background: var(--ia-vermelho-hover);
+  transform: translateY(-3px);
+}
+
+.ia-botao-indicador {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--ia-fundo);
+  border-radius: 50%;
+  background: #f8fafc;
+}
+
+/* =====================================================
+   JANELA PRINCIPAL
+===================================================== */
+
+.ia-janela {
+  display: flex;
+  flex-direction: column;
+  width: 420px;
+  height: 600px;
+  max-width: calc(100vw - 48px);
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  background: var(--ia-fundo);
+  border: 1px solid var(--ia-borda);
+  border-radius: 16px;
+  box-shadow: 0 20px 65px #0009;
+  animation: ia-entrada 0.2s ease-out;
+}
+
+@keyframes ia-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* =====================================================
+   CABECALHO
+===================================================== */
+
+.ia-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  gap: 10px;
+  padding: 14px;
+  background: var(--ia-painel);
+  border-bottom: 1px solid var(--ia-borda);
+}
+
+.ia-identidade {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ia-avatar-principal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 43px;
+  height: 43px;
+  background: var(--ia-vermelho);
+  color: #ffffff;
+  border-radius: 11px;
+}
+
+.ia-identidade-texto {
+  min-width: 0;
+}
+
+.ia-identidade-texto h3 {
+  margin: 0 0 5px;
+  color: var(--ia-texto);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.ia-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--ia-secundario);
+}
+
+.ia-status-ponto {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.ia-status-ponto.online {
+  background: var(--ia-verde);
+  box-shadow: 0 0 8px #22c55555;
+}
+
+.ia-status-ponto.offline {
+  background: var(--ia-vermelho);
+}
+
+.ia-status-ponto.verificando {
+  background: var(--ia-amarelo);
+  animation: ia-pulsar 1.2s infinite;
+}
+
+.ia-acoes-cabecalho {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.ia-acoes-cabecalho button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 31px;
+  height: 32px;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  color: var(--ia-secundario);
+  border: 1px solid transparent;
+  border-radius: 7px;
+}
+
+.ia-acoes-cabecalho button:hover:not(:disabled) {
+  color: #ffffff;
+  background: var(--ia-card);
+  border-color: var(--ia-borda);
+}
+
+.ia-acoes-cabecalho button:last-child:hover {
+  background: var(--ia-vermelho);
+  border-color: var(--ia-vermelho);
+}
+
+/* =====================================================
+   IDENTIFICACAO DO SISTEMA
+===================================================== */
+
+.ia-identificacao {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 7px;
+  padding: 9px 12px;
+  background: #dc26260c;
+  border-bottom: 1px solid var(--ia-borda);
+  color: var(--ia-secundario);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.ia-identificacao svg {
+  color: #ef4444;
+  flex-shrink: 0;
+}
+
+/* =====================================================
+   AREA DE CONVERSA
+===================================================== */
+
+.ia-conversa {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: 18px;
+  padding: 18px 14px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #41454e transparent;
+}
+
+.ia-conversa::-webkit-scrollbar {
+  width: 5px;
+}
+
+.ia-conversa::-webkit-scrollbar-thumb {
+  background: #41454e;
+  border-radius: 8px;
+}
+
+.ia-mensagem {
+  display: flex;
+  align-items: flex-start;
+  flex-shrink: 0;
+  gap: 9px;
+  min-width: 0;
+}
+
+.ia-avatar-mensagem {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 31px;
+  height: 31px;
+  color: #f87171;
+  background: #dc262617;
+  border: 1px solid #dc262635;
+  border-radius: 9px;
+}
+
+.ia-balao {
+  min-width: 0;
+  max-width: 88%;
+  padding: 11px 13px;
+  background: var(--ia-card);
+  border: 1px solid var(--ia-borda);
+  border-radius: 3px 12px 12px 12px;
+}
+
+.ia-autor {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--ia-secundario);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.ia-balao p {
+  margin: 0;
+  color: var(--ia-texto);
+  font-size: 13px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ia-usuario {
+  justify-content: flex-end;
+}
+
+.ia-usuario .ia-balao {
+  max-width: 86%;
+  background: #991b1b;
+  border-color: #b91c1c;
+  border-radius: 12px 3px 12px 12px;
+}
+
+.ia-usuario .ia-autor {
+  color: #fecaca;
+}
+
+.ia-erro .ia-balao {
+  background: #dc262610;
+  border-color: #dc262645;
+}
+
+.ia-erro .ia-balao p {
+  color: #fca5a5;
+}
+
+/* =====================================================
+   PERGUNTAS SUGERIDAS
+===================================================== */
+
+.ia-sugestoes {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 7px;
+  margin-left: 40px;
+}
+
+.ia-sugestoes-titulo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 3px;
+  color: var(--ia-secundario);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ia-sugestoes button {
+  width: 100%;
+  min-height: 36px;
+  padding: 9px 11px;
+  margin: 0;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ia-texto);
+  background: var(--ia-painel);
+  border: 1px solid var(--ia-borda);
+  border-radius: 7px;
+}
+
+.ia-sugestoes button:hover:not(:disabled) {
+  background: #dc262610;
+  border-color: var(--ia-vermelho);
+  color: #fca5a5;
+}
+
+/* =====================================================
+   INDICADOR DE PROCESSAMENTO
+===================================================== */
+
+.ia-carregando {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 9px;
+  padding: 12px;
+  color: var(--ia-secundario);
+  background: var(--ia-painel);
+  border: 1px solid var(--ia-borda);
+  border-radius: 9px;
+  font-size: 11px;
+}
+
+.ia-carregando svg {
+  color: #ef4444;
+  flex-shrink: 0;
+}
+
+.ia-spinner {
+  animation: ia-girar 0.9s linear infinite;
+}
+
+@keyframes ia-girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ia-pulsar {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+/* =====================================================
+   CAMPO DE ENVIO
+===================================================== */
+
+.ia-formulario {
+  flex-shrink: 0;
+  padding: 12px;
+  margin: 0;
+  background: var(--ia-painel);
+  border-top: 1px solid var(--ia-borda);
+}
+
+.ia-campo-container {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px;
+  background: var(--ia-fundo);
+  border: 1px solid var(--ia-borda);
+  border-radius: 10px;
+}
+
+.ia-campo-container:focus-within {
+  border-color: var(--ia-vermelho);
+}
+
+.ia-campo-container input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 38px;
+  padding: 0 8px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--ia-texto);
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  outline: none;
+  box-shadow: none;
+}
+
+.ia-campo-container input:focus-visible {
+  outline: none;
+}
+
+.ia-campo-container input::placeholder {
+  color: #737780;
+}
+
+.ia-enviar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 39px;
+  height: 39px;
+  padding: 0;
+  margin: 0;
+  color: #ffffff;
+  background: var(--ia-vermelho);
+  border: none;
+  border-radius: 8px;
+}
+
+.ia-enviar:hover:not(:disabled) {
+  background: var(--ia-vermelho-hover);
+}
+
+/* =====================================================
+   RODAPE
+===================================================== */
+
+.ia-rodape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding-top: 9px;
+  color: #8b909a;
+  font-size: 9px;
+}
+
+.ia-rodape span:last-child {
+  color: #f87171;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* =====================================================
+   RESPONSIVIDADE
+===================================================== */
+
+@media (max-width: 600px) {
+  .assistente-ia {
+    right: 12px;
+    bottom: 12px;
+  }
+
+  .ia-janela {
+    width: calc(100vw - 24px);
+    height: 650px;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+    border-radius: 13px;
+  }
+
+  .ia-botao-flutuante {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+  }
+
+  .ia-cabecalho {
+    padding: 11px;
+  }
+
+  .ia-conversa {
+    padding: 14px 10px;
+  }
+
+  .ia-identidade-texto h3 {
+    font-size: 13px;
+  }
+
+  .ia-campo-container input {
+    font-size: 16px;
+  }
+
+  .ia-sugestoes {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ia-janela,
+  .ia-spinner,
+  .ia-status-ponto.verificando {
+    animation: none;
+  }
+
+  .assistente-ia button {
+    transition: none;
+  }
+}
+/* =====================================================
+   FORMATACAO MARKDOWN - RESPOSTAS DA IA
+===================================================== */
+
+.assistente-ia .ia-markdown {
+  min-width: 0;
+  color: var(--ia-texto);
+  font-size: 13px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+/* PARAGRAFOS */
+
+.assistente-ia .ia-markdown p {
+  margin: 0 0 10px;
+  white-space: normal;
+}
+
+.assistente-ia .ia-markdown p:last-child {
+  margin-bottom: 0;
+}
+
+/* TITULOS */
+
+.assistente-ia .ia-markdown h1,
+.assistente-ia .ia-markdown h2,
+.assistente-ia .ia-markdown h3,
+.assistente-ia .ia-markdown h4,
+.assistente-ia .ia-markdown h5,
+.assistente-ia .ia-markdown h6 {
+  margin: 14px 0 8px;
+  color: var(--ia-texto);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.assistente-ia .ia-markdown h1,
+.assistente-ia .ia-markdown h2 {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--ia-borda);
+}
+
+/* DESTAQUES */
+
+.assistente-ia .ia-markdown strong {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.assistente-ia .ia-markdown em {
+  color: #d1d5db;
+}
+
+/* LISTAS */
+
+.assistente-ia .ia-markdown ul,
+.assistente-ia .ia-markdown ol {
+  margin: 8px 0 12px;
+  padding-left: 20px;
+}
+
+.assistente-ia .ia-markdown ul {
+  list-style-type: disc;
+}
+
+.assistente-ia .ia-markdown ol {
+  list-style-type: decimal;
+}
+
+.assistente-ia .ia-markdown li {
+  margin-bottom: 6px;
+  padding-left: 2px;
+}
+
+.assistente-ia .ia-markdown li::marker {
+  color: #f87171;
+}
+
+.assistente-ia .ia-markdown li:last-child {
+  margin-bottom: 0;
+}
+
+/* TABELAS */
+
+.assistente-ia .ia-markdown table {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin: 12px 0;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.assistente-ia .ia-markdown th,
+.assistente-ia .ia-markdown td {
+  padding: 8px 10px;
+  text-align: left;
+  border: 1px solid var(--ia-borda);
+}
+
+.assistente-ia .ia-markdown th {
+  background: #991b1b;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.assistente-ia .ia-markdown td {
+  background: var(--ia-painel);
+}
+
+/* BLOCOS DE DESTAQUE */
+
+.assistente-ia .ia-markdown blockquote {
+  margin: 10px 0;
+  padding: 9px 12px;
+  background: #dc262610;
+  border-left: 3px solid var(--ia-vermelho);
+  border-radius: 0 6px 6px 0;
+}
+
+/* CODIGOS */
+
+.assistente-ia .ia-markdown code {
+  padding: 2px 5px;
+  background: var(--ia-fundo);
+  color: #fca5a5;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.assistente-ia .ia-markdown pre {
+  max-width: 100%;
+  margin: 10px 0;
+  padding: 12px;
+  overflow-x: auto;
+  background: var(--ia-fundo);
+  border: 1px solid var(--ia-borda);
+  border-radius: 8px;
+}
+
+.assistente-ia .ia-markdown pre code {
+  padding: 0;
+  background: transparent;
+}
+
+/* SEPARADORES */
+
+.assistente-ia .ia-markdown hr {
+  margin: 14px 0;
+  border: 0;
+  border-top: 1px solid var(--ia-borda);
+}
+
+/* AJUSTE DOS ESPACAMENTOS */
+
+.assistente-ia .ia-markdown > :first-child {
+  margin-top: 0;
+}
+
+.assistente-ia .ia-markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.assistente-ia .ia-conversa {
+  gap: 12px;
+}
+
+.assistente-ia .ia-balao {
+  padding: 10px 12px;
+  max-width: calc(100% - 40px);
+}
+
+.assistente-ia .ia-usuario .ia-balao {
+  max-width: 85%;
+}
+
+.assistente-ia .ia-usuario .ia-markdown p {
+  white-space: pre-wrap;
+}
