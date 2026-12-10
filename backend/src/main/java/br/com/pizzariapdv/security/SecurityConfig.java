@@ -730,6 +730,32 @@ public class SecurityConfig {
                 ).hasRole(ADMIN)
 
                 // =========================================
+                // GERENCIAMENTO DA FILA DE IMPRESSAO
+                // =========================================
+
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/impressora/fila",
+                    "/api/impressora/fila/**"
+                ).hasAnyRole(OPERACAO)
+
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/api/impressora/fila/*/reimprimir"
+                ).hasAnyRole(OPERACAO)
+
+                .requestMatchers(
+                    "/api/impressora/fila",
+                    "/api/impressora/fila/**"
+                ).hasAnyRole(GESTAO)
+
+                // Cozinha: acesso apenas a comanda, sem dados financeiros.
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/impressora/cozinha/*"
+                ).hasAnyRole(CARDAPIO)
+
+                // =========================================
 
                 // IMPRESSAO OPERACIONAL
 

@@ -53,6 +53,7 @@ public class EstornoService {
     private final ReservaEstoqueService reservaEstoqueService;
     private final MesaRepository mesaRepository;
     private final EmpresaAtual empresaAtual;
+    private final ImpressaoAutomaticaService impressaoAutomaticaService;
 
     public EstornoService(
             PedidoRepository pedidoRepository,
@@ -62,7 +63,8 @@ public class EstornoService {
             BloqueioFinanceiroService bloqueioFinanceiroService,
             ReservaEstoqueService reservaEstoqueService,
             MesaRepository mesaRepository,
-            EmpresaAtual empresaAtual) {
+            EmpresaAtual empresaAtual,
+            ImpressaoAutomaticaService impressaoAutomaticaService) {
 
         this.pedidoRepository = pedidoRepository;
 
@@ -75,6 +77,7 @@ public class EstornoService {
         this.reservaEstoqueService = reservaEstoqueService;
         this.mesaRepository = mesaRepository;
         this.empresaAtual = empresaAtual;
+        this.impressaoAutomaticaService = impressaoAutomaticaService;
     }
 
     // Cancelamento integral: devolve somente o saldo ainda recebido.
@@ -117,6 +120,9 @@ public class EstornoService {
                         motivoFinal, operador, turno.getId(), agora, null));
             }
         }
+        if (!registros.isEmpty()) {
+            registros = pagamentoRepository.saveAllAndFlush(registros);
+        }
         pedido.getPagamentos().addAll(registros);
         pedido.setStatus("CANCELADO");
         registrarMotivo(pedido, motivoFinal, agora);
@@ -124,6 +130,8 @@ public class EstornoService {
         conferirSaldo(pedido, ZERO);
         reservaEstoqueService.liberarReservas(empresaId, pedidoId);
         boolean mesaLiberada = liberarMesa(pedido);
+        registrarComprovanteEstorno(pedido, registros, ZERO, motivoFinal, true);
+        registrarCancelamentoCozinha(pedido, motivoFinal, agora);
         Map<String, Object> resultado = resposta(pedido, registros, ZERO, motivoFinal, false);
         resultado.put("estornadoEm", agora);
         resultado.put("mesaLiberada", mesaLiberada);
@@ -179,11 +187,76 @@ public class EstornoService {
         conferirGaveta(empresaId, "DINHEIRO".equals(original.getForma()) ? valor : ZERO);
         Pagamento registro = criarEstorno(pedido, original, valor, motivoFinal,
                 operador, turno.getId(), LocalDateTime.now(), chave);
+        registro = pagamentoRepository.saveAndFlush(registro);
         pedido.getPagamentos().add(registro);
         pedidoRepository.saveAndFlush(pedido);
         BigDecimal saldoFinal = saldoAnterior.subtract(valor);
         conferirSaldo(pedido, saldoFinal);
+        registrarComprovanteEstorno(pedido, List.of(registro), saldoFinal, motivoFinal, false);
         return resposta(pedido, List.of(registro), saldoFinal, motivoFinal, false);
+    }
+
+    private void registrarCancelamentoCozinha(Pedido pedido, String motivo,
+            LocalDateTime agora) {
+        String mesa = pedido.getMesaId() == null ? "" : mesaRepository
+                .findById(pedido.getMesaId())
+                .filter(m -> pedido.getEmpresaId().equals(m.getEmpresaId()))
+                .map(m -> "MESA: " + m.getNumero() + "\n")
+                .orElse("MESA ID: " + pedido.getMesaId() + "\n");
+        String texto = "COZINHA - CANCELAMENTO TOTAL\n"
+                + "================================\n"
+                + "PEDIDO: " + pedido.getId() + "\n"
+                + "TIPO: " + pedido.getTipo() + "\n"
+                + mesa
+                + "DATA: " + agora.format(java.time.format.DateTimeFormatter
+                        .ofPattern("dd/MM/yyyy HH:mm:ss")) + "\n"
+                + "MOTIVO: " + motivo + "\n"
+                + "INTERROMPER O PREPARO, SE AINDA EM CURSO\n"
+                + "NAO PREPARAR NOVOS ITENS\n";
+        impressaoAutomaticaService.registrarDocumento(pedido,
+                "CANCELAMENTO_PEDIDO", "COZINHA",
+                "PEDIDO:" + pedido.getId() + ":CANCELAMENTO", texto, 1);
+    }
+
+    private void registrarComprovanteEstorno(Pedido pedido, List<Pagamento> registros,
+            BigDecimal saldo, String motivo, boolean integral) {
+        if (registros.isEmpty()) return;
+        if (registros.stream().anyMatch(r -> r.getId() == null)) {
+            throw new IllegalStateException("Estorno sem identificador apos persistencia.");
+        }
+        Pagamento primeiro = registros.get(0);
+        StringBuilder texto = new StringBuilder();
+        texto.append("COMPROVANTE DE ESTORNO\nNAO FISCAL\n");
+        texto.append(integral ? "CANCELAMENTO INTEGRAL\n" : "ESTORNO PARCIAL\n");
+        texto.append("================================\n");
+        texto.append("PEDIDO: ").append(pedido.getId()).append("\n");
+        texto.append("TIPO: ").append(pedido.getTipo()).append("\n");
+        texto.append("DATA: ").append(primeiro.getPagoEm().format(
+                java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss"))).append("\n");
+        texto.append("OPERADOR: ").append(primeiro.getUsuarioId()).append("\n");
+        texto.append("TURNO: ").append(primeiro.getTurnoCaixaId()).append("\n");
+        texto.append("--------------------------------\n");
+        BigDecimal total = ZERO;
+        for (Pagamento registro : registros) {
+            BigDecimal valor = registro.getValor().negate();
+            total = total.add(valor);
+            texto.append(registro.getForma()).append(": R$ ").append(valor.toPlainString()).append("\n");
+            texto.append("ESTORNO N. ").append(registro.getId()).append("\n");
+            texto.append("RECEBIMENTO N. ").append(registro.getPagamentoOriginalId()).append("\n");
+        }
+        texto.append("--------------------------------\n");
+        texto.append("TOTAL ESTORNADO: R$ ").append(total.toPlainString()).append("\n");
+        texto.append("SALDO RECEBIDO: R$ ").append(saldo.toPlainString()).append("\n");
+        if (!integral) {
+            texto.append("SALDO A PAGAR: R$ ").append(pedido.getTotal().subtract(saldo).toPlainString()).append("\n");
+        }
+        texto.append("STATUS: ").append(pedido.getStatus()).append("\n");
+        texto.append("MOTIVO: ").append(motivo).append("\n");
+        texto.append("================================\n");
+        impressaoAutomaticaService.registrarDocumento(pedido,
+                "COMPROVANTE_ESTORNO", "CAIXA",
+                "PEDIDO:" + pedido.getId() + ":ESTORNO:" + primeiro.getId(),
+                texto.toString(), 2);
     }
 
     private Long validarOperador(Long empresaId, Long pedidoId) {

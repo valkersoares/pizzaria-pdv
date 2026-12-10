@@ -1053,6 +1053,18 @@ export const dashboardApi = {
 // INTERCEPTADOR DE REQUISICOES
 // ==================================================
 
+const reimpressoesEmAndamento = new Map();
+
+function liberarBloqueioReimpressao(config) {
+  const operacao = config?.pdvReimpressao;
+  if (
+    operacao &&
+    reimpressoesEmAndamento.get(operacao.identificador) === operacao.chave
+  ) {
+    reimpressoesEmAndamento.delete(operacao.identificador);
+  }
+}
+
 api.interceptors.request.use(async (config) => {
   const geracao = sessaoGeracao;
 
@@ -1074,6 +1086,31 @@ api.interceptors.request.use(async (config) => {
     config.headers[csrfHeader] = token;
   }
 
+  // Preparar a reimpressao somente apos validar o CSRF e a sessao.
+  const rota = String(config.url || "");
+  const correspondencia = rota.match(
+    /^\/impressora\/fila\/(\d+)\/reimprimir\/?$/,
+  );
+
+  if (metodo === "POST" && correspondencia) {
+    exigirPermissao(podeOperarPDV());
+    const impressaoId = validarId(correspondencia[1], "Impressão");
+    const identificador = `${usuarioAtual.empresaId}:${impressaoId}`;
+    if (reimpressoesEmAndamento.has(identificador)) {
+      throw new Error("Já existe uma solicitação de reimpressão em andamento.");
+    }
+    const chaveStorage = `pizzaria_reimpressao_${usuarioAtual.empresaId}_${impressaoId}`;
+    let chave = localStorage.getItem(chaveStorage);
+    if (!chave) {
+      chave = gerarChaveIdempotencia();
+      localStorage.setItem(chaveStorage, chave);
+    }
+    config.headers = config.headers || {};
+    config.headers["Idempotency-Key"] = chave;
+    config.pdvReimpressao = { identificador, chave, chaveStorage };
+    reimpressoesEmAndamento.set(identificador, chave);
+  }
+
   return config;
 });
 
@@ -1083,16 +1120,26 @@ api.interceptors.request.use(async (config) => {
 
 api.interceptors.response.use(
   (resposta) => {
+    liberarBloqueioReimpressao(resposta.config);
     const geracao = resposta.config?.pdvSessaoGeracao;
 
     if (geracao !== undefined && geracao !== sessaoGeracao) {
       throw new Error("Resposta descartada porque a sessão foi alterada.");
     }
 
+    const operacao = resposta.config?.pdvReimpressao;
+    if (
+      operacao &&
+      resposta.data?.id &&
+      localStorage.getItem(operacao.chaveStorage) === operacao.chave
+    ) {
+      localStorage.removeItem(operacao.chaveStorage);
+    }
     return resposta;
   },
 
   (erro) => {
+    liberarBloqueioReimpressao(erro.config);
     if (axios.isCancel(erro)) {
       return Promise.reject(erro);
     }

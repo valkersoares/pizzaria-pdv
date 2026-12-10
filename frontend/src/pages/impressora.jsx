@@ -3,813 +3,753 @@ import {
   Printer,
   Save,
   RefreshCw,
-  Monitor,
-  Network,
-  FileText,
-  CheckCircle2,
-  AlertCircle,
-  Settings2,
   Eye,
-  Ruler,
+  Settings2,
+  FileText,
 } from "lucide-react";
-
 import api, { mensagemErro } from "../services/api";
 import "../styles/impressora.css";
 
-const CONFIG_INICIAL = {
-  modo: "ARQUIVO",
-  nome: "",
-  ip: "",
-  porta: 9100,
-  larguraBobina: 80,
-};
-
-const MODOS = [
-  {
-    id: "USB",
-    titulo: "Impressora local",
-    descricao: "Impressora instalada no servidor",
-    icone: Printer,
-  },
-  {
-    id: "REDE",
-    titulo: "Impressora de rede",
-    descricao: "Comunicação por endereço IP",
-    icone: Network,
-  },
-  {
-    id: "ARQUIVO",
-    titulo: "Modo arquivo",
-    descricao: "Desenvolvimento e testes",
-    icone: FileText,
-  },
+const BASE = "/impressora/configuracao";
+const FILA = "/impressora/fila";
+const SETORES = ["GERAL", "COZINHA", "CAIXA", "DELIVERY"];
+const STATUS = [
+  "PENDENTE",
+  "PROCESSANDO",
+  "ENVIADO",
+  "FALHA",
+  "INCERTO",
+  "CANCELADO",
 ];
-
-function normalizarConfig(dados = {}) {
-  return {
-    modo: String(dados.modo || "ARQUIVO").toUpperCase(),
-    nome: dados.nome || "",
-    ip: dados.ip || "",
-    porta: dados.porta ?? 9100,
-    larguraBobina: Number(dados.larguraBobina) === 58 ? 58 : 80,
-  };
-}
-
+const normalizar = (d) => ({
+  descricao: d.descricao || "Impressora",
+  modo: d.modo || "ARQUIVO",
+  nomeImpressora: d.nomeImpressora || "",
+  ip: d.ip || "",
+  porta: d.porta ?? 9100,
+  larguraBobina: d.larguraBobina ?? 80,
+  quantidadeVias: d.quantidadeVias ?? 1,
+  ativo: d.ativo ?? true,
+  impressaoAutomatica: d.impressaoAutomatica ?? true,
+  corteAutomatico: d.corteAutomatico ?? true,
+});
+const data = (v) => (v ? new Date(v).toLocaleString("pt-BR") : "—");
+const rotulo = (v) => String(v || "").replaceAll("_", " ");
 export default function Impressora() {
-  const [config, setConfig] = useState(CONFIG_INICIAL);
-  const [configSalva, setConfigSalva] = useState(null);
-
-  const [disponiveis, setDisponiveis] = useState([]);
-  const [impressoraPadrao, setImpressoraPadrao] = useState("");
-
-  const [erro, setErro] = useState("");
-  const [aviso, setAviso] = useState("");
-  const [alerta, setAlerta] = useState("");
-
-  const [carregando, setCarregando] = useState(true);
+  const [aba, setAba] = useState("config");
+  const [setor, setSetor] = useState("GERAL");
+  const [configs, setConfigs] = useState([]);
+  const [config, setConfig] = useState(null);
+  const [salva, setSalva] = useState(null);
+  const [dispositivos, setDispositivos] = useState([]);
+  const [padrao, setPadrao] = useState("");
   const [ocupado, setOcupado] = useState(false);
-  const [atualizando, setAtualizando] = useState(false);
-
-  const [visualizando, setVisualizando] = useState(false);
-  const [ultimoTeste, setUltimoTeste] = useState(null);
-
-  function selecionarImpressora(nome) {
-    if (bloqueio.current || !configSalva) return;
-
-    limparMensagens();
-
-    setConfig((anterior) => ({
-      ...anterior,
-      modo: "USB",
-      nome,
-    }));
-  }
-
-  const bloqueio = useRef(false);
-
-  const alterado =
-    configSalva !== null &&
-    JSON.stringify(config) !== JSON.stringify(configSalva);
-
-  useEffect(() => {
-    carregarTudo();
-  }, []);
-
-  function limparMensagens() {
-    setErro("");
-    setAviso("");
-    setAlerta("");
-  }
-
-  function atualizarCampo(campo, valor) {
-    setConfig((anterior) => ({
-      ...anterior,
-      [campo]: valor,
-    }));
-  }
-
-  function aplicarImpressoras(dados) {
-    setDisponiveis(Array.isArray(dados.impressoras) ? dados.impressoras : []);
-
-    setImpressoraPadrao(dados.impressoraPadrao || "");
-
-    if (dados.erro) {
-      setAlerta(dados.erro);
-    }
-  }
-
-  async function carregarTudo() {
-    setCarregando(true);
-    limparMensagens();
-
+  const [mensagem, setMensagem] = useState(null);
+  const [filtro, setFiltro] = useState("");
+  const [pagina, setPagina] = useState(0);
+  const [lista, setLista] = useState({ content: [], totalPages: 0 });
+  const [resumo, setResumo] = useState({});
+  const [visual, setVisual] = useState(null);
+  const lock = useRef(false);
+  const alterado = JSON.stringify(config) !== JSON.stringify(salva);
+  const herdado = setor !== "GERAL" && !configs.some((c) => c.setor === setor);
+  const campo = (k, v) => setConfig((c) => ({ ...c, [k]: v }));
+  const aviso = (texto, erro = false) => setMensagem({ texto, erro });
+  async function executar(fn) {
+    if (lock.current) return;
+    lock.current = true;
+    setOcupado(true);
+    setMensagem(null);
     try {
-      const [c, d] = await Promise.allSettled([
-        api.get("/impressora/config"),
-        api.get("/impressora/disponiveis"),
-      ]);
-
-      if (c.status === "fulfilled") {
-        const atual = normalizarConfig(c.value.data);
-
-        setConfig(atual);
-        setConfigSalva(atual);
-      } else {
-        setErro(mensagemErro(c.reason));
-      }
-
-      if (d.status === "fulfilled") {
-        aplicarImpressoras(d.value.data);
-      } else {
-        setAlerta("Não foi possível consultar as impressoras instaladas.");
-      }
-    } finally {
-      setCarregando(false);
-    }
-  }
-
-  async function recarregar() {
-    if (atualizando || ocupado) return;
-
-    limparMensagens();
-    setAtualizando(true);
-
-    try {
-      const resposta = await api.get("/impressora/disponiveis");
-
-      aplicarImpressoras(resposta.data);
-
-      if (!resposta.data.erro) {
-        setAviso("Lista de impressoras atualizada.");
-      }
+      await fn();
     } catch (e) {
-      setErro(mensagemErro(e));
+      aviso(mensagemErro(e), true);
     } finally {
-      setAtualizando(false);
+      lock.current = false;
+      setOcupado(false);
     }
   }
-
-  function validar() {
-    if (config.modo === "USB" && !config.nome.trim()) {
-      return "Selecione uma impressora.";
-    }
-
-    if (config.modo === "REDE") {
-      const partes = config.ip.trim().split(".");
-
-      const ipValido =
-        partes.length === 4 &&
-        partes.every(
-          (parte) =>
-            /^\d{1,3}$/.test(parte) &&
-            Number(parte) >= 0 &&
-            Number(parte) <= 255,
-        );
-
-      if (!ipValido) {
-        return "Informe um endereço IPv4 válido.";
-      }
-    }
-
-    const porta = Number(config.porta);
-
-    if (!Number.isInteger(porta) || porta < 1 || porta > 65535) {
-      return "Informe uma porta entre 1 e 65535.";
-    }
-
-    if (![58, 80].includes(Number(config.larguraBobina))) {
-      return "Selecione uma largura de bobina válida.";
-    }
-
-    return "";
+  async function carregarConfig(s) {
+    const [a, b] = await Promise.all([api.get(BASE), api.get(`${BASE}/${s}`)]);
+    setConfigs(a.data);
+    const c = normalizar(b.data);
+    setConfig(c);
+    setSalva(c);
+    setSetor(s);
   }
-
+  async function dispositivosAtualizar() {
+    const { data: d } = await api.get("/impressora/disponiveis");
+    setDispositivos(Array.isArray(d.impressoras) ? d.impressoras : []);
+    setPadrao(d.impressoraPadrao || "");
+    if (d.erro) aviso(d.erro, true);
+  }
+  async function carregarFila(p = pagina, f = filtro) {
+    const [a, b] = await Promise.all([
+      api.get(FILA, {
+        params: { pagina: p, tamanho: 20, ...(f ? { status: f } : {}) },
+      }),
+      api.get(`${FILA}/resumo`),
+    ]);
+    setLista(a.data);
+    setResumo(b.data);
+    setPagina(p);
+    setFiltro(f);
+  }
+  useEffect(() => {
+    executar(async () => {
+      await carregarConfig("GERAL");
+      await dispositivosAtualizar();
+    });
+  }, []);
+  function trocarSetor(s) {
+    if (alterado && !window.confirm("Descartar alterações não salvas?")) return;
+    executar(() => carregarConfig(s));
+  }
+  function trocarAba(a) {
+    if (lock.current) return;
+    setAba(a);
+    if (a === "fila") executar(() => carregarFila(0, filtro));
+  }
   async function salvar(e) {
     e.preventDefault();
-
-    if (bloqueio.current || !configSalva) return;
-
-    limparMensagens();
-
-    const problema = validar();
-
-    if (problema) {
-      setErro(problema);
-      return;
-    }
-
-    bloqueio.current = true;
-    setOcupado(true);
-
-    try {
-      const resposta = await api.post("/impressora/config", {
+    await executar(async () => {
+      const c = {
         ...config,
+        descricao: config.descricao.trim(),
+        nomeImpressora: config.nomeImpressora.trim(),
         ip: config.ip.trim(),
         porta: Number(config.porta),
         larguraBobina: Number(config.larguraBobina),
-      });
-
-      const atual = normalizarConfig(resposta.data);
-
-      setConfig(atual);
-      setConfigSalva(atual);
-      setAviso("Configuração salva com sucesso.");
-    } catch (e) {
-      setErro(mensagemErro(e));
-    } finally {
-      bloqueio.current = false;
-      setOcupado(false);
-    }
+        quantidadeVias: Number(config.quantidadeVias),
+      };
+      if (!c.descricao || (c.modo === "USB" && !c.nomeImpressora))
+        throw new Error("Informe a descrição e a impressora USB.");
+      if (c.modo === "REDE" && !/^\d{1,3}(\.\d{1,3}){3}$/.test(c.ip))
+        throw new Error("Informe um IPv4 válido.");
+      await api.put(`${BASE}/${setor}`, c);
+      await carregarConfig(setor);
+      aviso("Configuração salva.");
+    });
   }
-
-  async function testar() {
-    if (bloqueio.current || !configSalva) return;
-
-    limparMensagens();
-
-    if (alterado) {
-      setAlerta("Salve as alterações antes de realizar o teste.");
-      return;
-    }
-
-    bloqueio.current = true;
-    setOcupado(true);
-
-    try {
-      const resposta = await api.get("/impressora/teste");
-
-      const resultado = String(resposta.data.resultado || "");
-
-      setUltimoTeste({
-        dataHora: new Date().toISOString(),
-        modo: configSalva.modo,
-        larguraBobina: configSalva.larguraBobina,
-        resultado: resultado || "Resultado não confirmado.",
-      });
-
-      if (
-        /falha|não foi possível|nao foi possivel|não encontrada|nao encontrada|nenhuma impressora|não informado|nao informado/i.test(
-          resultado,
-        )
-      ) {
-        setErro(resultado);
-      } else if (/salvo|arquivo/i.test(resultado)) {
-        setAlerta(resultado);
-      } else if (/enviado/i.test(resultado)) {
-        setAviso(resultado);
-      } else {
-        setAlerta(resultado || "Resultado da impressão não confirmado.");
-      }
-    } catch (e) {
-      setErro(mensagemErro(e));
-    } finally {
-      bloqueio.current = false;
-      setOcupado(false);
-    }
+  function testar() {
+    executar(async () => {
+      const { data: d } = await api.post(`${BASE}/${setor}/teste`);
+      aviso(`Teste #${d.id} registrado na fila.`);
+    });
   }
-
-  function montarTeste() {
-    const largura = Number(config.larguraBobina) === 58 ? 32 : 48;
-
-    const linha = "-".repeat(largura);
-
+  function modelo() {
+    const linha = "=".repeat(Number(config.larguraBobina) === 58 ? 32 : 48);
     return [
       "PIZZARIA PDV PRO",
       linha,
       "TESTE DE IMPRESSÃO",
-      linha,
-      `Data: ${new Date().toLocaleDateString("pt-BR")}`,
-      `Hora: ${new Date().toLocaleTimeString("pt-BR")}`,
+      `Setor: ${setor}`,
       `Bobina: ${config.larguraBobina} mm`,
-      `Colunas: ${largura}`,
+      data(new Date()),
       linha,
-      "Teste de alinhamento",
       "Produto de exemplo",
-      "Quantidade: 1",
-      "Valor: R$ 10,00",
-      linha,
       "TOTAL: R$ 10,00",
       linha,
       "SEM VALOR FISCAL",
-      "Documento de teste",
     ].join("\n");
   }
-
-  function imprimirNavegador() {
-    const janela = window.open("", "_blank", "width=520,height=720");
-
-    if (!janela) {
-      setErro("Permita a abertura de janelas no navegador para imprimir.");
+  function imprimir(texto, largura = 80) {
+    const w = window.open("", "_blank", "width=520,height=720");
+    if (!w) {
+      aviso("Permita a abertura de janelas para imprimir.", true);
       return;
     }
-
-    const largura = Number(config.larguraBobina) === 58 ? 58 : 80;
-
-    const documento = janela.document;
-
-    documento.title = "Teste de impressão";
-
-    const estilo = documento.createElement("style");
-
-    estilo.textContent = `
-      @page {
-        margin: 3mm;
-      }
-
-      body {
-        margin: 0;
-        background: #fff;
-        color: #000;
-      }
-
-      pre {
-        width: ${largura - 8}mm;
-        max-width: 100%;
-        margin: 0 auto;
-        font-family: monospace;
-        font-size: ${largura === 58 ? 8 : 9}pt;
-        line-height: 1.4;
-        white-space: pre-wrap;
-        overflow-wrap: anywhere;
-      }
-    `;
-
-    documento.head.appendChild(estilo);
-
-    const comprovante = documento.createElement("pre");
-
-    comprovante.textContent = montarTeste();
-
-    documento.body.appendChild(comprovante);
-
-    janela.focus();
-
-    janela.setTimeout(() => {
-      janela.print();
-    }, 250);
+    const d = w.document;
+    d.title = "Documento de impressão";
+    const css = d.createElement("style");
+    css.textContent = `@page{margin:3mm}body{margin:0;color:#000;background:#fff}pre{width:${largura === 58 ? 50 : 72}mm;max-width:100%;margin:auto;font:9pt monospace;white-space:pre-wrap;overflow-wrap:anywhere}`;
+    d.head.append(css);
+    const pre = d.createElement("pre");
+    pre.textContent = texto;
+    d.body.append(pre);
+    w.focus();
+    w.setTimeout(() => w.print(), 250);
   }
-
-  const desabilitado = carregando || ocupado || !configSalva;
-
+  function acao(item, op) {
+    if (lock.current) return;
+    const perguntas = {
+      reimprimir:
+        "Solicitar uma via adicional? Se houver uma solicitação sem confirmação, a mesma chave será reutilizada.",
+      cancelar: "Cancelar este documento da fila?",
+      recuperar:
+        "Confirma que verificou a impressora e que o documento NÃO saiu? Uma nova via será criada.",
+      "tentar-novamente": "Tentar enviar novamente?",
+    };
+    if (!window.confirm(perguntas[op])) return;
+    executar(async () => {
+      let registro;
+      try {
+        const resposta = await api.post(
+          `${FILA}/${item.id}/${op}`,
+          op === "recuperar" ? { confirmouNaoImpressao: true } : {},
+        );
+        registro = resposta.data;
+      } catch (e) {
+        const status = e.response?.status;
+        if (!status || status >= 500) {
+          aviso(
+            op === "reimprimir"
+              ? "Reimpressão sem confirmação. Consulte o histórico ou repita a mesma solicitação para recuperar o registro."
+              : "Operação sem confirmação. Consulte a fila antes de repetir.",
+            true,
+          );
+          return;
+        }
+        aviso(mensagemErro(e), true);
+        return;
+      }
+      const texto = registro?.id
+        ? `Solicitação confirmada: documento #${registro.id}.`
+        : "Solicitação respondida pelo servidor.";
+      try {
+        await carregarFila();
+        aviso(texto);
+      } catch {
+        aviso(
+          `${texto} Não foi possível atualizar a fila. Use Atualizar, sem repetir a operação.`,
+          true,
+        );
+      }
+    });
+  }
+  function imprimirVisual() {
+    if (!visual) return;
+    if (visual.id && visual.status !== "ENVIADO") {
+      aviso(
+        "Consulte a situação do documento antes de imprimir outra via.",
+        true,
+      );
+      return;
+    }
+    if (
+      visual.id &&
+      !window.confirm(
+        "Imprimir uma via adicional pelo navegador, fora da fila de impressão?",
+      )
+    )
+      return;
+    const largura =
+      visual.largura ||
+      (visual.conteudo.split("\n").some((linha) => linha.length > 32)
+        ? 80
+        : 58);
+    imprimir(
+      visual.id
+        ? "VIA ADICIONAL - NAVEGADOR\n\n" + visual.conteudo
+        : visual.conteudo,
+      largura,
+    );
+  }
+  const btn = "imp-pro-btn secundario";
   return (
-    <section className="imp-pro">
+    <section className="imp-pro imp-central-v2">
       <header className="imp-pro-header">
         <div className="imp-pro-identidade">
           <Printer size={23} />
-
           <div>
             <h2>Central de impressão</h2>
-            <p>Dispositivos e configurações operacionais</p>
+            <p>Configuração por setor e acompanhamento de documentos</p>
           </div>
         </div>
-
-        <div className="imp-pro-status">
-          <span>Modo salvo: {configSalva?.modo || "Não verificado"}</span>
-
-          <span>Bobina: {configSalva?.larguraBobina || "—"} mm</span>
-        </div>
+        <button
+          className={btn}
+          disabled={ocupado}
+          onClick={() =>
+            executar(() =>
+              aba === "fila" ? carregarFila() : dispositivosAtualizar(),
+            )
+          }
+        >
+          <RefreshCw size={16} /> Atualizar
+        </button>
       </header>
-
-      {erro && (
-        <div className="imp-pro-mensagem erro" role="alert">
-          <AlertCircle size={17} />
-          <span>{erro}</span>
+      <nav style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+        <button
+          className={
+            "imp-pro-btn " + (aba === "config" ? "primario" : "secundario")
+          }
+          disabled={ocupado}
+          onClick={() => trocarAba("config")}
+        >
+          <Settings2 size={16} /> Configuração
+        </button>
+        <button
+          className={
+            "imp-pro-btn " + (aba === "fila" ? "primario" : "secundario")
+          }
+          disabled={ocupado}
+          onClick={() => trocarAba("fila")}
+        >
+          <FileText size={16} /> Fila e histórico
+        </button>
+      </nav>
+      {mensagem && (
+        <div
+          role={mensagem.erro ? "alert" : "status"}
+          className={"imp-pro-mensagem " + (mensagem.erro ? "erro" : "sucesso")}
+          style={{ padding: "6px 10px", fontSize: 13 }}
+        >
+          {mensagem.texto}
+          <button className={btn} onClick={() => setMensagem(null)}>
+            ×
+          </button>
         </div>
       )}
-
-      {aviso && (
-        <div className="imp-pro-mensagem sucesso" role="status">
-          <CheckCircle2 size={17} />
-          <span>{aviso}</span>
-        </div>
-      )}
-
-      {alerta && (
-        <div className="imp-pro-mensagem alerta" role="status">
-          <AlertCircle size={17} />
-          <span>{alerta}</span>
-        </div>
-      )}
-
-      <div className="imp-pro-grade">
-        <form className="imp-pro-painel" onSubmit={salvar}>
-          <div className="imp-pro-painel-titulo">
-            <Settings2 size={18} />
-            <h3>Configuração de impressão</h3>
+      {aba === "config" && (
+        <>
+          <div className="imp-pro-modos" style={{ marginBottom: 12 }}>
+            {SETORES.map((s) => (
+              <button
+                key={s}
+                disabled={ocupado}
+                className={"imp-pro-modo " + (s === setor ? "ativo" : "")}
+                onClick={() => trocarSetor(s)}
+              >
+                <Printer size={16} />
+                <div>
+                  <strong>{s}</strong>
+                  <small>
+                    {configs.find((c) => c.setor === s)?.modo ||
+                      "Configuração geral"}
+                  </small>
+                </div>
+              </button>
+            ))}
           </div>
-
-          <fieldset className="imp-pro-campos" disabled={desabilitado}>
-            <legend>Modo de funcionamento</legend>
-
-            <div className="imp-pro-modos">
-              {MODOS.map((modo) => {
-                const Icone = modo.icone;
-
-                return (
-                  <button
-                    key={modo.id}
-                    type="button"
-                    aria-pressed={config.modo === modo.id}
-                    className={
-                      "imp-pro-modo" + (config.modo === modo.id ? " ativo" : "")
-                    }
-                    onClick={() => atualizarCampo("modo", modo.id)}
-                  >
-                    <Icone size={19} />
-
-                    <div>
-                      <strong>{modo.titulo}</strong>
-                      <small>{modo.descricao}</small>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            {config.modo === "USB" && (
-              <div className="imp-pro-campo">
-                <label htmlFor="imp-nome">Impressora instalada</label>
-
-                <div className="imp-pro-linha">
-                  <select
-                    id="imp-nome"
-                    value={config.nome}
-                    onChange={(e) => atualizarCampo("nome", e.target.value)}
-                  >
-                    <option value="">Selecione uma impressora</option>
-
-                    {config.nome && !disponiveis.includes(config.nome) && (
-                      <option value={config.nome}>
-                        {config.nome} — não localizada
-                      </option>
-                    )}
-
-                    {disponiveis.map((nome) => (
-                      <option key={nome} value={nome}>
-                        {nome}
-                        {nome === impressoraPadrao ? " — Padrão" : ""}
-                      </option>
-                    ))}
-                  </select>
-
-                  <button
-                    type="button"
-                    className="imp-pro-btn secundario"
-                    onClick={recarregar}
-                    disabled={atualizando}
-                    title="Atualizar impressoras"
-                    aria-label="Atualizar impressoras"
-                  >
-                    <RefreshCw size={16} />
-                  </button>
+          {config ? (
+            <div className="imp-pro-grade">
+              <form className="imp-pro-painel" onSubmit={salvar}>
+                <div className="imp-pro-painel-titulo">
+                  <h3>{setor} · Configuração</h3>
                 </div>
-              </div>
-            )}
-
-            {config.modo === "REDE" && (
-              <div className="imp-pro-linha">
-                <div className="imp-pro-campo">
-                  <label htmlFor="imp-ip">Endereço IP</label>
-
-                  <input
-                    id="imp-ip"
-                    value={config.ip}
-                    placeholder="192.168.0.50"
-                    onChange={(e) => atualizarCampo("ip", e.target.value)}
-                  />
-                </div>
-
-                <div className="imp-pro-campo">
-                  <label htmlFor="imp-porta">Porta TCP</label>
-
-                  <input
-                    id="imp-porta"
-                    type="number"
-                    min="1"
-                    max="65535"
-                    value={config.porta}
-                    onChange={(e) => atualizarCampo("porta", e.target.value)}
-                  />
-                </div>
-              </div>
-            )}
-
-            <div className="imp-pro-bobina">
-              <div className="imp-pro-subtitulo">
-                <Ruler size={17} />
-                <strong>Largura da bobina</strong>
-              </div>
-
-              <div className="imp-pro-opcoes-bobina">
-                {[58, 80].map((largura) => (
-                  <button
-                    key={largura}
-                    type="button"
-                    aria-pressed={config.larguraBobina === largura}
-                    className={
-                      "imp-pro-bobina-opcao" +
-                      (config.larguraBobina === largura ? " ativo" : "")
-                    }
-                    onClick={() => atualizarCampo("larguraBobina", largura)}
-                  >
-                    <strong>{largura} mm</strong>
-                    <small>{largura === 58 ? 32 : 48} colunas</small>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </fieldset>
-
-          <div className="imp-pro-rodape">
-            <span className="imp-pro-pendente">
-              {alterado
-                ? "Alterações não salvas"
-                : configSalva
-                  ? "Configuração sincronizada"
-                  : "Configuração não carregada"}
-            </span>
-
-            <button
-              type="button"
-              className="imp-pro-btn secundario"
-              disabled={desabilitado || !alterado}
-              onClick={() => setConfig({ ...configSalva })}
-            >
-              Restaurar
-            </button>
-
-            <button
-              type="submit"
-              className="imp-pro-btn primario"
-              disabled={desabilitado || !alterado}
-            >
-              <Save size={16} />
-              Salvar configuração
-            </button>
-          </div>
-          <section className="imp-pro-resumo">
-            <div className="imp-pro-painel-titulo">
-              <CheckCircle2 size={18} />
-              <h3>Configuração operacional</h3>
-            </div>
-
-            <div className="imp-pro-resumo-grade">
-              <div className="imp-pro-resumo-item">
-                <span>Modo de impressão</span>
-                <strong>{configSalva?.modo || "Não verificado"}</strong>
-              </div>
-
-              <div className="imp-pro-resumo-item">
-                <span>Largura da bobina</span>
-                <strong>
-                  {configSalva ? `${configSalva.larguraBobina} mm` : "—"}
-                </strong>
-              </div>
-
-              <div className="imp-pro-resumo-item">
-                <span>Capacidade de caracteres</span>
-                <strong>
-                  {configSalva
-                    ? configSalva.larguraBobina === 58
-                      ? "32 colunas"
-                      : "48 colunas"
-                    : "—"}
-                </strong>
-              </div>
-
-              <div className="imp-pro-resumo-item">
-                <span>Destino da impressão</span>
-                <strong>
-                  {!configSalva
-                    ? "Não verificado"
-                    : configSalva.modo === "USB"
-                      ? configSalva.nome || "Não configurado"
-                      : configSalva.modo === "REDE"
-                        ? `${configSalva.ip}:${configSalva.porta}`
-                        : "Arquivo local"}
-                </strong>
-              </div>
-            </div>
-
-            <div className="imp-pro-resumo-info">
-              <AlertCircle size={15} />
-              <span>
-                {alterado
-                  ? "Existem alterações aguardando salvamento."
-                  : "Os dados acima representam a configuração salva."}
-              </span>
-            </div>
-          </section>
-        </form>
-
-        <aside className="imp-pro-lateral">
-          <section className="imp-pro-painel">
-            <div className="imp-pro-painel-titulo">
-              <Monitor size={18} />
-              <h3>Dispositivos instalados</h3>
-
-              <button
-                type="button"
-                className="imp-pro-btn secundario"
-                onClick={recarregar}
-                disabled={atualizando || ocupado || carregando}
-                title="Atualizar dispositivos"
-                aria-label="Atualizar dispositivos"
-              >
-                <RefreshCw size={15} />
-              </button>
-            </div>
-
-            <div className="imp-pro-dispositivos">
-              <div className="imp-pro-contagem">
-                {disponiveis.length} dispositivo(s) localizado(s)
-              </div>
-
-              {disponiveis.length === 0 ? (
-                <p className="imp-pro-vazio">
-                  Nenhuma impressora localizada no servidor.
-                </p>
-              ) : (
-                disponiveis.map((nome) => (
-                  <div
-                    key={nome}
-                    className={
-                      "imp-pro-dispositivo" +
-                      (config.modo === "USB" && config.nome === nome
-                        ? " selecionado"
-                        : "")
-                    }
-                  >
-                    <button
-                      type="button"
-                      className="imp-pro-selecionar-dispositivo"
-                      disabled={desabilitado}
-                      aria-label={`Selecionar impressora ${nome}`}
-                      aria-pressed={
-                        config.modo === "USB" && config.nome === nome
-                      }
-                      onClick={() => selecionarImpressora(nome)}
-                    >
-                      Selecionar
-                    </button>
-                    <Printer size={18} />
-
-                    <div>
-                      <strong>{nome}</strong>
-
-                      {nome === impressoraPadrao && (
-                        <small>Impressora padrão</small>
-                      )}
-                    </div>
-
-                    {configSalva?.modo === "USB" &&
-                      nome === configSalva.nome && (
-                        <span className="imp-pro-selo">Configurada</span>
-                      )}
-                  </div>
-                ))
-              )}
-            </div>
-          </section>
-
-          <section className="imp-pro-painel">
-            <div className="imp-pro-painel-titulo">
-              <Printer size={18} />
-              <h3>Testes de impressão</h3>
-            </div>
-
-            <div className="imp-pro-testes">
-              <button
-                type="button"
-                className="imp-pro-btn secundario"
-                onClick={() => setVisualizando(true)}
-                disabled={carregando}
-              >
-                <Eye size={17} />
-                Visualizar modelo de teste
-              </button>
-
-              <button
-                type="button"
-                className="imp-pro-btn primario"
-                onClick={imprimirNavegador}
-                disabled={carregando}
-              >
-                <Monitor size={17} />
-                Imprimir pelo navegador
-              </button>
-
-              <button
-                type="button"
-                className="imp-pro-btn verde"
-                onClick={testar}
-                disabled={desabilitado || alterado}
-              >
-                <Printer size={17} />
-                Testar modo configurado
-              </button>
-
-              <p>
-                O teste direto utiliza a configuração salva. O envio não
-                confirma a saída física do papel.
-              </p>
-              <div className="imp-pro-ultimo-teste">
-                <div className="imp-pro-ultimo-teste-titulo">
-                  <Printer size={15} />
-                  <strong>Último teste de impressão</strong>
-                </div>
-
-                {ultimoTeste ? (
-                  <>
-                    <div className="imp-pro-ultimo-teste-dados">
-                      <div>
-                        <span>Data e horário</span>
-                        <strong>
-                          {new Date(ultimoTeste.dataHora).toLocaleString(
-                            "pt-BR",
-                          )}
-                        </strong>
-                      </div>
-
-                      <div>
-                        <span>Modo utilizado</span>
-                        <strong>{ultimoTeste.modo}</strong>
-                      </div>
-
-                      <div>
-                        <span>Bobina</span>
-                        <strong>{ultimoTeste.larguraBobina} mm</strong>
-                      </div>
-                    </div>
-
-                    <div className="imp-pro-ultimo-teste-resultado">
-                      <span>Retorno do sistema</span>
-                      <strong>{ultimoTeste.resultado}</strong>
-                    </div>
-                  </>
-                ) : (
-                  <div className="imp-pro-ultimo-teste-vazio">
-                    Nenhum retorno de teste registrado nesta sessão da tela.
-                  </div>
+                {herdado && (
+                  <small>
+                    Utilizando configuração geral. Salve para criar uma
+                    configuração própria.
+                  </small>
                 )}
-              </div>
+                <fieldset className="imp-pro-campos" disabled={ocupado}>
+                  <div className="imp-pro-campo">
+                    <label>
+                      Descrição
+                      <input
+                        required
+                        maxLength={100}
+                        value={config.descricao}
+                        onChange={(e) => campo("descricao", e.target.value)}
+                      />
+                    </label>
+                  </div>
+                  <div className="imp-pro-campo">
+                    <label>
+                      Conexão
+                      <select
+                        value={config.modo}
+                        onChange={(e) => campo("modo", e.target.value)}
+                      >
+                        <option value="ARQUIVO">Arquivo (teste)</option>
+                        <option value="USB">USB / impressora instalada</option>
+                        <option value="REDE">Rede TCP/IP</option>
+                      </select>
+                    </label>
+                  </div>
+                  {config.modo === "USB" && (
+                    <div className="imp-pro-campo">
+                      <label>
+                        Impressora
+                        <select
+                          required
+                          value={config.nomeImpressora}
+                          onChange={(e) =>
+                            campo("nomeImpressora", e.target.value)
+                          }
+                        >
+                          <option value="">Selecione</option>
+                          {[
+                            ...new Set([
+                              ...dispositivos,
+                              ...(config.nomeImpressora
+                                ? [config.nomeImpressora]
+                                : []),
+                            ]),
+                          ].map((n) => (
+                            <option key={n}>{n}</option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                  )}
+                  {config.modo === "REDE" && (
+                    <div className="imp-pro-linha">
+                      <div className="imp-pro-campo">
+                        <label>
+                          IPv4
+                          <input
+                            required
+                            value={config.ip}
+                            onChange={(e) => campo("ip", e.target.value)}
+                          />
+                        </label>
+                      </div>
+                      <div className="imp-pro-campo">
+                        <label>
+                          Porta
+                          <input
+                            type="number"
+                            min="1"
+                            max="65535"
+                            required
+                            value={config.porta}
+                            onChange={(e) => campo("porta", e.target.value)}
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  )}
+                  <div className="imp-pro-linha">
+                    <div className="imp-pro-campo">
+                      <label>
+                        Bobina
+                        <select
+                          value={config.larguraBobina}
+                          onChange={(e) =>
+                            campo("larguraBobina", Number(e.target.value))
+                          }
+                        >
+                          <option value={58}>58 mm</option>
+                          <option value={80}>80 mm</option>
+                        </select>
+                      </label>
+                    </div>
+                    <div className="imp-pro-campo">
+                      <label>
+                        Vias
+                        <input
+                          type="number"
+                          min="1"
+                          max="5"
+                          required
+                          value={config.quantidadeVias}
+                          onChange={(e) =>
+                            campo("quantidadeVias", e.target.value)
+                          }
+                        />
+                      </label>
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+                    {[
+                      ["ativo", "Ativa"],
+                      ["impressaoAutomatica", "Automática"],
+                      ["corteAutomatico", "Corte automático"],
+                    ].map(([k, t]) => (
+                      <label key={k}>
+                        <input
+                          type="checkbox"
+                          checked={config[k]}
+                          onChange={(e) => campo(k, e.target.checked)}
+                        />{" "}
+                        {t}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                <div className="imp-pro-rodape">
+                  <small>
+                    {alterado
+                      ? "Alterações não salvas"
+                      : "Configuração carregada"}
+                  </small>
+                  <button
+                    type="button"
+                    className={btn}
+                    disabled={ocupado || !alterado}
+                    onClick={() => setConfig({ ...salva })}
+                  >
+                    Restaurar
+                  </button>
+                  <button
+                    className="imp-pro-btn primario"
+                    disabled={ocupado || (!alterado && !herdado)}
+                  >
+                    <Save size={16} /> Salvar
+                  </button>
+                </div>
+              </form>
+              <aside className="imp-pro-lateral">
+                <section className="imp-pro-painel">
+                  <h3>Dispositivos do servidor</h3>
+                  <div className="imp-pro-dispositivos">
+                    {dispositivos.length ? (
+                      dispositivos.map((n) => (
+                        <div className="imp-pro-dispositivo" key={n}>
+                          <Printer size={16} />
+                          <span>
+                            {n}
+                            {n === padrao ? " · Padrão" : ""}
+                          </span>
+                          <button
+                            className={btn}
+                            disabled={ocupado}
+                            onClick={() =>
+                              setConfig((c) => ({
+                                ...c,
+                                modo: "USB",
+                                nomeImpressora: n,
+                              }))
+                            }
+                          >
+                            Selecionar
+                          </button>
+                        </div>
+                      ))
+                    ) : (
+                      <p>Nenhum dispositivo localizado.</p>
+                    )}
+                  </div>
+                </section>
+                <section className="imp-pro-painel">
+                  <h3>Teste e visualização</h3>
+                  <div className="imp-pro-testes">
+                    <button
+                      className={btn}
+                      onClick={() =>
+                        setVisual({
+                          conteudo: modelo(),
+                          largura: config.larguraBobina,
+                        })
+                      }
+                    >
+                      <Eye size={16} /> Visualizar modelo
+                    </button>
+                    <button
+                      className={btn}
+                      onClick={() => imprimir(modelo(), config.larguraBobina)}
+                    >
+                      Imprimir pelo navegador
+                    </button>
+                    <button
+                      className="imp-pro-btn primario"
+                      disabled={ocupado || alterado || !config.ativo}
+                      onClick={testar}
+                    >
+                      <Printer size={16} /> Enviar teste
+                    </button>
+                    <small>
+                      Envio não confirma saída física. Modo arquivo gera texto
+                      no servidor.
+                    </small>
+                  </div>
+                </section>
+              </aside>
             </div>
-          </section>
-        </aside>
-      </div>
-
-      {visualizando && (
+          ) : (
+            <p>
+              Configuração não carregada.{" "}
+              <button
+                className={btn}
+                onClick={() => executar(() => carregarConfig(setor))}
+              >
+                Tentar novamente
+              </button>
+            </p>
+          )}
+        </>
+      )}
+      {aba === "fila" && (
+        <section className="imp-pro-painel">
+          <div className="imp-pro-resumo-grade">
+            {STATUS.map((s) => (
+              <button
+                key={s}
+                className={btn}
+                disabled={ocupado}
+                onClick={() => executar(() => carregarFila(0, s))}
+              >
+                {s}: {resumo[s.toLowerCase()] ?? "—"}
+              </button>
+            ))}
+          </div>
+          <div className="imp-pro-linha" style={{ margin: "12px 0" }}>
+            <label>
+              Status{" "}
+              <select
+                value={filtro}
+                disabled={ocupado}
+                onChange={(e) =>
+                  executar(() => carregarFila(0, e.target.value))
+                }
+              >
+                <option value="">Todos</option>
+                {STATUS.map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div style={{ overflow: "auto", maxHeight: "52vh" }}>
+            <table
+              style={{
+                width: "100%",
+                borderCollapse: "collapse",
+                fontSize: 13,
+                textAlign: "left",
+              }}
+            >
+              <thead>
+                <tr>
+                  {[
+                    "ID / Pedido",
+                    "Documento",
+                    "Setor",
+                    "Status",
+                    "Data",
+                    "Ações",
+                  ].map((t) => (
+                    <th key={t} style={{ padding: 8 }}>
+                      {t}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {lista.content.map((i) => (
+                  <tr key={i.id} style={{ borderTop: "1px solid #8884" }}>
+                    <td style={{ padding: 8 }}>
+                      #{i.id} / {i.pedidoId ?? "—"}
+                    </td>
+                    <td>{rotulo(i.tipoDocumento)}</td>
+                    <td>{i.setor}</td>
+                    <td>
+                      {i.status === "ENVIADO" &&
+                      /\.txt$/i.test(i.impressoraDestino || "")
+                        ? "ARQUIVO GERADO"
+                        : i.status}
+                      {i.reimpressao && (
+                        <small style={{ display: "block" }}>
+                          Via adicional de #{i.impressaoOrigemId}
+                        </small>
+                      )}
+                      {i.ultimoErro && (
+                        <small style={{ display: "block", maxWidth: 180 }}>
+                          {i.ultimoErro}
+                        </small>
+                      )}
+                    </td>
+                    <td>{data(i.criadoEm)}</td>
+                    <td>
+                      <div
+                        style={{ display: "flex", flexWrap: "wrap", gap: 4 }}
+                      >
+                        <button
+                          className={btn}
+                          disabled={ocupado}
+                          onClick={() =>
+                            executar(async () => {
+                              const { data: d } = await api.get(
+                                `${FILA}/${i.id}`,
+                              );
+                              setVisual(d);
+                            })
+                          }
+                        >
+                          Ver
+                        </button>
+                        {i.status === "ENVIADO" && (
+                          <button
+                            className={btn}
+                            disabled={ocupado}
+                            onClick={() => acao(i, "reimprimir")}
+                          >
+                            Reimprimir
+                          </button>
+                        )}
+                        {i.status === "FALHA" && (
+                          <button
+                            className={btn}
+                            disabled={ocupado}
+                            onClick={() => acao(i, "tentar-novamente")}
+                          >
+                            Tentar novamente
+                          </button>
+                        )}
+                        {i.status === "INCERTO" && (
+                          <button
+                            className={btn}
+                            disabled={ocupado}
+                            onClick={() => acao(i, "recuperar")}
+                          >
+                            Recuperar
+                          </button>
+                        )}
+                        {["PENDENTE", "FALHA"].includes(i.status) && (
+                          <button
+                            className={btn}
+                            disabled={ocupado}
+                            onClick={() => acao(i, "cancelar")}
+                          >
+                            Cancelar
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {!lista.content.length && <p>Nenhum documento encontrado.</p>}
+          </div>
+          <div className="imp-pro-rodape">
+            <button
+              className={btn}
+              disabled={ocupado || pagina === 0}
+              onClick={() => executar(() => carregarFila(pagina - 1))}
+            >
+              Anterior
+            </button>
+            <span>
+              Página {pagina + 1} de {Math.max(1, lista.totalPages)}
+            </span>
+            <button
+              className={btn}
+              disabled={ocupado || pagina + 1 >= lista.totalPages}
+              onClick={() => executar(() => carregarFila(pagina + 1))}
+            >
+              Próxima
+            </button>
+          </div>
+        </section>
+      )}
+      {visual && (
         <div className="imp-pro-modal-fundo">
           <section
             className="imp-pro-modal"
             role="dialog"
             aria-modal="true"
-            aria-labelledby="imp-modal-titulo"
+            aria-label="Documento de impressão"
           >
             <header className="imp-pro-modal-header">
-              <h3 id="imp-modal-titulo">Visualização do teste</h3>
-
-              <span>{config.larguraBobina} mm</span>
+              <h3>
+                {visual.id ? `Documento #${visual.id}` : "Modelo de teste"}
+              </h3>
             </header>
-
             <div className="imp-pro-modal-corpo">
-              <pre className="imp-pro-cupom">{montarTeste()}</pre>
+              <pre className="imp-pro-cupom">{visual.conteudo}</pre>
             </div>
-
             <footer className="imp-pro-modal-rodape">
-              <button
-                type="button"
-                className="imp-pro-btn secundario"
-                onClick={() => setVisualizando(false)}
-              >
+              <button className={btn} onClick={() => setVisual(null)}>
                 Fechar
               </button>
-
               <button
-                type="button"
                 className="imp-pro-btn primario"
-                onClick={imprimirNavegador}
+                disabled={Boolean(visual.id && visual.status !== "ENVIADO")}
+                onClick={imprimirVisual}
               >
-                <Printer size={16} />
                 Imprimir / PDF
               </button>
             </footer>

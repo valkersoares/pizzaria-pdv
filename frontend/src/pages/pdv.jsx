@@ -247,6 +247,8 @@ export default function Pdv() {
   const [ocupado, setOcupado] = useState(false);
 
   const [cupom, setCupom] = useState("");
+  const [centralImpressao, setCentralImpressao] = useState(null);
+  const [ultimoPedidoImpressao, setUltimoPedidoImpressao] = useState(null);
   const [senha, setSenha] = useState(null);
 
   const [modalAdicionais, setModalAdicionais] = useState(null);
@@ -361,6 +363,7 @@ export default function Pdv() {
           "Situação do pedido alterada. Solicite conferência gerencial.",
         );
       concluirOperacao(op);
+      setUltimoPedidoImpressao(op.id);
       trocarModo(modo);
       setResumoPagamento(null);
       setAviso(
@@ -546,7 +549,8 @@ export default function Pdv() {
     modalDesconto ||
     modalDescontoGeral ||
     consultarEstorno ||
-    modalObservacao,
+    modalObservacao ||
+    centralImpressao,
   );
   const informarPendente = contexto?.setPedidoPendente;
   const informarBloqueio = contexto?.setOperacaoBloqueada;
@@ -1073,6 +1077,7 @@ export default function Pdv() {
       if (!pedido) {
         const r = await api.post("/pedidos", corpoDoPedido());
         setPedido(r.data);
+        setUltimoPedidoImpressao(r.data.id);
         setItens(normalizarItens(r.data.itens));
         setAviso("Pedido nº " + (r.data.id || "") + " aberto.");
       } else {
@@ -1098,6 +1103,7 @@ export default function Pdv() {
       const resposta = await api.post("/pedidos", corpoDoPedido());
 
       alvo = resposta.data;
+      setUltimoPedidoImpressao(alvo.id);
 
       setPedido(alvo);
       setItens(normalizarItens(alvo.itens));
@@ -1378,6 +1384,7 @@ export default function Pdv() {
         setItens(normalizarItens(r.data.itens));
         setResumoPagamento(resumo);
         concluirOperacao(operacao);
+        setUltimoPedidoImpressao(id);
         setFechando(false);
         setAviso(
           "Recebimento parcial registrado. Saldo: " +
@@ -1393,6 +1400,7 @@ export default function Pdv() {
       )
         throw new Error("Recebimento ainda não conciliado.");
       concluirOperacao(operacao);
+      setUltimoPedidoImpressao(id);
       setResumoPagamento(null);
       setItens([]);
       setPedido(null);
@@ -1514,60 +1522,23 @@ export default function Pdv() {
     }
   }
 
-  async function verCupom(id) {
-    const numero = id || (pedido && pedido.id) || senha;
-    if (!numero) return setErro("Lance a comanda antes de ver o cupom.");
-    setErro("");
-    try {
-      const r = await api.get("/impressora/cupom/" + numero, {
-        responseType: "text",
-      });
-      setCupom(String(r.data || ""));
-    } catch (e) {
-      setErro(mensagemErro(e));
+  function abrirDocumentos(id, setor = null) {
+    const numero = Number(id || pedido?.id || senha || ultimoPedidoImpressao);
+    if (!Number.isSafeInteger(numero) || numero <= 0) {
+      setErro("Salve o pedido antes de consultar os documentos.");
+      return;
     }
+    setCentralImpressao({ id: numero, setor });
   }
 
-  async function imprimirCupom(id) {
-    const numero = id || (pedido && pedido.id) || senha;
-    if (!numero) return setErro("Lance a comanda antes de imprimir.");
-    setErro("");
-    setOcupado(true);
-    try {
-      const r = await api.post("/impressora/imprimir/" + numero);
-      setAviso(
-        r.data && r.data.resultado ? r.data.resultado : "Cupom enviado.",
-      );
-      await verCupom(numero);
-    } catch (e) {
-      setErro(mensagemErro(e));
-    } finally {
-      setOcupado(false);
-    }
+  function verCupom(id) {
+    abrirDocumentos(id, "CAIXA");
   }
-
-  async function imprimirCozinha() {
-    const numero = (pedido && pedido.id) || senha;
-    if (!numero)
-      return setErro("Lance a comanda antes de enviar para a cozinha.");
-    setErro("");
-    setOcupado(true);
-    try {
-      const r = await api.post("/impressora/cozinha/" + numero);
-      setAviso(
-        r.data && r.data.resultado
-          ? r.data.resultado
-          : "Via da cozinha enviada.",
-      );
-      const txt = await api.get("/impressora/cozinha/" + numero, {
-        responseType: "text",
-      });
-      setCupom(String(txt.data || ""));
-    } catch (e) {
-      setErro(mensagemErro(e));
-    } finally {
-      setOcupado(false);
-    }
+  function imprimirCupom(id) {
+    abrirDocumentos(id, "CAIXA");
+  }
+  function imprimirCozinha() {
+    abrirDocumentos(null, "COZINHA");
   }
 
   const listaProdutos = useMemo(() => {
@@ -3784,6 +3755,38 @@ export default function Pdv() {
             </div>
           )}
         </section>
+      )}
+
+      {ultimoPedidoImpressao && !centralImpressao && !bloqueado && (
+        <button
+          type="button"
+          className="bc-btn"
+          style={{
+            position: "fixed",
+            right: 20,
+            bottom: 12,
+            zIndex: 90,
+            padding: "6px 10px",
+            background: "#b91c1c",
+            color: "white",
+            border: "1px solid #991b1b",
+            borderRadius: 5,
+            display: "flex",
+            gap: 6,
+            alignItems: "center",
+          }}
+          onClick={() => abrirDocumentos(ultimoPedidoImpressao)}
+        >
+          <Printer size={15} /> Documentos #{ultimoPedidoImpressao}
+        </button>
+      )}
+      {centralImpressao && (
+        <DeliveryImpressao
+          key={`${centralImpressao.id}:${centralImpressao.setor || "TODOS"}`}
+          pedidoId={centralImpressao.id}
+          tipo={centralImpressao.setor === "COZINHA" ? "COZINHA" : "CUPOM"}
+          aoFechar={() => setCentralImpressao(null)}
+        />
       )}
 
       {delivery && impressaoDelivery && (

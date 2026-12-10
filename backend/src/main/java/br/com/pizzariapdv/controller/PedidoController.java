@@ -5,6 +5,7 @@ import br.com.pizzariapdv.repository.*;
 import br.com.pizzariapdv.security.EmpresaAtual;
 import br.com.pizzariapdv.service.BloqueioFinanceiroService;
 import br.com.pizzariapdv.service.ReservaEstoqueService;
+import br.com.pizzariapdv.service.ImpressaoAutomaticaService;
 
 import jakarta.persistence.EntityManager;
 
@@ -22,6 +23,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/pedidos")
@@ -58,6 +60,9 @@ public class PedidoController {
     private final EntityManager entityManager;
     private final BloqueioFinanceiroService bloqueioFinanceiroService;
     private final ReservaEstoqueService reservaEstoqueService;
+
+    @jakarta.annotation.Resource
+    private ImpressaoAutomaticaService impressaoAutomaticaService;
 
     public PedidoController(
             ClienteRepository clienteRepository,
@@ -217,6 +222,8 @@ public class PedidoController {
 
         ocuparMesa(salvo);
 
+        impressaoAutomaticaService.registrarNovoPedido(salvo);
+
         return ResponseEntity.ok(salvo);
     }
 
@@ -315,6 +322,9 @@ public class PedidoController {
         Pedido salvo = pedidoRepository.saveAndFlush(pedido);
 
         reservaEstoqueService.sincronizarReservas(empresa, salvo.getId());
+
+        impressaoAutomaticaService.registrarNovoItem(
+                salvo, item, montarComandaNovoItem(salvo, item));
 
         return ResponseEntity.ok(salvo);
     }
@@ -486,6 +496,20 @@ public class PedidoController {
                 + " | Valor: " + item.getTotal()
                 + " | Motivo: " + motivoFinal);
 
+        String comandaCancelamento =
+                "COZINHA - CANCELAMENTO DE ITEM\n"
+                + "================================\n"
+                + "NAO PREPARAR ESTE ITEM\n"
+                + "MOTIVO: " + motivoFinal + "\n\n"
+                + montarComandaNovoItem(pedido, item)
+                        .replace("COZINHA - NOVO ITEM\n", "")
+                        .replace("PREPARAR SOMENTE ESTE LANCAMENTO\n", "");
+
+        impressaoAutomaticaService.registrarDocumento(
+                pedido, "CANCELAMENTO_ITEM", "COZINHA",
+                "PEDIDO:" + pedido.getId() + ":ITEM:" + item.getId() + ":CANCELAMENTO",
+                comandaCancelamento, 1);
+
         pedido.getItens().remove(item);
 
         pedido.recalcularTotais();
@@ -561,6 +585,24 @@ public class PedidoController {
         liberarMesaSeDisponivel(
                 mesaAnterior,
                 empresa);
+
+        String origem = mesaAnterior == null
+                ? "SEM MESA"
+                : String.valueOf(buscarMesa(mesaAnterior, empresa).getNumero());
+        String destino = String.valueOf(buscarMesa(novaMesaId, empresa).getNumero());
+        String avisoTransferencia = "COZINHA - TRANSFERENCIA DE MESA\n"
+                + "================================\n"
+                + "PEDIDO N. " + salvo.getId() + "\n"
+                + "ORIGEM: " + origem + "\n"
+                + "DESTINO: " + destino + "\n"
+                + "DATA: " + LocalDateTime.now() + "\n"
+                + "ATUALIZAR DESTINO DO PEDIDO\n"
+                + "NAO DUPLICAR O PREPARO\n";
+
+        impressaoAutomaticaService.registrarDocumento(
+                salvo, "TRANSFERENCIA_MESA", "COZINHA",
+                "PEDIDO:" + salvo.getId() + ":TRANSFERENCIA:" + UUID.randomUUID(),
+                avisoTransferencia, 1);
 
         return ResponseEntity.ok(salvo);
     }
@@ -652,7 +694,9 @@ public class PedidoController {
         }
         pedido.setEntregadorId(dados.entregadorId());
         pedido.setDespachadoEm(LocalDateTime.now());
-        return ResponseEntity.ok(pedidoRepository.save(pedido));
+        Pedido salvo = pedidoRepository.saveAndFlush(pedido);
+        impressaoAutomaticaService.registrarDespacho(salvo);
+        return ResponseEntity.ok(salvo);
     }
 
     @PatchMapping("/{id}/entrega")
@@ -748,6 +792,21 @@ public class PedidoController {
         liberarMesaSeDisponivel(
                 salvo.getMesaId(),
                 salvo.getEmpresaId());
+
+        String avisoCancelamento = "COZINHA - PEDIDO CANCELADO\n"
+                + "================================\n"
+                + "PEDIDO N. " + salvo.getId() + "\n"
+                + "TIPO: " + salvo.getTipo() + "\n"
+                + (salvo.getMesaId() == null ? "" : "MESA: "
+                    + buscarMesa(salvo.getMesaId(), salvo.getEmpresaId()).getNumero() + "\n")
+                + "DATA: " + LocalDateTime.now() + "\n"
+                + "INTERROMPER O PREPARO DESTE PEDIDO\n"
+                + "CANCELAMENTO TOTAL\n";
+
+        impressaoAutomaticaService.registrarDocumento(
+                salvo, "CANCELAMENTO_PEDIDO", "COZINHA",
+                "PEDIDO:" + salvo.getId() + ":CANCELAMENTO",
+                avisoCancelamento, 1);
 
         return ResponseEntity.ok(salvo);
     }
@@ -1339,6 +1398,56 @@ public class PedidoController {
                 observacao.isBlank()
                         ? registro
                         : observacao + "\n" + registro);
+    }
+
+    private String montarComandaNovoItem(Pedido pedido, ItemPedido item) {
+        Long empresa = pedido.getEmpresaId();
+        StringBuilder texto = new StringBuilder();
+        texto.append("COZINHA - NOVO ITEM\n");
+        texto.append("================================\n");
+        texto.append("PEDIDO N. ").append(pedido.getId()).append("\n");
+        texto.append("TIPO: ").append(pedido.getTipo()).append("\n");
+        if (pedido.getMesaId() != null) {
+            Mesa mesa = buscarMesa(pedido.getMesaId(), empresa);
+            texto.append("MESA: ").append(mesa.getNumero()).append("\n");
+        }
+        texto.append("--------------------------------\n");
+        String nomeProduto = produtoRepository
+                .findByIdAndEmpresaId(item.getProdutoId(), empresa)
+                .map(Produto::getNome).orElse("Produto #" + item.getProdutoId());
+        texto.append(item.getQuantidade()).append("x ").append(nomeProduto).append("\n");
+        if (item.getTamanhoId() != null) {
+            tamanhoRepository.findById(item.getTamanhoId())
+                    .filter(t -> empresa.equals(t.getEmpresaId()))
+                    .ifPresent(t -> texto.append("TAMANHO: ").append(t.getNome()).append("\n"));
+        }
+        if (item.getSabores() != null && !item.getSabores().isEmpty()) {
+            texto.append("\nSABORES:\n");
+            for (ItemSabor registro : item.getSabores()) {
+                Sabor sabor = entityManager.find(Sabor.class, registro.getSaborId());
+                if (sabor != null && empresa.equals(sabor.getEmpresaId())) {
+                    texto.append("- ").append(sabor.getNome()).append(" (")
+                            .append(registro.getFracao().multiply(BigDecimal.valueOf(100))
+                                    .stripTrailingZeros().toPlainString()).append("%)\n");
+                }
+            }
+        }
+        if (item.getAdicionais() != null && !item.getAdicionais().isEmpty()) {
+            texto.append("\nADICIONAIS / BORDAS:\n");
+            for (ItemAdicional registro : item.getAdicionais()) {
+                adicionalRepository.findById(registro.getAdicionalId())
+                        .filter(a -> empresa.equals(a.getEmpresaId()))
+                        .ifPresent(a -> texto.append("+ ").append(registro.getQuantidade())
+                                .append("x ").append(a.getNome()).append("\n"));
+            }
+        }
+        if (item.getObservacao() != null && !item.getObservacao().isBlank()) {
+            texto.append("\nATENCAO:\n").append(item.getObservacao()).append("\n");
+        }
+        texto.append("--------------------------------\n");
+        texto.append("PREPARAR SOMENTE ESTE LANCAMENTO\n");
+        texto.append("================================\n");
+        return texto.toString();
     }
 
     // =====================================================

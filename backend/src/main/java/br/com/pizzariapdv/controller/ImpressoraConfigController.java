@@ -1,6 +1,9 @@
 package br.com.pizzariapdv.controller;
 
-import br.com.pizzariapdv.config.ImpressoraConfig;
+import br.com.pizzariapdv.model.ConfiguracaoImpressao;
+import br.com.pizzariapdv.security.EmpresaAtual;
+import br.com.pizzariapdv.service.ConfiguracaoImpressaoService;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
@@ -8,7 +11,6 @@ import org.springframework.web.bind.annotation.*;
 
 import javax.print.PrintService;
 import javax.print.PrintServiceLookup;
-import java.io.IOException;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -17,26 +19,33 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/impressora")
+@PreAuthorize("hasRole('ADMIN')")
 public class ImpressoraConfigController {
 
     private static final Logger log =
             LoggerFactory.getLogger(ImpressoraConfigController.class);
 
-    private final ImpressoraConfig config;
+    private final ConfiguracaoImpressaoService configuracoes;
+    private final EmpresaAtual empresaAtual;
 
-    public ImpressoraConfigController(ImpressoraConfig config) {
-        this.config = config;
+    public ImpressoraConfigController(ConfiguracaoImpressaoService configuracoes,
+                                     EmpresaAtual empresaAtual) {
+        this.configuracoes = configuracoes;
+        this.empresaAtual = empresaAtual;
     }
-
-    // =========================================================
-    // CONSULTAR CONFIGURACAO
-    // =========================================================
 
     @GetMapping("/config")
     public Map<String, Object> atual() {
-        synchronized (config) {
-            return montarResposta();
-        }
+        ConfiguracaoImpressao config = configuracoes.resolver(
+                empresaAtual.idObrigatorio(), "GERAL");
+        Map<String, Object> resposta = new LinkedHashMap<>();
+        resposta.put("modo", config.getModo().toUpperCase(Locale.ROOT));
+        resposta.put("nome", config.getNomeImpressora());
+        resposta.put("ip", config.getIp());
+        resposta.put("porta", config.getPorta());
+        resposta.put("larguraBobina", config.getLarguraBobina());
+        resposta.put("larguraCaracteres", config.getLarguraCaracteres());
+        return resposta;
     }
 
     // =========================================================
@@ -87,201 +96,11 @@ public class ImpressoraConfigController {
         return resposta;
     }
 
-    // =========================================================
-    // SALVAR CONFIGURACAO
-    // =========================================================
-
+    // A configuracao global antiga nao pode mais ser alterada.
     @PostMapping("/config")
-    public ResponseEntity<?> salvar(
-            @RequestBody Map<String, Object> corpo) {
-
-        synchronized (config) {
-
-            String modoAnterior = config.getModo();
-            String nomeAnterior = config.getNome();
-            String ipAnterior = config.getIp();
-            Integer portaAnterior = config.getPorta();
-            Integer larguraAnterior = config.getLarguraBobina();
-
-            try {
-
-                String modo = texto(corpo, "modo");
-
-                if (modo == null || modo.isBlank()) {
-                    throw new IllegalArgumentException(
-                            "Informe o modo de impressao."
-                    );
-                }
-
-                String nome = corpo.containsKey("nome")
-                        ? texto(corpo, "nome")
-                        : nomeAnterior;
-
-                String ip = corpo.containsKey("ip")
-                        ? texto(corpo, "ip")
-                        : ipAnterior;
-
-                Integer porta = numero(
-                        corpo, "porta", portaAnterior
-                );
-
-                Integer largura = numero(
-                        corpo, "larguraBobina", larguraAnterior
-                );
-
-                config.setModo(modo);
-                config.setNome(nome);
-                config.setIp(ip);
-                config.setPorta(porta);
-                config.setLarguraBobina(largura);
-
-                config.validarConfiguracao();
-                config.salvar();
-
-                Map<String, Object> resposta = montarResposta();
-
-                resposta.put(
-                        "mensagem",
-                        "Configuracao salva com sucesso."
-                );
-
-                return ResponseEntity.ok(resposta);
-
-            } catch (IllegalArgumentException e) {
-
-                restaurar(
-                        modoAnterior,
-                        nomeAnterior,
-                        ipAnterior,
-                        portaAnterior,
-                        larguraAnterior
-                );
-
-                return ResponseEntity.badRequest().body(
-                        Map.of(
-                                "erro",
-                                e.getMessage() == null
-                                        ? "Configuracao invalida."
-                                        : e.getMessage()
-                        )
-                );
-
-            } catch (IOException e) {
-
-                restaurar(
-                        modoAnterior,
-                        nomeAnterior,
-                        ipAnterior,
-                        portaAnterior,
-                        larguraAnterior
-                );
-
-                log.error(
-                        "Falha ao salvar configuracao da impressora.",
-                        e
-                );
-
-                return ResponseEntity.internalServerError().body(
-                        Map.of(
-                                "erro",
-                                "Nao foi possivel salvar a configuracao."
-                        )
-                );
-            }
-        }
-    }
-
-    // =========================================================
-    // RESTAURAR CONFIGURACAO ANTERIOR
-    // =========================================================
-
-    private void restaurar(
-            String modo,
-            String nome,
-            String ip,
-            Integer porta,
-            Integer largura) {
-
-        config.setModo(modo);
-        config.setNome(nome);
-        config.setIp(ip);
-        config.setPorta(porta);
-        config.setLarguraBobina(largura);
-    }
-
-    // =========================================================
-    // RESPOSTA PADRONIZADA
-    // =========================================================
-
-    private Map<String, Object> montarResposta() {
-
-        Map<String, Object> resposta = new LinkedHashMap<>();
-
-        resposta.put(
-                "modo",
-                config.getModo().toUpperCase(Locale.ROOT)
-        );
-
-        resposta.put("nome", config.getNome());
-        resposta.put("ip", config.getIp());
-        resposta.put("porta", config.getPorta());
-        resposta.put("larguraBobina", config.getLarguraBobina());
-        resposta.put(
-                "larguraCaracteres",
-                config.getLarguraCaracteres()
-        );
-
-        return resposta;
-    }
-
-    // =========================================================
-    // VALIDACAO DOS CAMPOS
-    // =========================================================
-
-    private String texto(
-            Map<String, Object> corpo,
-            String chave) {
-
-        Object valor = corpo.get(chave);
-
-        if (valor == null) {
-            return null;
-        }
-
-        if (!(valor instanceof String)) {
-            throw new IllegalArgumentException(
-                    "Campo invalido: " + chave
-            );
-        }
-
-        return ((String) valor).trim();
-    }
-
-    private Integer numero(
-            Map<String, Object> corpo,
-            String chave,
-            Integer padrao) {
-
-        if (!corpo.containsKey(chave)) {
-            return padrao;
-        }
-
-        Object valor = corpo.get(chave);
-
-        if (valor == null) {
-            return padrao;
-        }
-
-        try {
-            return Integer.valueOf(
-                    String.valueOf(valor).trim()
-            );
-
-        } catch (NumberFormatException e) {
-
-            throw new IllegalArgumentException(
-                    "Valor numerico invalido: " + chave
-            );
-        }
+    public ResponseEntity<?> salvar() {
+        return ResponseEntity.status(410).body(Map.of(
+                "erro", "Utilize a configuracao de impressoras por setor.",
+                "endpoint", "/api/impressora/configuracao/GERAL"));
     }
 }

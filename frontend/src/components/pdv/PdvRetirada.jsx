@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { createPortal } from "react-dom";
 import api from "../../services/api";
+import DeliveryImpressao from "./DeliveryImpressao";
 import "../../styles/pdv-retirada.css";
 
 const moeda = (v) =>
@@ -31,7 +32,6 @@ export default function PdvRetirada({
   aoEntregar,
   aoEstornar,
   aoConsultarEstorno,
-  aoImprimir,
 }) {
   const [aba, setAba] = useState("FILA");
   const [historico, setHistorico] = useState([]);
@@ -41,61 +41,13 @@ export default function PdvRetirada({
   const [detalhe, setDetalhe] = useState(null);
   const [erroDetalhe, setErroDetalhe] = useState("");
   const [cupom, setCupom] = useState(null);
-  const [erroCupom, setErroCupom] = useState("");
-  const [carregandoCupom, setCarregandoCupom] = useState(false);
-  const seqCupom = useRef(0);
-  async function visualizarCupom(id) {
-    const seq = ++seqCupom.current;
+  function visualizarCupom(id) {
     fecharDetalhes();
-    setCupom({ id, texto: null });
-    setErroCupom("");
-    setCarregandoCupom(true);
-    try {
-      const r = await api.get(`/impressora/cupom/${id}`, {
-        responseType: "text",
-      });
-      if (typeof r.data !== "string" || !r.data.trim()) throw new Error();
-      if (seq === seqCupom.current) setCupom({ id, texto: r.data });
-    } catch {
-      if (seq === seqCupom.current)
-        setErroCupom("Não foi possível consultar o cupom.");
-    } finally {
-      if (seq === seqCupom.current) setCarregandoCupom(false);
-    }
+    setCupom(id);
   }
   function fecharCupom() {
-    ++seqCupom.current;
     setCupom(null);
-    setCarregandoCupom(false);
   }
-  function imprimirNavegador() {
-    if (!cupom?.texto) return;
-    const janela = window.open("", "_blank", "width=520,height=720");
-    if (!janela) {
-      setErroCupom("Permita janelas pop-up para imprimir.");
-      return;
-    }
-    janela.opener = null;
-    const doc = janela.document;
-    doc.title = `Cupom #${cupom.id}`;
-    const css = doc.createElement("style");
-    css.textContent =
-      "@page{margin:4mm} body{margin:0;color:#000;background:#fff} pre{font:11px monospace;white-space:pre-wrap;overflow-wrap:anywhere;width:72mm;max-width:100%;margin:0 auto}";
-    doc.head.appendChild(css);
-    const pre = doc.createElement("pre");
-    pre.textContent = cupom.texto;
-    doc.body.appendChild(pre);
-    janela.focus();
-    janela.print();
-  }
-  useEffect(() => {
-    if (!cupom) return;
-    const f = (e) => {
-      if (e.key === "Escape") fecharCupom();
-    };
-    document.addEventListener("keydown", f);
-    return () => document.removeEventListener("keydown", f);
-  }, [cupom]);
   const sequencia = useRef(0);
   async function abrirDetalhes(p) {
     const seq = ++sequencia.current;
@@ -433,16 +385,15 @@ export default function PdvRetirada({
                           >
                             Detalhes
                           </button>
-                          {aoImprimir &&
-                            (p.status === "FINALIZADO" || aba === "FILA") && (
-                              <button
-                                type="button"
-                                disabled={ocupado}
-                                onClick={() => visualizarCupom(p.id)}
-                              >
-                                Cupom
-                              </button>
-                            )}
+                          {p.id != null && (
+                            <button
+                              type="button"
+                              disabled={ocupado}
+                              onClick={() => visualizarCupom(p.id)}
+                            >
+                              Documentos
+                            </button>
+                          )}
                           {aba === "FILA" && (
                             <button
                               type="button"
@@ -516,59 +467,14 @@ export default function PdvRetirada({
           </footer>
         </div>
       </div>
-      {cupom &&
+      {cupom != null &&
         createPortal(
-          <div className="prt-order-overlay">
-            <section
-              className="prt-order-dialog prt-cupom-dialog"
-              role="dialog"
-              aria-modal="true"
-              aria-label="Visualização do cupom"
-            >
-              <header className="prt-order-header">
-                <div>
-                  <small>COMPROVANTE</small>
-                  <h2>Cupom #{cupom.id}</h2>
-                </div>
-                <button autoFocus onClick={fecharCupom}>
-                  Fechar ×
-                </button>
-              </header>
-              <div className="prt-order-content">
-                {erroCupom && <p role="alert">{erroCupom}</p>}
-                {carregandoCupom ? (
-                  <p>Consultando cupom…</p>
-                ) : cupom.texto ? (
-                  <pre className="prt-cupom-paper">{cupom.texto.trimEnd()}</pre>
-                ) : (
-                  <button onClick={() => visualizarCupom(cupom.id)}>
-                    Tentar novamente
-                  </button>
-                )}
-              </div>
-              <footer className="prt-order-footer">
-                <div>
-                  <small>
-                    Selecione a impressora no navegador ou use o equipamento
-                    configurado.
-                  </small>
-                </div>
-                <div>
-                  <button disabled={!cupom.texto} onClick={imprimirNavegador}>
-                    Imprimir / PDF
-                  </button>
-                  {aoImprimir && (
-                    <button
-                      disabled={ocupado || !cupom.texto}
-                      onClick={() => executar(() => aoImprimir(cupom.id))}
-                    >
-                      Impressão direta
-                    </button>
-                  )}
-                </div>
-              </footer>
-            </section>
-          </div>,
+          <DeliveryImpressao
+            key={cupom}
+            pedidoId={cupom}
+            tipo="CUPOM"
+            aoFechar={fecharCupom}
+          />,
           document.body,
         )}
       {selecionado &&
@@ -687,15 +593,14 @@ export default function PdvRetirada({
                   <strong>{moeda(detalhe?.total ?? selecionado.total)}</strong>
                 </div>
                 <div>
-                  {aoImprimir &&
-                    (selecionado.status === "FINALIZADO" || aba === "FILA") && (
-                      <button
-                        disabled={ocupado}
-                        onClick={() => visualizarCupom(selecionado.id)}
-                      >
-                        Visualizar cupom
-                      </button>
-                    )}
+                  {selecionado.id != null && (
+                    <button
+                      disabled={ocupado}
+                      onClick={() => visualizarCupom(selecionado.id)}
+                    >
+                      Documentos de impressão
+                    </button>
+                  )}
                   <button onClick={fecharDetalhes}>Voltar</button>
                 </div>
               </footer>

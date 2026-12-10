@@ -58,6 +58,9 @@ public class PagamentoService {
     private final ReservaEstoqueService reservaEstoqueService;
     private final EmpresaAtual empresaAtual;
 
+    @jakarta.annotation.Resource
+    private ImpressaoAutomaticaService impressaoAutomaticaService;
+
     public PagamentoService(
             PagamentoRepository pagamentoRepository,
             PedidoRepository pedidoRepository,
@@ -267,6 +270,9 @@ public class PagamentoService {
             pagamento.setPagoEm(agora);
             registros.add(pagamento);
         }
+        // Persistir explicitamente e utilizar as instancias gerenciadas retornadas.
+        // Assim os identificadores existem antes de registrar o comprovante.
+        registros = pagamentoRepository.saveAllAndFlush(registros);
         pedido.getPagamentos().addAll(registros);
         if (quitado) {
             pedido.setStatus("FINALIZADO");
@@ -285,7 +291,62 @@ public class PagamentoService {
             reservaEstoqueService.liberarReservas(empresaId, pedidoId);
             mesaLiberada = liberarMesa(pedido);
         }
+        registrarComprovante(pedido, registros, totalOperacao,
+                saldoConfirmado, quitado, agora, usuarioId);
         return resposta(pedido, registros, movimentacoes, mesaLiberada, false);
+    }
+
+    // Comprovante da operacao financeira, registrado na mesma transacao.
+    private void registrarComprovante(Pedido pedido, List<Pagamento> registros,
+            BigDecimal totalOperacao, BigDecimal saldoConfirmado,
+            boolean quitado, LocalDateTime agora, Long usuarioId) {
+
+        StringBuilder texto = new StringBuilder();
+        texto.append(quitado ? "COMPROVANTE DE PAGAMENTO\n" : "COMPROVANTE DE PAGAMENTO PARCIAL\n");
+        texto.append("DOCUMENTO NAO FISCAL\n");
+        texto.append("================================\n");
+        texto.append("Pedido N. ").append(pedido.getId()).append('\n');
+        texto.append("Empresa: ").append(pedido.getEmpresaId()).append('\n');
+        texto.append("Tipo: ").append(pedido.getTipo()).append('\n');
+        texto.append("Data: ").append(agora.format(java.time.format.DateTimeFormatter
+                .ofPattern("dd/MM/yyyy HH:mm:ss"))).append('\n');
+        texto.append("Operador: ").append(usuarioId).append('\n');
+        if (pedido.getMesaId() != null) {
+            mesaRepository.findById(pedido.getMesaId())
+                    .filter(m -> pedido.getEmpresaId().equals(m.getEmpresaId()))
+                    .ifPresent(m -> texto.append("Mesa: ").append(m.getNumero()).append('\n'));
+        }
+        if (pedido.getClienteNome() != null && !pedido.getClienteNome().isBlank()) {
+            texto.append("Cliente: ").append(pedido.getClienteNome()).append('\n');
+        }
+        texto.append("--------------------------------\n");
+        BigDecimal troco = ZERO;
+        for (Pagamento registro : registros) {
+            texto.append(registro.getForma()).append(": ")
+                    .append(formatarComprovante(registro.getValor())).append('\n');
+            troco = troco.add(registro.getTroco());
+        }
+        texto.append("--------------------------------\n");
+        texto.append("Total pedido: ").append(formatarComprovante(pedido.getTotal())).append('\n');
+        texto.append("Recebido nesta operacao: ").append(formatarComprovante(totalOperacao.add(troco))).append('\n');
+        texto.append("Troco: ").append(formatarComprovante(troco)).append('\n');
+        texto.append("Pagamento liquido: ").append(formatarComprovante(totalOperacao)).append('\n');
+        texto.append("Total pago liquido: ").append(formatarComprovante(saldoConfirmado)).append('\n');
+        texto.append("Saldo pendente: ").append(formatarComprovante(pedido.getTotal().subtract(saldoConfirmado))).append('\n');
+        texto.append(quitado ? "PEDIDO QUITADO\n" : "PAGAMENTO PARCIAL - SALDO EM ABERTO\n");
+        texto.append("================================\n");
+        Long primeiroPagamentoId = registros.get(0).getId();
+        if (primeiroPagamentoId == null) {
+            throw new IllegalStateException("Pagamento sem identificador apos persistencia.");
+        }
+        impressaoAutomaticaService.registrarDocumento(pedido,
+                quitado ? "COMPROVANTE_PAGAMENTO" : "COMPROVANTE_PARCIAL",
+                "CAIXA", "PEDIDO:" + pedido.getId() + ":PAGAMENTO:" + primeiroPagamentoId,
+                texto.toString(), 2);
+    }
+
+    private String formatarComprovante(BigDecimal valor) {
+        return "R$ " + valor.setScale(2, RoundingMode.HALF_UP).toPlainString().replace('.', ',');
     }
 
     private Map<String, Object> resposta(Pedido pedido, List<Pagamento> registros,
