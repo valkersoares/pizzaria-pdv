@@ -249,8 +249,8 @@
 
 .ui-button-perigo {
   --ui-button-fundo: var(--ds-danger-soft);
-  --ui-button-fundo-hover: rgba(239, 68, 68, 0.18);
-  --ui-button-fundo-active: rgba(239, 68, 68, 0.25);
+  --ui-button-fundo-hover: rgba(66,78,94,0.18);
+  --ui-button-fundo-active: rgba(66,78,94,0.25);
   --ui-button-cor: var(--ds-danger-text);
   --ui-button-borda: var(--ds-danger-border);
 }
@@ -1359,8 +1359,8 @@
   --ds-success-soft: #dcfce7;
   --ds-success-border: #bbf7d0;
   --ds-danger-text: #b91c1c;
-  --ds-danger-soft: #fef2f2;
-  --ds-danger-border: #fecaca;
+  --ds-danger-soft: #f6f7f9;
+  --ds-danger-border: #cdd4dc;
   --ds-warning-text: #92400e;
   --ds-warning-soft: #fffbeb;
   --ds-warning-border: #fde68a;
@@ -1371,10 +1371,10 @@
   --ds-purple-soft: #f3e8ff;
   --ds-purple-border: #e9d5ff;
   --ds-orange-text: #9a3412;
-  --ds-orange-soft: #fff7ed;
+  --ds-orange-soft: #f6f7f9;
   --ds-orange-border: #fed7aa;
   --ds-cyan-text: #155e75;
-  --ds-cyan-soft: #ecfeff;
+  --ds-cyan-soft: #f6f7f9;
   --ds-cyan-border: #a5f3fc;
   color-scheme: light;
 }

@@ -1,0 +1,54 @@
+.cr-painel{display:flex;flex-direction:column;min-height:0;flex:1;color:#193239;background:#fff;font:14px/1.35 "Segoe UI",sans-serif}
+.cr-painel header,.cr-busca,.cr-filtros label,.central-fases,.central-acoes {display:flex;align-items:center;gap:6px}
+.cr-painel header{justify-content:space-between;padding:10px 12px;border-bottom:1px solid #d7dfe2;font-size:15px}
+.cr-painel header span,.cr-linha small{font-size:12px;color:#55696e;font-weight:400;display:block}
+.cr-filtros{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;padding:9px 10px;background:#f5f8f9;border-bottom:1px solid #dbe3e6}
+.cr-filtros label{font-size:12px;white-space:nowrap}
+.cr-filtros input[type=checkbox]{width:15px;height:15px;accent-color:#901923}
+.cr-busca,.cr-filtros select{font:13px "Segoe UI",sans-serif;color:#244249;background:white;border:1px solid #ccd8db;border-radius:6px;min-height:34px;min-width:0;padding:0 8px}
+.cr-busca{grid-column:1/-1}
+.cr-busca:focus-within{outline:2px solid #ba202b}
+.pdv .cr-busca input{flex:1;min-width:0;height:34px;outline:0;box-shadow:none;background:white;border:0;padding:0;font:14px "Segoe UI",sans-serif;color:#20333b}
+.cr-busca kbd{padding:2px 5px;border:1px solid #dae3e6;border-radius:4px;color:#57666e}
+.cr-busca button,.cr-lista p button{background:white;color:#901923;border:0;cursor:pointer}
+.cr-lista{overflow:auto;min-height:0;flex:1}
+.cr-lista p{padding:14px}
+.pdv .cr-linha{width:100%;display:flex;align-items:center;gap:8px;text-align:left;background:white;padding:9px 11px;color:#17333a;border:0;border-bottom:1px solid #e1e7ea;cursor:pointer;font:inherit;border-radius:0}
+.cr-linha>span{flex:1;overflow-wrap:anywhere}
+.cr-linha b{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cr-linha em{font:600 11px "Segoe UI";background:#ebf4f8;color:#295574;padding:3px 5px;border-radius:5px}
+.cr-linha svg{background:#f6f7f9;color:#901923;padding:5px;width:28px;height:28px;border-radius:6px;flex:none}
+.pdv .cr-linha:not(:disabled):hover{background:#f6f7f9}
+.pdv .cr-linha:disabled{opacity:.65;cursor:not-allowed}
+.pdv.pdv-delivery .dl-catalogo:has(.cr-painel){padding:0;display:flex;flex-direction:column;min-height:0}
+.pdv.pdv-delivery{--dl-accent:#901923}
+.pdv.pdv-delivery .dl-toolbar nav button[aria-pressed=true],.pdv.pdv-delivery .central-fases button[aria-pressed=true],.pdv.pdv-delivery .central-acoes button:nth-child(2){background:#901923;color:white;border-color:#901923}
+.pdv.pdv-delivery .dl-toolbar nav button:last-child:not([aria-pressed=true]){color:#901923;border-color:#e2e6eb;background:#f6f7f9}
+.central-fases,.central-acoes{flex-wrap:wrap}
+.pdv.pdv-delivery .central-fases button,.pdv.pdv-delivery .central-acoes button{background:white;color:#324851;border:1px solid #d4dee1;font-size:13px;min-height:32px;padding:5px 9px;border-radius:6px}
+.central-fases b{margin-left:4px}
+.pdv.pdv-delivery .central-acoes button:nth-child(3){color:#a43131}
+.central-cab,.central-linha{display:grid;grid-template-columns:70px minmax(150px,1fr) 85px 105px 100px 235px;align-items:center;gap:8px;padding:12px;border-bottom:1px solid #dce4e7;font:14px/1.4 "Segoe UI",sans-serif;color:#203941;font-variant-numeric:tabular-nums}
+.central-linha:hover{background:#f6f7f9}
+.central-cab{position:sticky;top:0;background:#eff4f6;font-size:12px;font-weight:650;color:#435866;z-index:1}
+.central-linha small{display:block;color:#546574;overflow-wrap:anywhere}
+.central-etapa{justify-self:start;padding:4px 8px;border-radius:5px;background:#e9f1fa;color:#2e5473;font-size:12px;font-weight:650}
+.central-etapa[data-etapa=EM_PREPARO]{background:#fff1d3;color:#855008}
+.central-etapa[data-etapa=PRONTO]{background:#f6f7f9;color:#901923}
+.central-etapa[data-etapa=EM_ENTREGA]{background:#edeafa;color:#584484}
+.prt-work .prt-table-scroll tr[data-demora=true] td:first-child {box-shadow:inset 4px 0 #c28019}
+.prt-work .prt-toolbar{flex-wrap:wrap}
+@media(min-width:1000px){.pdv.pdv-delivery .dl-workspace{grid-template-columns:minmax(0,65fr) minmax(310px,35fr)}}
+@media(max-width:1150px){
+.central-cab{display:none}
+.central-linha{grid-template-columns:auto minmax(0,1fr) auto}
+.central-linha>div:nth-child(2){overflow-wrap:anywhere}
+.central-acoes{grid-column:1/-1}
+}
+@media(max-width:760px){
+.pdv.pdv-delivery .dl-catalogo:has(.cr-painel){height:450px;min-height:320px}
+.cr-lista{max-height:48dvh}
+.cr-linha em{display:none}
+.pdv.pdv-delivery .dl-toolbar nav{display:flex;flex-wrap:wrap}
+.central-linha{padding:9px 3px;font-size:13px}
+}

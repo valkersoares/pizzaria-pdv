@@ -67,6 +67,7 @@ export default function Mesas() {
   const [numero, setNumero] = useState("");
   const [capacidade, setCapacidade] = useState("4");
   const [status, setStatus] = useState("LIVRE");
+  const janela = useRef(null);
   const [editando, setEditando] = useState(null);
 
   const [erro, setErro] = useState("");
@@ -76,6 +77,7 @@ export default function Mesas() {
   const [carregando, setCarregando] = useState(true);
   const [atualizando, setAtualizando] = useState(false);
 
+  const [ordemMesa,setOrdemMesa] = useState("numero");
   const [filtro, setFiltro] = useState("TODAS");
   const [pesquisa, setPesquisa] = useState("");
   const [ultimaAtualizacao, setUltimaAtualizacao] = useState(null);
@@ -258,7 +260,7 @@ export default function Mesas() {
   );
 
   const percentualOcupacao =
-    totalMesas > 0 ? Math.round((mesasOcupadas / totalMesas) * 100) : 0;
+    totalMesas > 0 ? (100 * mesasOcupadas / totalMesas).toLocaleString("pt-BR",{maximumFractionDigits:1}) : 0;
 
   // ==================================================
   // FILTROS
@@ -268,10 +270,13 @@ export default function Mesas() {
     const correspondeStatus =
       filtro === "TODAS" || statusDaMesa(mesa) === filtro;
 
-    const correspondePesquisa = String(mesa.numero).includes(pesquisa.trim());
+    const termo = pesquisa.trim();
+    const correspondePesquisa = termo.startsWith("#")
+      ? pedidosDaMesa(mesa).some(pedido => String(pedido.id).startsWith(termo.slice(1)))
+      : String(mesa.numero).includes(termo);
 
     return correspondeStatus && correspondePesquisa;
-  });
+  }).sort((a,b)=> (ordemMesa==="consumo" ? consumoDaMesa(b)-consumoDaMesa(a) : ordemMesa==="lugares" ? b.capacidade-a.capacidade : 0) || a.numero-b.numero);
 
   // ==================================================
   // FORMULARIO
@@ -281,6 +286,7 @@ export default function Mesas() {
     setNumero("");
     setCapacidade("4");
     setStatus("LIVRE");
+    janela.current?.close();
     setEditando(null);
   }
 
@@ -289,6 +295,7 @@ export default function Mesas() {
       return;
     }
 
+    janela.current.showModal();
     setEditando(mesa);
     setNumero(String(mesa.numero || ""));
     setCapacidade(String(mesa.capacidade || "4"));
@@ -517,6 +524,8 @@ export default function Mesas() {
           </p>
         </div>
 
+        <div className="gm-acoes">
+        {gerencial && <button className="botao" type="button" disabled={ocupado} onClick={()=>{limparFormulario();setErro("");setAviso("");janela.current.showModal()}}>+ Nova mesa</button>}
         <button
           type="button"
           className="botao botao-claro"
@@ -524,7 +533,7 @@ export default function Mesas() {
           onClick={() => carregar(true)}
         >
           {atualizando ? "Atualizando..." : "Atualizar mesas"}
-        </button>
+        </button></div>
       </div>
 
       {erro && (
@@ -542,25 +551,25 @@ export default function Mesas() {
       {/* INDICADORES */}
 
       <div className="mesas-indicadores">
-        <div className="cartao mesas-indicador">
+        <button type="button" aria-pressed={filtro==="TODAS"} onClick={()=>{setPesquisa("");setFiltro("TODAS")}} className="cartao mesas-indicador">
           <span>Total de mesas</span>
           <strong>{totalMesas}</strong>
-        </div>
+        </button>
 
-        <div className="cartao mesas-indicador">
+        <button type="button" aria-pressed={filtro==="LIVRE"} onClick={()=>{setPesquisa("");setFiltro("LIVRE")}} className="cartao mesas-indicador">
           <span>Mesas livres</span>
           <strong className="mesas-valor-verde">{mesasLivres}</strong>
-        </div>
+        </button>
 
-        <div className="cartao mesas-indicador">
+        <button type="button" aria-pressed={filtro==="OCUPADA"} onClick={()=>{setPesquisa("");setFiltro("OCUPADA")}} className="cartao mesas-indicador">
           <span>Mesas ocupadas</span>
           <strong className="mesas-valor-vermelho">{mesasOcupadas}</strong>
-        </div>
+        </button>
 
-        <div className="cartao mesas-indicador">
+        <button type="button" aria-pressed={filtro==="RESERVADA"} onClick={()=>{setPesquisa("");setFiltro("RESERVADA")}} className="cartao mesas-indicador">
           <span>Mesas reservadas</span>
           <strong className="mesas-valor-amarelo">{mesasReservadas}</strong>
-        </div>
+        </button>
 
         <div className="cartao mesas-indicador">
           <span>Taxa de ocupação</span>
@@ -578,7 +587,9 @@ export default function Mesas() {
       {/* CADASTRO ADMINISTRATIVO */}
 
       {gerencial && (
+        <dialog ref={janela} className="gm-dialog" aria-label="Cadastro de mesa" onCancel={e=>{e.preventDefault();if(!ocupado){setErro("");limparFormulario()}}}>
         <form className="cartao" onSubmit={salvar}>
+          {erro && <div role="alert" className="aviso aviso-erro">{erro}</div>}
           <h3 className="cad-sub">
             {editando
               ? `Editar mesa ${editando.numero}`
@@ -590,7 +601,7 @@ export default function Mesas() {
               <label htmlFor="mesa-numero">Número</label>
 
               <input
-                id="mesa-numero"
+                autoFocus id="mesa-numero"
                 type="number"
                 min="1"
                 step="1"
@@ -645,58 +656,32 @@ export default function Mesas() {
                   : "Cadastrar mesa"}
             </button>
 
-            {editando && (
+            {gerencial && (
               <button
                 className="botao botao-claro"
                 type="button"
                 disabled={ocupado}
-                onClick={limparFormulario}
+                onClick={()=>{setErro("");limparFormulario()}}
               >
                 Cancelar
               </button>
             )}
           </div>
-        </form>
+        </form></dialog>
       )}
 
       {/* FILTROS E LISTAGEM */}
 
-      <div className="cartao">
-        <h3 className="cad-sub">Controle de ocupação</h3>
-
-        <div className="cad-linha mesas-filtros">
-          <div className="campo">
-            <label htmlFor="pesquisar-mesa">Pesquisar mesa</label>
-
-            <input
-              id="pesquisar-mesa"
-              type="text"
-              inputMode="numeric"
-              placeholder="Número da mesa"
-              value={pesquisa}
-              onChange={(e) => setPesquisa(e.target.value)}
-            />
-          </div>
-
-          <div className="campo">
-            <label htmlFor="filtrar-mesa">Filtrar por status</label>
-
-            <select
-              id="filtrar-mesa"
-              value={filtro}
-              onChange={(e) => setFiltro(e.target.value)}
-            >
-              <option value="TODAS">Todas as mesas</option>
-
-              {STATUS.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-          </div>
+      <div className="cartao gm-lista">
+        <div className="gm-controle">
+          <h3>Controle de ocupação</h3>
+          <input type="search" aria-label="Buscar mesa ou comanda" placeholder="Mesa ou #comanda" value={pesquisa} onChange={e=>setPesquisa(e.target.value)} />
+          <select aria-label="Ordenar mesas" value={ordemMesa} onChange={e=>setOrdemMesa(e.target.value)}>
+            <option value="numero">Ordenar por número</option>
+            <option value="consumo">Maior consumo</option>
+            <option value="lugares">Maior capacidade</option>
+          </select>
         </div>
-
         <div className="mesas-tabela-container">
           <table className="tabela">
             <thead>

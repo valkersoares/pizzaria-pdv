@@ -101,19 +101,15 @@ export default function PdvRetirada({
       if (anterior?.isConnected) anterior.focus();
     };
   }, [selecionado]);
-  const [pagina, setPagina] = useState(0);
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState("TODOS");
+  const [filaOrdem,setFilaOrdem]=useState("ESPERA");
   const [ordem, setOrdem] = useState("RECENTES");
   const [inicio, setInicio] = useState("");
   const [fim, setFim] = useState("");
   useEffect(() => {
-    setPagina(0);
     fecharDetalhes();
   }, [aba]);
-  useEffect(() => {
-    setPagina(0);
-  }, [busca, filtro, ordem, inicio, fim]);
   async function consultar() {
     setCarregando(true);
     setErro("");
@@ -176,15 +172,13 @@ export default function PdvRetirada({
     })
     .sort((a, b) =>
       aba === "FILA"
-        ? (b.espera ?? -1) - (a.espera ?? -1)
+        ? filaOrdem==="NUMERO" ? Number(a.id)-Number(b.id) : filaOrdem==="CLIENTE" ? String(a.clienteNome||"").localeCompare(String(b.clienteNome||""),"pt-BR") : (b.espera ?? -1) - (a.espera ?? -1)
         : ordem === "VALOR"
           ? Number(b.total || 0) - Number(a.total || 0)
           : ordem === "ANTIGOS"
             ? String(a.criadoEm || "").localeCompare(String(b.criadoEm || ""))
             : String(b.criadoEm || "").localeCompare(String(a.criadoEm || "")),
     );
-  const paginas = Math.max(1, Math.ceil(visiveis.length / 20));
-  const paginaAtual = Math.min(pagina, paginas - 1);
   const ocupado = bloqueado || acao || carregando;
   async function executar(fn) {
     if (ocupado || trava.current) return;
@@ -259,11 +253,14 @@ export default function PdvRetirada({
       <div className="prt-body">
         <div className="prt-list">
           <div className="prt-toolbar">
+            {aba==="FILA"&&<select aria-label="Ordenar fila" value={filaOrdem} onChange={e=>setFilaOrdem(e.target.value)}>
+              <option value="ESPERA">Maior espera</option><option value="NUMERO">Nº do pedido</option><option value="CLIENTE">Cliente</option>
+            </select>}
             <label className="prt-search">
               <Search size={17} />
               <input
                 aria-label="Pesquisar pedido ou cliente"
-                placeholder="Número do pedido ou cliente"
+                placeholder="Número ou cliente"
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
               />
@@ -343,90 +340,88 @@ export default function PdvRetirada({
                 </tr>
               </thead>
               <tbody>
-                {visiveis
-                  .slice(paginaAtual * 20, paginaAtual * 20 + 20)
-                  .map((p) => (
-                    <tr key={p.id}>
-                      <td>
-                        <strong>#{p.id}</strong>
-                      </td>
-                      <td>{p.clienteNome || "Consumidor final"}</td>
-                      <td className={p.espera >= 15 ? "prt-warning" : ""}>
-                        {aba !== "FILA"
-                          ? p.criadoEm
-                            ? new Date(p.criadoEm).toLocaleString("pt-BR")
-                            : "—"
-                          : p.espera === null
-                            ? "—"
-                            : `${p.espera} min`}
-                      </td>
-                      <td>{moeda(p.total)}</td>
-                      <td>
-                        <span
-                          className={`prt-status prt-status-${p.status === "CANCELADO" ? "cancelado" : p.entregueEm && p.status === "FINALIZADO" ? "entregue" : p.status === "ABERTO" ? "aberto" : "fila"}`}
+                {visiveis.map((p) => (
+                  <tr key={p.id} data-demora={aba==="FILA"&&p.espera>=15}>
+                    <td>
+                      <strong>#{p.id}</strong>
+                    </td>
+                    <td>{p.clienteNome || "Consumidor final"}</td>
+                    <td className={p.espera >= 15 ? "prt-warning" : ""}>
+                      {aba !== "FILA"
+                        ? p.criadoEm
+                          ? new Date(p.criadoEm).toLocaleString("pt-BR")
+                          : "—"
+                        : p.espera === null
+                          ? "—"
+                          : `${p.espera} min`}
+                    </td>
+                    <td>{moeda(p.total)}</td>
+                    <td>
+                      <span
+                        className={`prt-status prt-status-${p.status === "CANCELADO" ? "cancelado" : p.entregueEm && p.status === "FINALIZADO" ? "entregue" : p.status === "ABERTO" ? "aberto" : "fila"}`}
+                      >
+                        {p.entregueEm && p.status === "FINALIZADO"
+                          ? "Entregue"
+                          : aba === "FILA" || p.status === "FINALIZADO"
+                            ? "Aguardando retirada"
+                            : p.status === "CANCELADO"
+                              ? "Cancelado"
+                              : p.status === "ABERTO"
+                                ? "Em aberto"
+                                : p.status}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="prt-actions">
+                        <button
+                          type="button"
+                          disabled={ocupado}
+                          onClick={() => abrirDetalhes(p)}
                         >
-                          {p.entregueEm && p.status === "FINALIZADO"
-                            ? "Entregue"
-                            : aba === "FILA" || p.status === "FINALIZADO"
-                              ? "Aguardando retirada"
-                              : p.status === "CANCELADO"
-                                ? "Cancelado"
-                                : p.status === "ABERTO"
-                                  ? "Em aberto"
-                                  : p.status}
-                        </span>
-                      </td>
-                      <td>
-                        <div className="prt-actions">
+                          Detalhes
+                        </button>
+                        {p.id != null && (
                           <button
                             type="button"
                             disabled={ocupado}
-                            onClick={() => abrirDetalhes(p)}
+                            onClick={() => visualizarCupom(p.id)}
                           >
-                            Detalhes
+                            Documentos
                           </button>
-                          {p.id != null && (
-                            <button
-                              type="button"
-                              disabled={ocupado}
-                              onClick={() => visualizarCupom(p.id)}
-                            >
-                              Documentos
-                            </button>
-                          )}
-                          {aba === "FILA" && (
-                            <button
-                              type="button"
-                              className="prt-deliver"
-                              disabled={ocupado}
-                              onClick={() =>
-                                executar(() => {
-                                  if (
-                                    window.confirm(
-                                      `Confirmar retirada do pedido #${p.id}?`,
-                                    )
+                        )}
+                        {aba === "FILA" && (
+                          <button
+                            type="button"
+                            className="prt-deliver"
+                            disabled={ocupado}
+                            onClick={() =>
+                              executar(() => {
+                                if (
+                                  window.confirm(
+                                    `Confirmar retirada do pedido #${p.id}?`,
                                   )
-                                    return aoEntregar(p);
-                                })
-                              }
-                            >
-                              <Check size={15} /> Entregar
-                            </button>
-                          )}
-                          {aba === "FILA" && aoEstornar && (
-                            <button
-                              type="button"
-                              className="prt-refund"
-                              disabled={ocupado}
-                              onClick={() => aoEstornar(p.id)}
-                            >
-                              Estornar
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                                )
+                                  return aoEntregar(p);
+                              })
+                            }
+                          >
+                            <Check size={15} /> Entregar
+                          </button>
+                        )}
+                        {aba === "FILA" && aoEstornar && (
+                          <button
+                            type="button"
+                            className="prt-refund"
+                            disabled={ocupado}
+                            onClick={() => aoEstornar(p.id)}
+                          >
+                            Estornar
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
             {!visiveis.length && (
@@ -447,23 +442,7 @@ export default function PdvRetirada({
             )}
           </div>
           <footer className="prt-count">
-            <span>
-              {visiveis.length} pedidos · Página {paginaAtual + 1} de {paginas}
-            </span>
-            <div className="prt-pagination">
-              <button
-                disabled={paginaAtual === 0}
-                onClick={() => setPagina(paginaAtual - 1)}
-              >
-                Anterior
-              </button>
-              <button
-                disabled={paginaAtual + 1 >= paginas}
-                onClick={() => setPagina(paginaAtual + 1)}
-              >
-                Próxima
-              </button>
-            </div>
+            <span>{visiveis.length} pedidos</span>
           </footer>
         </div>
       </div>

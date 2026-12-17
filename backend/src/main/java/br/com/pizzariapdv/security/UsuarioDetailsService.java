@@ -66,7 +66,7 @@ public class UsuarioDetailsService implements UserDetailsService {
                 .trim()
                 .toUpperCase(Locale.ROOT);
 
-        if (!PERFIS_VALIDOS.contains(perfil)) {
+        if (!acessoAtivo(usuario.getId(), usuario.getEmpresaId(), perfil, usuario.getEmail())) {
             throw new UsernameNotFoundException("Credenciais invalidas.");
         }
 
@@ -82,5 +82,11 @@ public class UsuarioDetailsService implements UserDetailsService {
                 usuario.getEmpresaId(),
                 usuario.getNome()
         );
+    }
+
+    boolean acessoAtivo(Long usuarioId, Long empresaId, String perfil, String email) {
+        return usuarioId != null && empresaId != null && email != null && perfil != null
+                && PERFIS_VALIDOS.contains(perfil)
+                && usuarioRepository.contarAcessoAtivo(usuarioId, empresaId, perfil, email) == 1;
     }
 }

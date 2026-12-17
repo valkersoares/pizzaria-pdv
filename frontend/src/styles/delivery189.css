@@ -1,0 +1,45 @@
+.pdvo-shell .pdvo-conteudo>.pdv.pdv-delivery:has(.d189),
+.pdv.pdv-delivery .dl-central.d186:has(.d189),
+.pdv.pdv-delivery .d186 .dl-lista.d189,
+.pdv.pdv-delivery .d186 .d189 :is(.dl-lista-rolagem,.dl-expedicao,.dl-etapa-pedidos,.central-ativos){
+ height:auto;max-height:none;overflow:visible;flex:1 0 auto;min-width:0
+}
+.pdvo-shell .pdvo-conteudo>.pdv.pdv-delivery:has(.d189){min-height:100%}
+.pdv.pdv-delivery .d186 .d189 .dl-expedicao{align-items:start;gap:10px}
+.pdv .dl-lista.fila-lista.d189 .central-fases select{margin-left:0;max-width:100%;min-width:0}
+.pdv .dl-lista.fila-lista.d189 .central-fases select:first-of-type{margin-left:auto}
+.pdv .d189 .d189-resumo{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;background:#f5f7f8;border:1px solid #e4e9ea;padding:6px 10px;border-radius:6px;color:#43515a;font-size:13px}
+.pdv .d189-resumo label{display:flex;gap:7px;align-items:center;cursor:pointer}
+.pdv .d189-resumo input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:#991c25}
+.pdv .d189-resumo select{background:white;border:1px solid #ccd3d6;border-radius:5px;font:inherit;padding:4px 7px;width:auto;color:#243239}
+.pdv .d189-resumo span{margin-left:auto;font-size:12px}
+.pdv .d189 .central-cab{background:#edf0f2;color:#34434b;font-size:13px}
+.pdv .d189 .central-linha{padding-block:10px}
+.pdv .d189 .central-etapa{background:#f0f2f3;color:#384953}
+.pdv .d189 .central-etapa[data-etapa=PRONTO],.pdv .d189 .d189-fin[data-pg=pago]{color:#14644d}
+.pdv .d189 .central-etapa[data-etapa=PRONTO]{background:#eaf5f0}
+.pdv .d189 .central-etapa[data-etapa=EM_PREPARO]{background:#fbf3e6;color:#805412}
+.pdv.pdv-delivery .d189 .central-linha[data-pronto=true]{box-shadow:inset 3px 0 #26735c}
+.pdv .d189 .dl-pedido .dl-pedido-status .d189-fin,.pdv .d189 .central-linha .d189-fin{font-size:12px;font-weight:600;display:block}
+.pdv .d189 .d189-fin[data-pg=revisar]{color:#991c25}
+.pdv.pdv-delivery .d186 .d189 [data-alerta=true]{color:#945604;font-weight:700}
+.pdv .d189 .central-acoes{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px}
+.pdv .d189 .central-cab span:last-child{text-align:right}
+.pdv .d189 .dl-etapa .dl-pedido-info,.pdv .d189 .dl-etapa .dl-pedido-acoes select{overflow-wrap:anywhere;min-width:0;max-width:100%}
+.pdv .d189 .dl-etapa .dl-pedido-acoes{flex-wrap:wrap}
+@media(min-width:1151px){
+ .pdv .d189 :is(.central-cab,.central-linha){grid-template-columns:65px minmax(140px,1fr) 95px 112px 130px 236px}
+}
+@media(max-width:1150px){
+ .pdv .d189 .central-linha{grid-template-columns:auto minmax(0,1fr) auto;gap:9px}
+ .pdv .d189 .central-linha>div:nth-child(5){text-align:right;grid-column:2/4}
+ .pdv .d189 .central-acoes button{min-height:36px}
+}
+@media(max-width:740px){
+ .pdv .dl-lista.fila-lista.d189 .central-fases select:first-of-type,.pdv .d189-resumo span{margin-left:0}
+ .pdv .d189 .d189-resumo span{flex-basis:100%}
+ .pdv.pdv-delivery .d186 .d189 .dl-expedicao{grid-template-columns:minmax(0,1fr)}
+ .pdv .d189 .central-linha{padding-inline:6px}
+ .pdv .d189 .central-linha>span:nth-child(3){text-align:right;max-width:75px}
+ .pdv .d189 .central-acoes{justify-content:flex-start}
+}

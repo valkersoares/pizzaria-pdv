@@ -1,0 +1,25 @@
+.pdvo-conteudo:has(.av-pedido),.pdvo-conteudo>.pdv.av-balcao,.pdvo-conteudo>.pdv.pdv-delivery{background:#eef2f3}
+.pdvo-conteudo>.pdv.av-balcao{display:flex;flex-direction:column;min-height:0;height:100%;padding:0;gap:6px}
+.pdvo-conteudo .pdv .mesa-v2.av-pedido{padding:0;min-height:0;flex:1;min-width:0}
+.pdv .av-pedido .av-cliente{position:relative;z-index:6;flex:none;padding:7px 10px;background:white;border-bottom:1px solid #dce1e6}
+.pdv .av-pedido .bc-client{display:flex;align-items:center;gap:7px}
+.pdv .av-pedido .bc-client input{flex:1}
+.pdv .av-pedido .av-cliente input,.pdv .av-pedido .bc-client input,.pdv.pdv-delivery .av-pedido .dl-cliente input{background:white;color:#24313a;border:1px solid #ccd3da;border-radius:5px;height:34px;min-height:34px;padding:0 9px;width:100%;min-width:0;font-size:14px}
+.pdv .av-pedido .av-cliente .bc-btn{min-width:34px;min-height:34px;justify-content:center;color:#34404e}
+.pdv .av-pedido .bc-muted{color:#374354}
+.pdv .av-pedido .av-saldo{display:flex;align-items:center;gap:5px;font-size:12px;margin-left:auto;white-space:nowrap}
+.pdv .av-pedido .av-saldo input{width:14px;height:14px;margin:0}
+.pdv .av-pedido .av-botoes{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.pdv .av-pedido .av-botoes button{padding:9px 12px;background:white;color:#233442;border:1px solid #cbd2da}
+.pdv .av-pedido .av-botoes .bc-danger{color:#a51b25}
+.pdv .av-pedido .av-botoes button:hover:not(:disabled){background:#f4f6f8;border-color:#b71e28}
+.pdv .av-pedido .mv-detail b{overflow-wrap:anywhere}
+.pdv.pdv-delivery .av-pedido .dl-cliente .pdv-campo{display:grid;gap:3px;min-width:0;color:#46515d;font-size:12px}
+.pdv.pdv-delivery .av-pedido .dl-clientes-encontrados{background:white;width:min(310px,75vw);color:#253344}
+@media(max-width:1150px){.pdv.pdv-delivery .av-pedido .dl-cliente{grid-template-columns:2fr 1fr}}
+@media(max-width:900px){.pdvo-conteudo>.pdv.av-balcao,.pdvo-conteudo>.pdv.pdv-delivery:has(.av-pedido){height:auto;overflow:visible}.pdv .av-pedido .mv-bar{flex-wrap:wrap}}
+.pdv .av-pedido .mv-catalog>header{gap:9px;flex-wrap:wrap}
+.pdv .av-pedido .mv-search input:focus-visible{outline:none}
+.pdv .av-pedido .mv-search:focus-within{border-color:#b51f2b;box-shadow:0 0 0 1px #b51f2b}
+.pdv .av-pedido .mv-products button .mv-product-name small{overflow-wrap:anywhere}
+@media(max-width:1090px){.pdv .av-pedido .mv-catalog>header small{display:none}}

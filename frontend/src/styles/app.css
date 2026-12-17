@@ -101,7 +101,7 @@ body {
 .campo select:focus {
   outline: none;
   border-color: var(--vermelho);
-  box-shadow: 0 0 0 3px rgba(229, 57, 53, 0.18);
+  box-shadow: 0 0 0 3px rgba(66,78,94,0.18);
 }
 select option {
   background: var(--fundo-2);
@@ -171,9 +171,9 @@ button {
   margin-bottom: 18px;
 }
 .aviso-erro {
-  background: rgba(229, 57, 53, 0.14);
-  color: #ff8a80;
-  border: 1px solid rgba(229, 57, 53, 0.4);
+  background: rgba(66,78,94,0.14);
+  color: #e2e6eb;
+  border: 1px solid rgba(66,78,94,0.4);
 }
 .aviso-ok {
   background: rgba(34, 197, 94, 0.14);
@@ -533,15 +533,15 @@ button {
 }
 .app-selo.off,
 .app-rodape-caixa.off {
-  color: #ff8a80;
+  color: #e2e6eb;
 }
 .app-selo.indefinido,
 .app-rodape-caixa.indefinido {
   color: #fbbf24;
 }
 .app-selo.on {
-  background: #16352a;
-  border-color: #286044;
+  background: #901923;
+  border-color: #ba202b;
 }
 .app-selo.off {
   background: #382326;
@@ -902,8 +902,8 @@ button {
   color: #166534;
 }
 .app-shell-administrativo[data-tema="gestao-claro"] .app-selo.off {
-  background: #fef2f2;
-  border-color: #fecaca;
+  background: #f6f7f9;
+  border-color: #cdd4dc;
   color: #991b1b;
 }
 .app-shell-administrativo[data-tema="gestao-claro"] .app-selo.indefinido {
@@ -935,9 +935,9 @@ button {
   color: #fff;
 }
 .app-shell-administrativo[data-tema="gestao-claro"] .aviso-erro {
-  background: #fef2f2;
+  background: #f6f7f9;
   color: #991b1b;
-  border-color: #fecaca;
+  border-color: #cdd4dc;
 }
 .app-shell-administrativo[data-tema="gestao-claro"] .aviso-ok {
   background: #f0fdf4;
@@ -1012,14 +1012,14 @@ button {
   border-radius: 8px;
 }
 .app-shell-administrativo[data-tema="gestao-claro"] .app-selo.on {
-  background: #233b30;
+  background: #901923;
   border-color: #42614e;
   color: #bbebca;
 }
 .app-shell-administrativo[data-tema="gestao-claro"] .app-selo.off {
   background: #442b2e;
   border-color: #714348;
-  color: #fecaca;
+  color: #cdd4dc;
 }
 .app-shell-administrativo[data-tema="gestao-claro"] .app-selo.indefinido {
   background: #403724;
@@ -1031,7 +1031,7 @@ button {
   color: #bbebca;
 }
 .app-shell-administrativo[data-tema="gestao-claro"] .app-rodape-caixa.off {
-  color: #fecaca;
+  color: #cdd4dc;
 }
 .app-shell-administrativo[data-tema="gestao-claro"]
   .app-rodape-caixa.indefinido {

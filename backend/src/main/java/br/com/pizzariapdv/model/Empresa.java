@@ -28,6 +28,18 @@ public class Empresa {
     @Column(name = "criado_em", nullable = false)
     private LocalDateTime criadoEm;
 
+    @Version
+    @Column(name="versao_gestao",nullable=false)
+    private long versaoGestao;
+
+    @Column(name="configuracao_gestao",columnDefinition="text")
+    private String configuracaoGestao;
+
+    public long getVersaoGestao(){return versaoGestao;}
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public String getConfiguracaoGestao(){return configuracaoGestao;}
+    public void setConfiguracaoGestao(String json){configuracaoGestao=json;}
+
     @PrePersist
     public void prePersist() {
         if (criadoEm == null) criadoEm = LocalDateTime.now();

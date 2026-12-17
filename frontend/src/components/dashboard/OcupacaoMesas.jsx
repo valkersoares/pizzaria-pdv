@@ -9,7 +9,7 @@ import {
 
 import { Link } from "react-router-dom";
 
-import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
+
 
 function numero(valor) {
   const resultado = Number(valor ?? 0);
@@ -131,7 +131,7 @@ export default function OcupacaoMesas({ dados = {}, carregando = false }) {
                     className="dashboard-mesa-icone"
                     style={{
                       color: item.cor,
-                      backgroundColor: `${item.cor}20`,
+                      backgroundColor: "#fff",
                     }}
                   >
                     <Icone size={22} />
@@ -150,58 +150,10 @@ export default function OcupacaoMesas({ dados = {}, carregando = false }) {
           {/* GRAFICO DE OCUPACAO */}
 
           {total > 0 && registros.length > 0 ? (
-            <div
-              className="dashboard-grafico-ocupacao"
-              style={{
-                width: "100%",
-                height: 240,
-                minWidth: 0,
-                position: "relative",
-              }}
-            >
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={registros}
-                    dataKey="valor"
-                    nameKey="nome"
-                    cx="50%"
-                    cy="50%"
-                    innerRadius="68%"
-                    outerRadius="90%"
-                    startAngle={90}
-                    endAngle={-270}
-                    paddingAngle={registros.length > 1 ? 4 : 0}
-                    stroke="none"
-                    animationDuration={800}
-                  >
-                    {registros.map((item) => (
-                      <Cell key={item.nome} fill={item.cor} />
-                    ))}
-                  </Pie>
-                </PieChart>
-              </ResponsiveContainer>
-
-              <div
-                className="dashboard-ocupacao-centro"
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  pointerEvents: "none",
-                }}
-              >
-                <strong>
-                  {percentual.toLocaleString("pt-BR", {
-                    maximumFractionDigits: 1,
-                  })}
-                  %
-                </strong>
-
-                <span>Ocupação</span>
+            <div className="gd-resumo">
+              <div><strong>{percentual.toLocaleString("pt-BR",{maximumFractionDigits:1})}% de ocupação</strong><span>{ocupadas} de {total} mesas</span></div>
+              <div className="gd-barra" role="img" aria-label={registros.map(r=>r.nome+" "+r.valor).join(", ")}>
+                {registros.map(r=><span key={r.nome} title={r.nome+" · "+r.valor} style={{flex:r.valor,background:r.cor}}/>)}
               </div>
             </div>
           ) : (

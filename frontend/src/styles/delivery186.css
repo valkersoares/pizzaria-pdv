@@ -1,0 +1,102 @@
+/* Mesmo quadro para as quatro áreas do Delivery, com ou sem comanda. */
+.pdvo-shell .pdvo-conteudo:has(> .pdv.pdv-delivery .d186){
+ padding:8px!important;background:#eef1f3!important;border:none!important;min-height:0;overflow:auto!important;box-sizing:border-box
+}
+.pdvo-shell .pdvo-conteudo>.pdv.pdv-delivery:has(.d186){background:#eef1f3;padding:0;border:none;min-width:0}
+.pdv.pdv-delivery .dl-central.d186{gap:9px;min-width:0;color:#253039;font:14px/1.4 "Segoe UI",sans-serif}
+.pdv.pdv-delivery .dl-central.d186 .dl-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-height:46px;padding:0 10px;justify-content:space-between}
+.pdv.pdv-delivery .dl-central.d186 .dl-toolbar nav{flex:0 1 auto}
+.pdv.pdv-delivery .dl-central.d186 .dl-toolbar nav button,
+.pdv.pdv-delivery .dl-central.d186 .dl-toolbar nav button:last-child:not([aria-pressed=true]){
+ min-height:44px;padding:5px 12px 2px;margin:0;border:none;border-radius:0;border-bottom:3px solid transparent;
+ background:white;color:#34424a;box-shadow:none;font:600 14px "Segoe UI",sans-serif
+}
+.pdv.pdv-delivery .dl-central.d186 .dl-toolbar nav button[aria-pressed=true]{border-bottom-color:#a41d27;color:#971c24}
+.pdv.pdv-delivery .dl-central.d186 .dl-toolbar nav button:hover{background:#f4f6f7}
+.pdv .d186 .d186-count{padding:1px 6px;border-radius:5px;background:#eef1f2;color:#38434b;font-size:12px}
+.pdv.pdv-delivery .d186 .dl-lista{padding:10px;min-width:0;gap:9px;min-height:0;border:1px solid #dce2e4;border-radius:7px;background:#fff}
+.pdv.pdv-delivery .d186 .dl-lista-ferramentas h3{font-size:16px;min-width:96px;white-space:nowrap;margin:0;color:#263239}
+.pdv.pdv-delivery .d186 .dl-lista-ferramentas .dl-busca input{font:14px "Segoe UI",sans-serif;min-width:0;width:100%;padding:5px}
+.pdv.pdv-delivery .d186 .dl-busca{border-color:#cdd5d9;min-width:0}
+.pdv.pdv-delivery .d186 .dl-busca:focus-within{outline:1px solid #931d25}
+.pdv.pdv-delivery .d186 :is(.dl-filtros,.dl-lista-ferramentas,.central-fases,.dl-paginacao){display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pdv.pdv-delivery .d186 .dl-filtros label{display:flex;gap:6px;align-items:center;font-size:13px;color:#45545d;min-width:0}
+.pdv.pdv-delivery .d186 :is(.dl-filtros,.dl-lista-ferramentas,.central-fases,.dl-paginacao,.d186-table) :is(button,select,input[type=date]){
+ font:500 13px "Segoe UI",sans-serif;background:white;color:#283840;border:1px solid #cfd7db;border-radius:6px;
+ padding:5px 10px;min-height:34px;box-shadow:none;width:auto;max-width:100%;margin-block:0
+}
+.pdv.pdv-delivery .d186 :is(.dl-lista-ferramentas,.dl-filtros,.central-fases,.d186-table) button:hover:enabled{background:#f5f7f8;border-color:#9daab0}
+.pdv.pdv-delivery .d186 .d186-periodos{display:flex;gap:4px}
+.pdv.pdv-delivery .d186 :is(.central-fases,.d186-periodos) button[aria-pressed=true]{color:#981b25;border-color:#a21c26;background:white;font-weight:600}
+.pdv.pdv-delivery .d186 .central-fases button b{background:#eef1f2;color:#283840;border-radius:5px;padding:2px 6px}
+.pdv .d186 .d186-summary{display:flex;align-items:center;gap:8px 24px;flex-wrap:wrap;background:#f6f8f9;color:#46545d;padding:10px;border:1px solid #e4e9ea;border-radius:6px;font-size:13px}
+.pdv .d186 .d186-summary span:last-child{margin-left:auto}
+.pdv .d186 .d186-summary b{margin-left:6px;font-size:15px;color:#22313a;font-variant-numeric:tabular-nums}
+.pdv .d186 .dl-lista-rolagem{scrollbar-width:thin;min-width:0}
+.pdv .d186 .dl-expedicao[data-unica=true]{display:grid;grid-template-columns:minmax(0,1fr)}
+.pdv.pdv-delivery .d186 .dl-historico.d186-table{table-layout:fixed;font-size:14px}
+.pdv .d186 .d186-table thead th{background:#edf1f3;color:#45545c;font-size:13px;padding:9px 8px}
+.pdv .d186 .d186-table thead th:first-child{width:11%}
+.pdv .d186 .d186-table thead th:nth-child(2){width:26%}
+.pdv .d186 .d186-table thead th:nth-child(4){width:18%}
+.pdv .d186 .d186-table thead th:nth-child(5){width:14%}
+.pdv .d186 .d186-table thead th:last-child{width:145px}
+.pdv .d186 .d186-table :is(td,th){overflow-wrap:anywhere;border-bottom:1px solid #e4e8ea;vertical-align:middle}
+.pdv .d186 .d186-table tr>:is(:nth-child(5),:nth-child(6)){text-align:right;font-variant-numeric:tabular-nums}
+.pdv .d186 .d186-table .dl-pedido-acoes{display:flex;justify-content:flex-end;gap:4px;flex-wrap:wrap}
+.pdv .d186 .d186-table .d186-row th button{padding:3px 1px;font-weight:700;border:0;display:flex;align-items:center;background:transparent}
+.pdv .d186 .d186-table .d186-row small{font-size:12px;color:#56656e}
+.pdv .d186 .d186-table .dl-situacao{white-space:normal;font-size:12px;font-weight:600;border-radius:4px;padding:3px 6px}
+.pdv .d186 .d186-table .dl-situacao[data-status=entregue]{background:#eef7f2;color:#176445}
+.pdv .d186 .d186-table .dl-situacao[data-status=cancelado]{background:#f3f4f5;color:#90242b}
+.pdv .d186 .d186-table tr[data-expandido=true],.pdv .d186 .d186-table .d186-extra{background:#f6f8f9}
+.pdv .d186 .d186-extra dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(136px,1fr));margin:5px 8px;gap:10px}
+.pdv .d186 .d186-extra dt{font-size:12px;color:#576772}
+.pdv .d186 .d186-extra dd{margin:2px 0;font-weight:600;font-size:13px}
+.pdv .d186 .dl-paginacao>span{margin-right:auto}
+@media(max-width:1050px),(max-height:640px){
+ .pdvo-shell .pdvo-conteudo>.pdv.pdv-delivery:has(.d186 .dl-lista){height:auto;overflow:visible;min-height:100%}
+ .pdv.pdv-delivery .d186 .dl-lista,.pdv.pdv-delivery .d186 .dl-lista-rolagem,.pdv.pdv-delivery .d186 .dl-etapa-pedidos{height:auto;overflow:visible;max-height:none}
+}
+@media(max-width:1050px){
+ .pdv.pdv-delivery .d186 .d186-table,.pdv.pdv-delivery .d186 .d186-table tbody{display:block;min-width:0;width:100%}
+ .pdv .d186 .d186-table thead{display:none}
+ .pdv .d186 .d186-table .d186-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;padding:9px 2px;border-top:1px solid #dfe5e7}
+ .pdv .d186 .d186-table .d186-row>*{padding:2px;border:0;min-width:0;font-size:13px}
+ .pdv .d186 .d186-table .d186-row td:nth-child(2){grid-column:1/-1;grid-row:2}
+ .pdv .d186 .d186-row td:nth-child(3){color:#58646d}
+ .pdv .d186 .d186-row td:nth-child(3)::before{content:"Criação · "}
+ .pdv .d186 .d186-row td:nth-child(4){grid-column:2;grid-row:1;text-align:right}
+ .pdv .d186 .d186-row td:nth-child(5){grid-column:1;grid-row:4;text-align:left}
+ .pdv .d186 .d186-row td:nth-child(6){grid-column:2;grid-row:4}
+ .pdv .d186 .d186-table .d186-extra,.pdv .d186 .d186-table .d186-extra td{display:block}
+ .pdv .d186 .d186-summary span:last-child{margin-left:0}
+}
+@media(max-width:690px){
+ .pdvo-shell .pdvo-conteudo:has(> .pdv.pdv-delivery .d186){padding:4px!important}
+ .pdv.pdv-delivery .dl-central.d186 .dl-toolbar{padding:3px 5px}
+ .pdv.pdv-delivery .dl-central.d186 .dl-toolbar nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;flex:1 1 100%}
+ .pdv.pdv-delivery .dl-central.d186 .dl-toolbar nav button,.pdv.pdv-delivery .dl-central.d186 .dl-toolbar nav button:last-child:not([aria-pressed=true]){font-size:12px;min-height:38px;padding-inline:1px}
+ .pdv.pdv-delivery .d186 .dl-lista-ferramentas .dl-busca{flex:1 1 100%;order:-1}
+ .pdv.pdv-delivery .d186 .dl-filtros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pdv.pdv-delivery .d186 .dl-filtros label{display:grid;gap:3px}
+ .pdv.pdv-delivery .d186 .dl-filtros label :is(select,input){width:100%;padding:3px;min-width:0}
+ .pdv.pdv-delivery .d186 .d186-periodos{grid-column:1/-1}
+ .pdv .d186 .d186-summary{gap:5px 10px;font-size:12px}
+}
+.pdv.pdv-delivery .d186 .dl-etapa h4{background:#f0f3f4;color:#303c44;border-bottom:1px solid #e0e4e6}
+.pdv.pdv-delivery .d186 .dl-etapa h4 span{background:white;padding:1px 7px;border-radius:5px}
+.pdv.pdv-delivery .d186 .dl-etapa[data-rota=true] h4{color:#20614c}
+.pdv.pdv-delivery .d186 .dl-etapa .dl-pedido{border:1px solid #e0e5e7;box-shadow:none;background:white;padding:12px}
+.pdv.pdv-delivery .d186 .dl-etapa .dl-pedido-acoes button:not(.dl-secundario){background:#941c26;color:white;border:1px solid #941c26}
+.pdv.pdv-delivery .d186 .dl-etapa .dl-pedido-acoes .dl-secundario{background:white;color:#35434c;border-color:#d3dadf}
+.pdv.pdv-delivery .d186 .central-etapa:is([data-etapa=ABERTO],[data-etapa=EM_ENTREGA]){background:#edf1f2;color:#3c4a51}
+.pdv.pdv-delivery .d186 .central-etapa[data-etapa=PRONTO]{background:#edf6f1;color:#20614c}
+.pdv.pdv-delivery .d186 .av-cliente:has(.d186-aviso) input[aria-invalid=true]{border-color:#a11c26}
+.pdv.pdv-delivery .d186 .d186-aviso{display:block;color:#931a24;margin-top:5px;font-size:13px}
+.pdv.pdv-delivery .d186 .dl-lista-ferramentas h3{white-space:nowrap}
+.pdv.pdv-delivery .d186 .dl-lista-ferramentas .pdv-acoes-financeiras button{min-height:32px;margin-block:3px}
+@media(max-width:690px){
+ .pdv.pdv-delivery .d186 .dl-etapa .dl-pedido-acoes{flex-wrap:wrap}
+ .pdv.pdv-delivery .d186 .dl-expedicao{grid-template-columns:minmax(0,1fr);height:auto}
+}

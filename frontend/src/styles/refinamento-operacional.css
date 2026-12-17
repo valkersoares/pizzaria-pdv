@@ -1,0 +1,21 @@
+/* Etapa 147.1: estilos isolados, sem alterar regras financeiras. */
+.pdv-acoes-financeiras{display:flex;align-items:center;gap:6px;flex:0 0 auto;flex-wrap:wrap}
+.dl-toolbar .pdv-acoes-financeiras button{width:auto;min-height:32px;padding:6px 12px;font-size:13px;white-space:nowrap}
+.pdv-autorizacao-gerencial{box-sizing:border-box;width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid #343942;border-radius:12px;padding:22px;background:#181a1e;color:#f8fafc;box-shadow:0 20px 60px #0005;font:inherit}
+.pdv-autorizacao-gerencial::backdrop{background:#10182888}
+.pdv-autorizacao-gerencial form{display:grid;gap:14px;margin:0}
+.pdv-autorizacao-gerencial h2{font-size:20px;line-height:1.25;margin:0;font-weight:700}
+.pdv-autorizacao-gerencial p{margin:0;color:#cbd5e1;font-size:14px;overflow-wrap:anywhere}
+.pdv-autorizacao-gerencial label{display:grid;gap:6px;font-size:13px;font-weight:600}
+.pdv-autorizacao-gerencial input{box-sizing:border-box;width:100%;min-width:0;min-height:40px;padding:9px 12px;border:1px solid #475569;border-radius:7px;background:#fff;color:#111827;font:inherit}
+.pdv-autorizacao-acoes{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+.pdv-autorizacao-acoes button{border:1px solid #475569;border-radius:7px;background:#272b32;color:#fff;padding:9px 16px;min-height:38px;font:inherit;font-size:14px;cursor:pointer}
+.pdv-autorizacao-acoes button[type=submit]{background:#b91c1c;border-color:#b91c1c}
+.pdv-autorizacao-gerencial :focus-visible{outline:2px solid #e2e6eb;outline-offset:2px}
+.pdv-estorno-parcial-form{box-sizing:border-box;max-height:calc(100dvh - 32px);overflow:auto;border-radius:12px}
+.pdv-estorno-parcial-form h3{margin:0;font-size:18px}
+.pdv-estorno-parcial-form label{display:grid;gap:5px;font-size:13px}
+.pdv-estorno-parcial-form input,.pdv-estorno-parcial-form select,.pdv-estorno-parcial-form textarea{box-sizing:border-box;width:100%;min-height:36px;border:1px solid #94a3b8;border-radius:6px;padding:8px;font:inherit}
+.pdv-estorno-parcial-form textarea{min-height:65px;resize:vertical}
+.pdv-estorno-parcial-form button{min-height:36px;padding:7px 12px}
+@media(max-width:600px){.pdv-autorizacao-gerencial{padding:16px}.pdv-acoes-financeiras{max-width:100%}.dl-toolbar .pdv-acoes-financeiras button{white-space:normal}}

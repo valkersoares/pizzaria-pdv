@@ -29,6 +29,8 @@ import java.util.Map;
 
 @Service
 public class CaixaService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private PermissaoPerfilService permissoes;
 
     private static final String ABERTURA = "ABERTURA";
     private static final String FECHAMENTO = "FECHAMENTO";
@@ -67,6 +69,12 @@ public class CaixaService {
     // =====================================================
     // CONSULTAR TURNO ABERTO
     // =====================================================
+
+    @Transactional(readOnly = true)
+    public List<br.com.pizzariapdv.dto.CaixaResponse> listarMovimentacoes() {
+        return movimentacaoRepository.findByEmpresaIdOrderByCriadoEmDesc(empresaAtual.idObrigatorio())
+                .stream().map(br.com.pizzariapdv.mapper.CaixaMapper::movimento).toList();
+    }
 
     @Transactional(readOnly = true)
     public MovimentacaoCaixa turnoAberto(Long empresaId) {
@@ -146,6 +154,7 @@ public class CaixaService {
         BigDecimal valorMovimentacao =
                 validarValor(valor, false);
 
+        permissoes.exigirFinanceiro(br.com.pizzariapdv.model.OperacaoPermissao.valueOf(tipoNormalizado), "X-Autorizacao-Gerencial", abertura.getId(), valorMovimentacao, descricaoPadrao(descricao, tipoNormalizado));
         LocalDateTime agora = LocalDateTime.now();
 
         if (SANGRIA.equals(tipoNormalizado)) {
@@ -238,6 +247,7 @@ public class CaixaService {
 
         BigDecimal informado =
                 validarValor(valorInformado, true);
+        permissoes.exigirFinanceiro(br.com.pizzariapdv.model.OperacaoPermissao.FECHAR_CAIXA, "X-Autorizacao-Gerencial", abertura.getId(), informado, descricao);
 
         LocalDateTime inicio =
                 abertura.getCriadoEm();
@@ -331,7 +341,8 @@ public class CaixaService {
         resultado.put("vendasTotal", liquido); // Compatibilidade: recebimentos liquidos.
         resultado.put("recebimentosBrutos", bruto);
         resultado.put("recebimentosLiquidos", liquido);
-        resultado.put("valorVendasFinalizadas", totalVendas(vendasFinalizadas(empresaId, inicio, fim)));
+        List<Pedido> vendasTurno = vendasFinalizadas(empresaId, inicio, fim);
+        resultado.put("valorVendasFinalizadas", totalVendas(vendasTurno));
         resultado.put("quantidadePedidosComRecebimento", contarVendas(pagamentos));
         resultado.put("quantidadePagamentosSemTurno", pagamentos.stream().filter(p -> p.getTurnoCaixaId() == null).count());
         resultado.put("vendasDinheiro", dinheiroLiquido);
@@ -358,7 +369,7 @@ public class CaixaService {
 
         resultado.put(
                 "quantidadeVendas",
-                vendasFinalizadas(empresaId, inicio, fim).size());
+                vendasTurno.size());
 
         resultado.put(
                 "quantidadePedidosEstornados",
@@ -385,6 +396,37 @@ public class CaixaService {
                 empresaId,
                 abertura,
                 LocalDateTime.now());
+    }
+
+    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+    public Map<String, Object> composicaoGaveta(Long empresaId) {
+        return composicaoGaveta(empresaId, exigirTurnoAberto(empresaId), LocalDateTime.now());
+    }
+
+    private Map<String, Object> composicaoGaveta(Long empresaId,
+            MovimentacaoCaixa abertura, LocalDateTime fim) {
+        List<MovimentacaoCaixa> movimentos = movimentacoesDoTurno(empresaId, abertura, fim);
+        List<Pagamento> pagamentos = pagamentosDoTurno(empresaId, abertura, fim);
+        BigDecimal inicial = nz(abertura.getValor());
+        BigDecimal bruto = somarRecebimentosDinheiro(pagamentos);
+        BigDecimal estornos = somarEstornosDinheiro(pagamentos);
+        BigDecimal liquido = bruto.subtract(estornos);
+        BigDecimal suprimentos = soma(movimentos, SUPRIMENTO);
+        BigDecimal sangrias = soma(movimentos, SANGRIA);
+        BigDecimal saldo = inicial.add(liquido).add(suprimentos).subtract(sangrias)
+                .setScale(2, RoundingMode.HALF_UP);
+        Map<String, Object> resultado = new LinkedHashMap<>();
+        resultado.put("idAbertura", abertura.getId());
+        resultado.put("valorAbertura", inicial);
+        resultado.put("recebimentosDinheiro", bruto);
+        resultado.put("estornosDinheiro", estornos);
+        resultado.put("vendasDinheiro", liquido);
+        resultado.put("dinheiroLiquido", liquido);
+        resultado.put("suprimentos", suprimentos);
+        resultado.put("sangrias", sangrias);
+        resultado.put("saldoGaveta", saldo);
+        resultado.put("esperadoNaGaveta", saldo);
+        return resultado;
     }
 
     // Registros vinculados ao turno e legados sem vinculo sao conjuntos disjuntos.
@@ -429,25 +471,7 @@ public class CaixaService {
             MovimentacaoCaixa abertura,
             LocalDateTime fim) {
 
-        LocalDateTime inicio =
-                abertura.getCriadoEm();
-
-        List<MovimentacaoCaixa> movimentacoes =
-                movimentacoesDoTurno(empresaId, abertura, fim);
-
-        List<Pagamento> pagamentos =
-                pagamentosDoTurno(empresaId, abertura, fim);
-
-        BigDecimal dinheiro =
-                somarRecebimentosDinheiro(pagamentos)
-                        .subtract(
-                                somarEstornosDinheiro(pagamentos));
-
-        return nz(abertura.getValor())
-                .add(dinheiro)
-                .add(soma(movimentacoes, SUPRIMENTO))
-                .subtract(soma(movimentacoes, SANGRIA))
-                .setScale(2, RoundingMode.HALF_UP);
+        return (BigDecimal) composicaoGaveta(empresaId, abertura, fim).get("saldoGaveta");
     }
 
     // =====================================================

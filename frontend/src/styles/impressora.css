@@ -11,7 +11,7 @@
   --imp-selected: #351c20;
   --imp-input: #15171b;
   --imp-green: #4ade80;
-  --imp-error: #fca5a5;
+  --imp-error: #e2e6eb;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -34,7 +34,7 @@
   --imp-muted: #526071;
   --imp-red: #b91c1c;
   --imp-hover: #991b1b;
-  --imp-selected: #fef2f2;
+  --imp-selected: #f6f7f9;
   --imp-input: #fff;
   --imp-green: #166534;
   --imp-error: #991b1b;

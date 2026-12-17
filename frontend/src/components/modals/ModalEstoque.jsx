@@ -611,38 +611,16 @@ function MovimentacaoEstoque({ produto, tipoInicial, aoFechar, aoConcluir }) {
 
             {/* INDICADORES */}
 
-            <div className="meq-indicadores">
-              <div className="meq-indicador">
-                <span>Estoque físico</span>
-
-                <strong>{formatarQuantidade(saldoAtual)}</strong>
-              </div>
-
-              <div className="meq-indicador">
-                <span>Reservado</span>
-
-                <strong>{formatarQuantidade(saldoReservado)}</strong>
-              </div>
-
-              <div className="meq-indicador">
-                <span>Disponível</span>
-
-                <strong
-                  className={
-                    !saldosValidos || saldoDisponivel === 0
-                      ? "vermelho"
-                      : saldoMinimo !== null && saldoDisponivel <= saldoMinimo
-                        ? "amarelo"
-                        : "verde"
-                  }
-                >
-                  {formatarQuantidade(saldoDisponivel)}
-                </strong>
-              </div>
-            </div>
-
-            {/* TIPOS DE OPERACAO */}
-
+            <table className="meq-saldos" aria-label="Conferência de estoque" aria-live="polite">
+              <thead><tr><th>Saldo</th><th>Físico</th><th>Reservado</th><th>Disponível</th></tr></thead>
+              <tbody>
+                <tr><th>Atual</th><td>{formatarQuantidade(saldoAtual)}</td><td>{formatarQuantidade(saldoReservado)}</td><td>{formatarQuantidade(saldoDisponivel)}</td></tr>
+                <tr><th>Previsto</th>
+                  {[novoSaldo,saldoReservado,disponivelPrevisto].map((v,i)=>
+                    <td key={i}>{!concluido && !resultadoIncerto && saldosValidos && quantidadeValida && !comprometeReservas && !saldoAcimaLimite && !saldoInsuficiente ? formatarQuantidade(v) : "—"}</td>)}
+                </tr>
+              </tbody>
+            </table>
             <div className="meq-operacoes">
               {Object.entries(OPERACOES).map(([chave, item]) => {
                 const Icone = item.icone;
@@ -676,7 +654,7 @@ function MovimentacaoEstoque({ produto, tipoInicial, aoFechar, aoConcluir }) {
               <div className="meq-campo">
                 <label htmlFor="meq-quantidade">
                   {tipo === "AJUSTE"
-                    ? "Novo saldo do estoque"
+                    ? "Novo saldo físico"
                     : "Quantidade da movimentação"}
                 </label>
 
@@ -701,9 +679,7 @@ function MovimentacaoEstoque({ produto, tipoInicial, aoFechar, aoConcluir }) {
                     `Saldo físico mínimo permitido: ${formatarQuantidade(saldoReservado)}.`}
                 </small>
                 <small>
-                  Físico previsto: {formatarQuantidade(novoSaldo)} · Disponível
-                  previsto: {formatarQuantidade(disponivelPrevisto)} · Estoque
-                  mínimo: {formatarQuantidade(saldoMinimo)}
+                  Estoque mínimo: {formatarQuantidade(saldoMinimo)}
                 </small>
               </div>
 
@@ -790,7 +766,7 @@ function MovimentacaoEstoque({ produto, tipoInicial, aoFechar, aoConcluir }) {
 
                 <textarea
                   id="meq-observacao"
-                  rows={3}
+                  rows={2}
                   maxLength={450}
                   required={motivo === "Outros motivos"}
                   placeholder="Informe detalhes da movimentação..."

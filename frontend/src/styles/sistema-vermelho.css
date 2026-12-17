@@ -1,0 +1,95 @@
+:root{--marca-pro:#ba202b;--ds-brand:var(--marca-pro);--ds-brand-hover:#941923;accent-color:var(--marca-pro)}
+.pdvo-shell .op-links button[aria-current=page]{background:#34373c;box-shadow:inset 3px 0 #ee343c;color:#fff}
+.op-marca strong:before{content:"";display:inline-block;width:5px;height:15px;background:#ef414b;margin-right:8px;vertical-align:-2px;border-radius:2px}
+.pdvo-shell .op-abas button[aria-pressed=true]{color:#a71823;background:#f6f7f9;box-shadow:inset 0 -3px var(--marca-pro)}
+.pdvo-shell .op-aberto{color:#eef1f5}
+.gestao-pro,.login-pagina{--cartao:white;--cartao-2:#f7f8fa;--texto:#222b36;--texto-claro:#505e70;--borda:#d8dde4;--fundo:#f0f2f5;--fundo-2:#f6f7f9;--ds-text-primary:#222b36;--ds-text-secondary:#505e70;--ds-admin-surface:white;--ds-admin-background:#f0f2f5;--ds-admin-border:#d8dde4;color:var(--texto);background:var(--fundo);color-scheme:light}
+.pdvo-shell .gestao-pro{padding:clamp(8px,1vw,18px);font-size:14px;overflow:auto}
+.gestao-pro .app-titulo{color:#202834;font-size:20px;margin:0}
+.gestao-pro .cartao{background:white;color:#212938;border:1px solid #d8dde4;border-radius:7px;box-shadow:none}
+.gestao-pro :is(input:not([type=checkbox],[type=radio]),textarea,select),.login-pagina input{background:white;color:#202834;border-color:#cdd3dc}
+.gestao-pro :is(th,td){padding:10px 12px;border-color:#e3e6eb;color:#233044}
+.gestao-pro th{background:#eff2f5}
+.gestao-pro .botao-claro{background:white;border:1px solid #d1d6dd;color:#273443}
+.pdvo-shell :is(button,input,select,textarea):focus-visible{outline:2px solid #cc3340;outline-offset:1px}
+.cfg-pagina .cfg-caixa input{background:#fff;color:#222b36;border:1px solid #ccd3dd}
+.pdvo-shell button:is(.botao-verde,.btn-verde):not(:disabled){background:var(--marca-pro)!important;border-color:var(--marca-pro)!important;color:white!important}
+.pdvo-shell .assistente-ia:has(.ia-botao-flutuante){top:6px;bottom:auto;right:10px}
+.pdvo-shell .assistente-ia .ia-botao-flutuante{width:31px;height:31px;border-radius:6px;box-shadow:none;padding:4px}
+.pdvo-shell:has(.assistente-ia) .op-faixa{padding-right:52px}
+.pdvo-shell .gestao-pro button.ui-button-primario,.pdvo-shell .prod-header-acoes button:first-child{background:var(--marca-pro)!important;border-color:var(--marca-pro)!important;color:white!important}
+.pdvo-shell .gestao-pro button.ui-button-primario:hover:not(:disabled){background:#971622!important}
+
+.pdvo-shell .op-abas button[aria-pressed=true]{background:#fff}
+.pdvo-shell .mesa-v2 .mv-empty{background:#fff}
+.pdvo-shell .mesa-v2 .mv-footer .mv-tools .mv-pay:disabled,
+.pdvo-shell .pdvo-conteudo button:is(.botao-vermelho,.botao-primario,.ui-button-primario,.cp-confirm,.botao-verde,.mv-pay,.bc-pay):disabled {
+ background:#e8ebef!important;color:#596573!important;border-color:#d4dbe1!important;opacity:1!important;box-shadow:none!important
+}
+
+/* Gestão de mesas, produtos e salão */
+.gestao-pro .gm-acoes,.gestao-pro .gm-controle,.gd-resumo>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gestao-pro .gm-controle{margin-bottom:10px}
+.gm-controle h3{margin:0 auto 0 0;font-size:16px}
+.gestao-pro .gm-controle :is(select,input),.gestao-pro .gm-acoes button,.gestao-pro .gm-dialog button,.gestao-pro .gp-lista .cad-busca>button{width:auto;min-height:35px;height:35px;border-radius:6px;padding:0 12px;font-size:14px;max-width:100%}
+.gm-controle :is(select,input),.gp-lista .cad-busca>button{border:1px solid #cdd3db;background:white;color:#243040}
+.gp-lista .cad-busca>button[aria-expanded=true]{border-color:#b91c1c;color:#a21822}
+.gp-lista .cad-busca>button:disabled{color:#677280;background:#f2f4f6}
+.gm-dialog{border:0;border-radius:10px;padding:0;width:min(570px,94vw);background:white;color:#223041;box-shadow:0 18px 60px #10172538}
+.gm-dialog::backdrop{background:#10172577}
+.gestao-pro .gm-dialog .cartao{padding:20px}
+.gestao-pro .gm-dialog .cad-linha{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.gm-dialog .rodape-form{display:flex;justify-content:flex-end;gap:10px}
+.gestao-pro .mesas-gerenciamento .mesas-indicador,.gestao-pro .produtos-premium button.prod-indicador{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:5px;flex-wrap:wrap;min-height:46px;padding:8px 11px;border:1px solid #d5dce3;border-radius:7px;background:#fff;color:#263443;font:inherit}
+.gestao-pro .mesas-indicador:before{display:none}
+.gestao-pro .mesas-indicador strong{font-size:18px}
+.gestao-pro :is(button.mesas-indicador,button.prod-indicador){cursor:pointer}
+.gestao-pro :is(button.mesas-indicador,button.prod-indicador):is(:hover,[aria-pressed=true]){border-color:#ba202b!important;box-shadow:inset 0 -2px #ba202b!important}
+.gestao-pro .gm-lista table select.cad-status{background:white!important;color:#374354!important;opacity:1;border:1px solid #cbd3da!important;border-radius:5px;font-size:12px;font-weight:650;padding:3px 8px;min-height:30px;height:30px;width:128px}
+.gestao-pro .gm-lista table select.livre{color:#146447!important}
+.gestao-pro .gm-lista table select.ocupada{color:#a71a24!important}
+.gestao-pro .gm-lista table select.reservada{color:#805300!important}
+.gestao-pro .gm-lista .mesas-tabela-container{max-height:none}
+.gestao-pro :is(.gm-lista,.gp-lista) table :is(th,td){padding:6px 10px!important;font-size:13px}
+.gestao-pro :is(.gm-lista,.gp-lista) td button{min-height:30px!important;padding:4px 9px!important;height:auto!important}
+.gestao-pro .produtos-premium .gp-lista .cad-busca{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(150px,215px) auto auto;align-items:center;gap:8px;margin:0 0 9px}
+.gestao-pro .gp-lista .cad-busca :is(input,select){min-height:35px;height:35px;width:100%;min-width:0}
+.gestao-pro .gp-lista .cad-linha{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))!important}
+.gestao-pro .dashboard .dashboard-indicadores[data-secao=geral]{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.gd-resumo{margin:12px 0;font-size:14px}
+.gd-resumo>div{justify-content:space-between}
+.gd-resumo .gd-barra{gap:2px;border-radius:4px;overflow:hidden;height:12px;margin-top:9px}
+.gd-barra span{height:100%}
+@media(max-width:990px){
+.gestao-pro .dashboard .dashboard-indicadores[data-secao=geral],.gestao-pro .produtos-premium .gp-lista .cad-busca{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.gestao-pro .gp-lista .cad-busca :is(.prod-busca,select){grid-column:1/-1}
+}
+@media(max-width:510px){.gestao-pro .dashboard .dashboard-indicadores[data-secao=geral]{grid-template-columns:1fr!important}.gm-controle h3{width:100%}}
+.gestao-pro .dashboard-ocupacao .dashboard-ocupacao-legenda{margin:6px 0;padding:0}
+.gestao-pro .dashboard-ocupacao .dashboard-ocupacao-situacao{margin:6px 0;padding:8px}
+.gestao-pro .dashboard-ocupacao .dashboard-link-operacional{margin-top:6px}
+.gestao-pro .dashboard-ocupacao .gd-resumo{margin:8px 0}
+
+/* Consulta diária e legibilidade do salão */
+.gestao-pro .gm-lista .mesas-comandas strong{color:#202a36!important}
+.gestao-pro .gm-lista .mesas-comandas small{color:#435267!important}
+.gestao-pro .gm-lista .mesa-consumo{color:#164c38!important;background:#f3f6f7!important;border:1px solid #d9e2e5;font-weight:700}
+.gestao-pro .rg-navegar{display:flex;align-items:center;gap:12px;font-size:15px}
+.rg-navegar button{background:#fff;border:1px solid #cbd3dc;width:34px;height:34px;border-radius:5px;color:#202b39;font-size:21px;cursor:pointer}
+.rg-navegar button:disabled{color:#929ca6;cursor:default}
+.rg-navegar button:enabled:hover{border-color:#ba202b;color:#ba202b}
+.gestao-pro .rel-premium .rg-consulta{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px}
+.gestao-pro .rel-premium .rg-consulta .rel-filtros{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.gestao-pro .rel-premium .rg-consulta .rel-campo{margin:0}
+.gestao-pro .rel-premium .rg-consulta :is(input,.rel-btn){height:34px;min-height:34px}
+.rg-valores{display:grid;gap:12px;padding:12px 0;font-size:14px;color:#263646;font-variant-numeric:tabular-nums}
+.rg-linha{display:grid;grid-template-columns:78px minmax(0,1fr) auto;align-items:center;gap:12px}
+.rg-trilho{background:#edf0f4;border-radius:3px;overflow:hidden}
+.rg-trilho i{display:block;height:8px;background:#586a7e}
+.rg-linha strong{min-width:96px;text-align:right}
+.rg-linha strong[data-negativo=true]{color:#a41721}
+.rg-sem{font-size:14px;color:#44546a;border-top:1px solid #e3e7ec;padding:16px 0 6px;margin:10px 0 0}
+@media print{.gestao-pro .rel-premium .rg-consulta{display:none!important}}
+.gestao-pro .rg-navegar .rel-campo{min-width:0;width:auto}
+.gestao-pro .rg-navegar .rel-campo input{width:148px}
+@media(max-width:660px){.rg-navegar strong{display:none}.gestao-pro .rg-navegar{gap:5px}}

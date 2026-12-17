@@ -26,6 +26,8 @@ import java.util.Set;
 
 @Service
 public class EstornoService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private br.com.pizzariapdv.service.PermissaoPerfilService permissoes;
 
     private static final BigDecimal ZERO =
             BigDecimal.ZERO.setScale(2);
@@ -54,6 +56,9 @@ public class EstornoService {
     private final MesaRepository mesaRepository;
     private final EmpresaAtual empresaAtual;
     private final ImpressaoAutomaticaService impressaoAutomaticaService;
+
+    @jakarta.annotation.Resource
+    private AuditoriaCancelamentoService auditoriaCancelamentoService;
 
     public EstornoService(
             PedidoRepository pedidoRepository,
@@ -101,6 +106,8 @@ public class EstornoService {
         if (finalizado && saldo.compareTo(pedido.getTotal()) != 0) {
             throw conflito("Venda finalizada com divergencia financeira.");
         }
+        permissoes.exigirFinanceiro(br.com.pizzariapdv.model.OperacaoPermissao.CANCELAR_PEDIDO, "X-Autorizacao-Cancelamento", "ESTORNO_INTEGRAL", pedidoId, saldo, motivoFinal);
+        permissoes.exigirFinanceiro(br.com.pizzariapdv.model.OperacaoPermissao.ESTORNAR_PAGAMENTO, "X-Autorizacao-Gerencial", "INTEGRAL", pedidoId, saldo, motivoFinal);
         MovimentacaoCaixa turno = exigirTurno(empresaId);
         BigDecimal dinheiro = ZERO;
         for (var entrada : saldos.entrySet()) {
@@ -129,6 +136,8 @@ public class EstornoService {
         pedidoRepository.saveAndFlush(pedido);
         conferirSaldo(pedido, ZERO);
         reservaEstoqueService.liberarReservas(empresaId, pedidoId);
+        BigDecimal recebidoBruto = originais.stream().map(Pagamento::getValor).reduce(ZERO, BigDecimal::add);
+        auditoriaCancelamentoService.registrar(pedido, motivoFinal, recebidoBruto, recebidoBruto, "ESTORNADO", agora);
         boolean mesaLiberada = liberarMesa(pedido);
         registrarComprovanteEstorno(pedido, registros, ZERO, motivoFinal, true);
         registrarCancelamentoCozinha(pedido, motivoFinal, agora);
@@ -160,6 +169,7 @@ public class EstornoService {
         }
         String chave = chaveIdempotencia.trim();
         Pedido pedido = bloquearPedido(empresaId, pedidoId);
+        permissoes.exigirFinanceiro(br.com.pizzariapdv.model.OperacaoPermissao.ESTORNAR_PAGAMENTO, "X-Autorizacao-Gerencial", "PARCIAL", pedidoId, pagamentoId, valor, motivoFinal, chave);
         List<Pagamento> anteriores = pagamentoRepository
                 .buscarPorChaveIdempotencia(empresaId, pedidoId, chave);
         if (!anteriores.isEmpty()) {

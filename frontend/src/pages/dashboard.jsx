@@ -1,780 +1,167 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import useAtendimento188 from "../hooks/useAtendimento188";
+import {useState,useRef,useEffect} from "react";
+import {Link} from "react-router-dom";
+import {LayoutDashboard,RefreshCw,CalendarDays,ShoppingCart,UtensilsCrossed,Wallet,Package,ChartNoAxesCombined,Warehouse,ChevronRight,Clock3} from "lucide-react";
+import {BarChart,Bar,CartesianGrid,ResponsiveContainer,Tooltip,XAxis,YAxis} from "recharts";
+import {podeVisualizarRelatorios} from "../services/api";
+import usePainelGerencial from "../hooks/usePainelGerencial";
+import {PERIODOS_DASHBOARD,descreverPeriodo,validarPeriodo,hojeISO} from "../utils/periodosDashboard";
+import "../styles/relatorios.css";
+import "../styles/painel176.css";
 
-import {
-  RefreshCw,
-  CircleDollarSign,
-  TrendingUp,
-  ShoppingCart,
-  ReceiptText,
-  Wallet,
-  UtensilsCrossed,
-  Package,
-  ChartNoAxesCombined,
-  ArrowRight,
-  CircleAlert,
-  ShieldAlert,
-  RotateCcw,
-  Banknote,
-} from "lucide-react";
-
-import useDashboard from "../hooks/useDashboard";
-
-import { horaBrasil } from "../utils/formatadores";
-
-import {
-  calcularPeriodo,
-  obterRotuloPeriodo,
-  descreverPeriodo,
-} from "../utils/periodosDashboard";
-
-import { podeVisualizarRelatorios } from "../services/api";
-
-import IndicadorCard from "../components/dashboard/IndicadorCard";
-import GraficoFaturamento from "../components/dashboard/GraficoFaturamento";
-import GraficoPagamentos from "../components/dashboard/GraficoPagamentos";
-import GraficoModalidades from "../components/dashboard/GraficoModalidades";
-import RankingProdutos from "../components/dashboard/RankingProdutos";
-import OcupacaoMesas from "../components/dashboard/OcupacaoMesas";
-import PedidosRecentes from "../components/dashboard/PedidosRecentes";
-import FiltroPeriodo from "../components/dashboard/FiltroPeriodo";
-
-import Button from "../components/ui/Button";
-
-import "../styles/dashboard.css";
-
-// =====================================================
-// PIZZARIA PDV PRO
-// DASHBOARD GERENCIAL E FINANCEIRO
-// =====================================================
-
-// =====================================================
-// FORMATADORES
-// =====================================================
-
-function valorNumerico(valor) {
-  if (
-    valor === null ||
-    valor === undefined ||
-    valor === "" ||
-    typeof valor === "boolean"
-  ) {
-    return null;
-  }
-
-  const convertido = Number(valor);
-
-  return Number.isFinite(convertido) ? convertido : null;
-}
-
-function numero(valor) {
-  const convertido = valorNumerico(valor);
-
-  if (convertido === null) {
-    return "—";
-  }
-
-  return convertido.toLocaleString("pt-BR", {
-    maximumFractionDigits: 3,
-  });
-}
-
-function dinheiro(valor) {
-  const convertido = valorNumerico(valor);
-
-  if (convertido === null) {
-    return "—";
-  }
-
-  return convertido.toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  });
-}
-
-function corFinanceira(valor, padrao = "verde") {
-  const convertido = valorNumerico(valor);
-
-  if (convertido === null) {
-    return "azul";
-  }
-
-  return convertido < 0 ? "vermelho" : padrao;
-}
-
-function objetoValido(valor) {
-  return valor !== null && typeof valor === "object" && !Array.isArray(valor);
-}
-
-// =====================================================
-// ATALHOS OPERACIONAIS
-// =====================================================
-
-const ATALHOS = [
-  {
-    rota: "/pdv",
-    titulo: "Nova venda",
-    descricao: "Abrir ponto de venda",
-    icone: ShoppingCart,
-    cor: "verde",
-  },
-  {
-    rota: "/mesas",
-    titulo: "Gerenciar mesas",
-    descricao: "Controle do salão",
-    icone: UtensilsCrossed,
-    cor: "laranja",
-  },
-  {
-    rota: "/caixa",
-    titulo: "Controle de caixa",
-    descricao: "Movimento financeiro",
-    icone: Wallet,
-    cor: "azul",
-  },
-  {
-    rota: "/produtos",
-    titulo: "Produtos",
-    descricao: "Gerenciar cardápio",
-    icone: Package,
-    cor: "roxo",
-  },
-  {
-    rota: "/relatorios",
-    titulo: "Relatórios",
-    descricao: "Análise de resultados",
-    icone: ChartNoAxesCombined,
-    cor: "amarelo",
-  },
+const atalhos=[
+  ["/pdv","Nova venda",ShoppingCart],["/mesas","Gerenciar mesas",UtensilsCrossed],
+  ["/caixa","Caixa",Wallet],["/produtos","Produtos",Package],["/estoque","Estoque",Warehouse],
+  ["/relatorios","Relatórios",ChartNoAxesCombined]
 ];
-
-// =====================================================
-// DASHBOARD PRINCIPAL
-// =====================================================
-
-function DashboardGerencial() {
-  // ===================================================
-  // PERIODO SELECIONADO
-  // ===================================================
-
-  const [filtro, setFiltro] = useState(() => ({
-    periodo: "HOJE",
-    ...calcularPeriodo("HOJE"),
-  }));
-
-  const [secao, setSecao] = useState("geral");
-  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
-
-  const rotuloPeriodo = obterRotuloPeriodo(filtro.periodo);
-
-  const descricaoPeriodo = descreverPeriodo(
-    filtro.dataInicial,
-    filtro.dataFinal,
-  );
-
-  // ===================================================
-  // CONSULTA AO BACKEND
-  // ===================================================
-
-  const {
-    dados: resposta,
-    carregando,
-    atualizando,
-    erro,
-    ultimaAtualizacao,
-    atualizar,
-  } = useDashboard({
-    dataInicial: filtro.dataInicial,
-    dataFinal: filtro.dataFinal,
-  });
-
-  // Evita apresentar dados de um periodo anterior
-  // enquanto uma nova consulta esta em andamento.
-
-  const periodoCorrespondente =
-    objetoValido(resposta) &&
-    resposta.dataInicial === filtro.dataInicial &&
-    resposta.dataFinal === filtro.dataFinal;
-
-  const dados = periodoCorrespondente ? resposta : null;
-
-  const possuiDados = dados !== null;
-
-  const consultando = carregando || atualizando;
-
-  const caixaAberto =
-    typeof dados?.caixaAberto === "boolean" ? dados.caixaAberto : null;
-
-  // ===================================================
-  // INDICADORES FINANCEIROS DO PERIODO
-  // ===================================================
-
-  const faturamentoBruto = dados?.faturamentoBrutoPeriodo ?? null;
-
-  const faturamentoLiquido =
-    dados?.faturamentoLiquidoPeriodo ?? dados?.faturamentoPeriodo ?? null;
-
-  const totalEstornos = dados?.totalEstornosPeriodo ?? null;
-
-  const pedidosEstornados = dados?.quantidadePedidosEstornadosPeriodo ?? null;
-
-  const vendasPeriodo = dados?.vendasPeriodo ?? null;
-
-  const ticketMedio = dados?.ticketMedioPeriodo ?? null;
-
-  const mediaDiaria = dados?.mediaDiaria ?? null;
-
-  // ===================================================
-  // INDICADORES FINANCEIROS ATUAIS
-  // ===================================================
-
-  const faturamentoHoje =
-    dados?.faturamentoLiquidoHoje ?? dados?.faturamentoHoje ?? null;
-
-  const faturamentoMes =
-    dados?.faturamentoLiquidoMes ?? dados?.faturamentoMes ?? null;
-
-  const vendasHoje = dados?.vendasHoje ?? null;
-
-  const vendasMes = dados?.vendasMes ?? null;
-
-  const estornosHoje = dados?.totalEstornosHoje ?? null;
-
-  const estornosMes = dados?.totalEstornosMes ?? null;
-
-  // ===================================================
-  // INDICADORES OPERACIONAIS
-  // ===================================================
-
-  const mesasTotal = dados?.mesas?.total ?? null;
-
-  const mesasOcupadas = dados?.mesas?.ocupadas ?? null;
-
-  const mesasLivres = dados?.mesas?.livres ?? null;
-
-  // ===================================================
-  // CARDS GERENCIAIS
-  // ===================================================
-
-  const indicadores = [
-    {
-      titulo: "Faturamento bruto",
-
-      valor: dinheiro(faturamentoBruto),
-
-      descricao: `${rotuloPeriodo} · Antes dos estornos`,
-
-      icone: CircleDollarSign,
-
-      cor: corFinanceira(faturamentoBruto),
-    },
-
-    {
-      titulo: "Faturamento líquido",
-
-      valor: dinheiro(faturamentoLiquido),
-
-      descricao: `${rotuloPeriodo} · Após os estornos`,
-
-      icone: Wallet,
-
-      cor: corFinanceira(faturamentoLiquido),
-    },
-
-    {
-      titulo: "Estornos no período",
-
-      valor: dinheiro(totalEstornos),
-
-      descricao: "Valores devolvidos registrados",
-
-      icone: RotateCcw,
-
-      cor: "vermelho",
-    },
-
-    {
-      titulo: "Vendas realizadas",
-
-      valor: numero(vendasPeriodo),
-
-      descricao: "Pedidos com recebimentos positivos",
-
-      icone: ShoppingCart,
-
-      cor: "azul",
-    },
-
-    {
-      titulo: "Ticket médio",
-
-      valor: dinheiro(ticketMedio),
-
-      descricao: "Faturamento bruto por venda",
-
-      icone: ReceiptText,
-
-      cor: "roxo",
-    },
-
-    {
-      titulo: "Média diária",
-
-      valor: dinheiro(mediaDiaria),
-
-      descricao: "Faturamento líquido médio por dia",
-
-      icone: TrendingUp,
-
-      cor: corFinanceira(mediaDiaria, "amarelo"),
-    },
-
-    {
-      titulo: "Pedidos estornados",
-
-      valor: numero(pedidosEstornados),
-
-      descricao: "Pedidos com estorno no período",
-
-      icone: RotateCcw,
-
-      cor: "vermelho",
-    },
-
-    {
-      titulo: "Faturamento líquido de hoje",
-
-      valor: dinheiro(faturamentoHoje),
-
-      descricao: possuiDados
-        ? `${numero(vendasHoje)} vendas hoje`
-        : "Movimento financeiro atual",
-
-      icone: Banknote,
-
-      cor: corFinanceira(faturamentoHoje),
-    },
-
-    {
-      titulo: "Faturamento líquido mensal",
-
-      valor: dinheiro(faturamentoMes),
-
-      descricao: possuiDados
-        ? `${numero(vendasMes)} vendas neste mês`
-        : "Movimento do mês atual",
-
-      icone: TrendingUp,
-
-      cor: corFinanceira(faturamentoMes, "azul"),
-    },
-
-    {
-      titulo: "Estornos de hoje",
-
-      valor: dinheiro(estornosHoje),
-
-      descricao: "Estornos registrados hoje",
-
-      icone: RotateCcw,
-
-      cor: "vermelho",
-    },
-
-    {
-      titulo: "Estornos do mês",
-
-      valor: dinheiro(estornosMes),
-
-      descricao: "Estornos registrados no mês atual",
-
-      icone: ReceiptText,
-
-      cor: "vermelho",
-    },
-
-    {
-      titulo: "Mesas ocupadas",
-
-      valor:
-        mesasOcupadas !== null && mesasTotal !== null
-          ? `${numero(mesasOcupadas)} / ${numero(mesasTotal)}`
-          : "—",
-
-      descricao:
-        mesasLivres !== null
-          ? `${numero(mesasLivres)} mesas disponíveis agora`
-          : "Situação atual do salão",
-
-      icone: UtensilsCrossed,
-
-      cor: "laranja",
-    },
-
-    {
-      titulo: "Situação do caixa",
-
-      valor: caixaAberto === null ? "—" : caixaAberto ? "Aberto" : "Fechado",
-
-      descricao:
-        caixaAberto === null
-          ? "Situação indisponível"
-          : caixaAberto
-            ? "Operação financeira ativa"
-            : "Nenhum turno aberto",
-
-      icone: Wallet,
-
-      cor: caixaAberto === null ? "azul" : caixaAberto ? "verde" : "vermelho",
-    },
-  ];
-
-  // ===================================================
-  // DADOS DOS GRAFICOS
-  // ===================================================
-
-  const evolucaoVendas = Array.isArray(dados?.evolucaoVendas)
-    ? dados.evolucaoVendas
-    : null;
-
-  const porFormaPagamento = objetoValido(dados?.porFormaPagamento)
-    ? dados.porFormaPagamento
-    : null;
-
-  const porModalidade = objetoValido(dados?.porModalidade)
-    ? dados.porModalidade
-    : null;
-
-  const rankingProdutos = Array.isArray(dados?.maisVendidos)
-    ? dados.maisVendidos
-    : null;
-
-  const pedidosRecentes = Array.isArray(dados?.pedidosRecentes)
-    ? dados.pedidosRecentes
-    : null;
-
-  const ocupacaoMesas = objetoValido(dados?.mesas) ? dados.mesas : null;
-
-  const dadosIncompletos =
-    possuiDados &&
-    (faturamentoBruto === null ||
-      faturamentoLiquido === null ||
-      totalEstornos === null ||
-      pedidosEstornados === null ||
-      vendasPeriodo === null ||
-      ticketMedio === null ||
-      mediaDiaria === null ||
-      faturamentoHoje === null ||
-      faturamentoMes === null ||
-      estornosHoje === null ||
-      estornosMes === null ||
-      caixaAberto === null ||
-      evolucaoVendas === null ||
-      porFormaPagamento === null ||
-      porModalidade === null ||
-      rankingProdutos === null ||
-      pedidosRecentes === null ||
-      ocupacaoMesas === null);
-
-  // ===================================================
-  // INTERFACE PRINCIPAL
-  // ===================================================
-
-  return (
-    <div className="dashboard">
-      <header className="dashboard-header">
-        <nav
-          className="dashboard-header-acoes"
-          aria-label="Seções do Dashboard"
-        >
-          {[
-            ["geral", "Visão geral"],
-            ["financeiro", "Financeiro"],
-            ["operacional", "Operacional"],
-          ].map(([id, titulo]) => (
-            <Button
-              key={id}
-              tamanho="compacto"
-              variante={secao === id ? "primario" : "secundario"}
-              aria-pressed={secao === id}
-              onClick={() => setSecao(id)}
-            >
-              {titulo}
-            </Button>
-          ))}
-        </nav>
-        <div className="dashboard-header-acoes">
-          <Button
-            tamanho="compacto"
-            variante="secundario"
-            aria-expanded={filtrosAbertos}
-            aria-controls="dashboard-filtros"
-            onClick={() => setFiltrosAbertos((valor) => !valor)}
-          >
-            {rotuloPeriodo} · {descricaoPeriodo} ·{" "}
-            {filtrosAbertos ? "Ocultar filtros" : "Alterar período"}
-          </Button>
-          <Button
-            tamanho="compacto"
-            variante="secundario"
-            icone={RefreshCw}
-            carregando={consultando}
-            textoCarregando="Atualizando..."
-            onClick={atualizar}
-            disabled={consultando}
-          >
-            Atualizar
-          </Button>
-        </div>
-        <div className="dashboard-status-atualizacao" role="status">
-          <span
-            className={
-              "dashboard-status-dot" +
-              (erro
-                ? " erro"
-                : consultando
-                  ? " atualizando"
-                  : possuiDados
-                    ? " online"
-                    : "")
-            }
-          />
-
-          <span>
-            {erro
-              ? "Falha na atualização"
-              : consultando
-                ? "Consultando informações..."
-                : dadosIncompletos
-                  ? "Informações parcialmente disponíveis"
-                  : possuiDados
-                    ? "Dados atualizados"
-                    : "Aguardando informações"}
-          </span>
-
-          {possuiDados && ultimaAtualizacao && (
-            <small>
-              Última consulta: {horaBrasil(ultimaAtualizacao)} · Auto: 60 s
-            </small>
-          )}
-        </div>
-      </header>
-
-      <div id="dashboard-filtros" hidden={!filtrosAbertos}>
-        <FiltroPeriodo
-          periodo={filtro.periodo}
-          dataInicial={filtro.dataInicial}
-          dataFinal={filtro.dataFinal}
-          aoAlterar={setFiltro}
-          carregando={carregando}
-        />
-      </div>
-
-      {/* TRATAMENTO DE ERROS */}
-
-      {erro && (
-        <div className="dashboard-erro" role="alert">
-          <CircleAlert size={24} />
-
-          <div>
-            <strong>Não foi possível atualizar o Dashboard.</strong>
-
-            <p>{erro}</p>
-
-            {possuiDados && (
-              <small>
-                Os dados exibidos correspondem à última consulta bem-sucedida
-                deste período.
-              </small>
-            )}
-          </div>
-
-          <button type="button" onClick={atualizar} disabled={consultando}>
-            Tentar novamente
-          </button>
-        </div>
-      )}
-
-      {/* DADOS INCOMPLETOS */}
-
-      {dadosIncompletos && !erro && !consultando && (
-        <div className="dashboard-erro" role="status">
-          <CircleAlert size={24} />
-
-          <div>
-            <strong>Algumas informações estão indisponíveis.</strong>
-
-            <p>
-              Os valores não retornados pelo servidor são apresentados com um
-              traço, evitando informações financeiras incorretas.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* INDICADORES FINANCEIROS */}
-
-      <section
-        className="dashboard-indicadores"
-        aria-label="Indicadores financeiros e operacionais"
-        aria-busy={consultando}
-      >
-        {(secao === "geral"
-          ? [indicadores[1], indicadores[3], indicadores[4], indicadores[11]]
-          : secao === "financeiro"
-            ? indicadores.slice(0, 11)
-            : indicadores.slice(11)
-        ).map((indicador) => (
-          <IndicadorCard
-            key={indicador.titulo}
-            titulo={indicador.titulo}
-            valor={indicador.valor}
-            descricao={indicador.descricao}
-            icone={indicador.icone}
-            cor={indicador.cor}
-            carregando={carregando && !possuiDados}
-          />
-        ))}
-      </section>
-
-      {/* ACESSO RAPIDO */}
-
-      {secao === "geral" && (
-        <section
-          className="dashboard-atalhos"
-          aria-label="Atalhos operacionais"
-        >
-          {ATALHOS.map((atalho) => {
-            const Icone = atalho.icone;
-
-            return (
-              <Link
-                key={atalho.rota}
-                to={atalho.rota}
-                className="dashboard-atalho"
-              >
-                <div className={`dashboard-atalho-icone ${atalho.cor}`}>
-                  <Icone size={23} strokeWidth={1.8} />
-                </div>
-
-                <div className="dashboard-atalho-dados">
-                  <strong>{atalho.titulo}</strong>
-
-                  <span>{atalho.descricao}</span>
-                </div>
-
-                <ArrowRight size={18} className="dashboard-atalho-seta" />
-              </Link>
-            );
-          })}
-        </section>
-      )}
-
-      {/* PAINEIS GERENCIAIS */}
-
-      {(possuiDados || carregando) && (
-        <>
-          {/* ANALISE FINANCEIRA */}
-
-          {secao === "financeiro" && (
-            <section className="dashboard-grid-financeiro">
-              {(evolucaoVendas !== null || carregando) && (
-                <GraficoFaturamento
-                  dados={evolucaoVendas ?? []}
-                  carregando={carregando && !possuiDados}
-                  periodo={rotuloPeriodo}
-                  dataInicial={filtro.dataInicial}
-                  dataFinal={filtro.dataFinal}
-                  totalVendas={vendasPeriodo}
-                />
-              )}
-
-              {(porFormaPagamento !== null || carregando) && (
-                <GraficoPagamentos
-                  dados={porFormaPagamento ?? {}}
-                  carregando={carregando && !possuiDados}
-                  periodo={rotuloPeriodo}
-                />
-              )}
-            </section>
-          )}
-
-          {/* ANALISE OPERACIONAL */}
-          {secao !== "financeiro" && (
-            <>
-              <section className="dashboard-grid-operacional dashboard-prioridade-salao">
-                {(ocupacaoMesas !== null || carregando) && (
-                  <OcupacaoMesas
-                    dados={ocupacaoMesas ?? {}}
-                    carregando={carregando && !possuiDados}
-                  />
-                )}
-                {(pedidosRecentes !== null || carregando) && (
-                  <PedidosRecentes
-                    dados={pedidosRecentes ?? []}
-                    carregando={carregando && !possuiDados}
-                    periodo={rotuloPeriodo}
-                  />
-                )}
-              </section>
-
-              {secao === "operacional" && (
-                <section className="dashboard-grid-desempenho">
-                  {porModalidade !== null && (
-                    <GraficoModalidades
-                      dados={porModalidade}
-                      carregando={false}
-                      periodo={rotuloPeriodo}
-                    />
-                  )}
-                  {rankingProdutos !== null && (
-                    <RankingProdutos
-                      dados={rankingProdutos}
-                      carregando={false}
-                      periodo={rotuloPeriodo}
-                    />
-                  )}
-                </section>
-              )}
-            </>
-          )}
-        </>
-      )}
-    </div>
-  );
+const nomes={BALCAO:"Balcão",MESA:"Mesas",DELIVERY:"Delivery",RETIRADA:"Retirada",DINHEIRO:"Dinheiro",PIX:"Pix",DEBITO:"Débito",CREDITO:"Crédito",VOUCHER:"Voucher"};
+const moeda=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
+const real=v=>v==null?"—":moeda.format(v);
+const data=s=>s?.split("-").reverse().join("/");
+const momento=s=>s?new Date(s).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"—";
+const pct=v=>v.toLocaleString("pt-BR",{style:"percent",maximumFractionDigits:1});
+function Filtros({datas,id,aplicar}){
+  const [de,iniciar]=useState(datas.dataInicial);
+  const [ate,terminar]=useState(datas.dataFinal);
+  const {valido,mensagem}=validarPeriodo(de,ate);
+  return <form onSubmit={e=>{e.preventDefault();if(valido)aplicar({id:"PERSONALIZADO",dataInicial:de,dataFinal:ate});}}>
+    <div className="rp-atalhos">{PERIODOS_DASHBOARD.filter(p=>p.id!=="PERSONALIZADO").map(p=>
+      <button type="button" key={p.id} aria-pressed={id===p.id} onClick={()=>aplicar({id:p.id})}>{p.rotulo.replace("Últimos ","")}</button>)}</div>
+    <label>De <input type="date" max={hojeISO()} value={de} onChange={e=>iniciar(e.target.value)}/></label>
+    <label>Até <input type="date" max={hojeISO()} value={ate} onChange={e=>terminar(e.target.value)}/></label>
+    <button className="rp-principal" disabled={!valido}>Consultar</button>
+    {!valido&&<span role="alert">{mensagem}</span>}
+  </form>;
 }
-
-// =====================================================
-// CONTROLE DE ACESSO AO DASHBOARD
-// =====================================================
-
-export default function Dashboard() {
-  const autorizado = podeVisualizarRelatorios();
-
-  if (!autorizado) {
-    return (
-      <div className="dashboard">
-        <section className="dashboard-acesso-restrito">
-          <ShieldAlert size={48} />
-
-          <h2>Acesso restrito</h2>
-
-          <p>
-            O Dashboard gerencial está disponível exclusivamente para
-            administradores e gerentes.
-          </p>
-
-          <Link to="/pdv" className="dashboard-link-operacional">
-            <ShoppingCart size={18} />
-
-            <span>Voltar ao PDV</span>
-
-            <ArrowRight size={18} />
-          </Link>
-        </section>
-      </div>
-    );
+function Indicadores({rel}){
+  const conjunto=p=>[p.caixa.bruto,p.caixa.estornos,p.caixa.liquido,p.vendas.quantidade,p.vendas.ticket];
+  const antes=conjunto(rel.anterior);
+  return <div className="rp-kpis">{conjunto(rel.atual).map((v,i)=>{
+    const ref=antes[i], fmt=i===3?String:real;
+    const neutro=v===ref||ref===0;
+    const variacao=ref===0?(v===0?"0%":"—"):(v>ref?"+":"")+pct((v-ref)/Math.abs(ref));
+    return <div key={i}><span>{["Recebimentos brutos","Estornos","Recebimentos líquidos","Vendas finalizadas","Ticket médio"][i]}</span>
+      <strong>{fmt(v)}<b className="rp-delta" data-tendencia={neutro?"igual":(v>ref)!==(i===1)?"boa":"ruim"}>{variacao}</b></strong>
+      <small>Anterior {fmt(ref)}</small></div>;
+  })}</div>;
+}
+function Quadro({titulo,acao,children}){
+  return <section className="rp-quadro"><div className="dg-titulo"><h2>{titulo}</h2>{acao}</div>{children}</section>;
+}
+function Tabela({titulo,colunas,linhas,vazio,acao}){
+  return <Quadro titulo={titulo} acao={acao}>{!linhas?<p>Consulta indisponível.</p>:!linhas.length?<p>{vazio||"Sem registros no período."}</p>:
+    <table aria-label={titulo}><thead><tr>{colunas.map(c=><th key={c}>{c}</th>)}</tr></thead><tbody>
+    {linhas.map((l,i)=><tr key={i}>{l.map((v,j)=><td key={j} data-label={colunas[j]}>{v}</td>)}</tr>)}</tbody></table>}</Quadro>;
+}
+function Desempenho({a}){
+  const [volume,trocar]=useState(false);
+  const horas=a.inicio===a.fim;
+  const serie=[];
+  if(horas)for(let h=0;h<24;h++)serie.push({nome:String(h).padStart(2,"0")+"h",qtd:0,total:0});
+  else for(let t=Date.parse(a.inicio);t<=Date.parse(a.fim);t+=86400000)serie.push({nome:data(new Date(t).toISOString().slice(0,10)),qtd:0,total:0});
+  for(const f of a.faixas||[]){
+    const d=serie[horas?f.hora:(Date.parse(f.dia)-Date.parse(a.inicio))/86400000];
+    if(d){d.qtd+=f.quantidade;d.total+=Math.round(f.valor*100);}
   }
-
-  return <DashboardGerencial />;
+  serie.forEach(d=>d.total/=100);
+  const campo=volume?"qtd":"total";
+  const pico=serie.filter(d=>d.qtd).sort((x,y)=>y[campo]-x[campo])[0];
+  return <Quadro titulo={horas?"Vendas por hora":"Vendas por dia"} acao={<div className="dg-switch">
+    <button aria-pressed={!volume} onClick={()=>trocar(false)}>Valor</button><button aria-pressed={volume} onClick={()=>trocar(true)}>Quantidade</button></div>}>
+    {!a.faixas?<p>Atualize o backend de Relatórios para a versão 175.1.</p>:!pico?<p>Sem vendas finalizadas no período. Consulte os últimos 7 dias para visualizar a evolução.</p>:<>
+    <ResponsiveContainer height={165} width="100%" minWidth={0}>
+      <BarChart data={serie} margin={{left:0,right:16,top:10,bottom:0}} barCategoryGap={serie.length>50?0:"17%"}>
+        <CartesianGrid vertical={false} stroke="#dfe4e6" strokeDasharray="3 4"/>
+        <XAxis dataKey="nome" fontSize={12} axisLine={false} tickLine={false} minTickGap={9} tickFormatter={v=>v.slice(0,5)}/>
+        <YAxis width={65} fontSize={12} tickLine={false} axisLine={false} allowDecimals={!volume} tickFormatter={v=>v.toLocaleString("pt-BR",{notation:"compact"})}/>
+        <Tooltip cursor={{fill:"#f0f3f4"}} formatter={v=>volume?v:real(v)}/>
+        <Bar name={volume?"Vendas":"Valor vendido"} dataKey={campo} fill="#ac1c28" maxBarSize={48} radius={serie.length>50?0:[3,3,0,0]} isAnimationActive={false}/>
+      </BarChart>
+    </ResponsiveContainer>
+    <p>Maior {volume?"volume":"valor"} em {pico.nome} · <b>{real(pico.total)}</b> · {pico.qtd} {pico.qtd===1?"venda":"vendas"} finalizada{pico.qtd===1?"":"s"}</p></>}
+  </Quadro>;
+}
+function Agora({painel,pedidos,estoque,abrir}){
+  const m=painel?.mesas;
+  const taxa=m?.total?m.ocupadas/m.total:0;
+  const antigas=pedidos?.filter(p=>Date.now()-Date.parse(p.criadoEm)>=86400000).length;
+  const zerados=estoque?.alertas.filter(p=>p.livre===0).length;
+  return <Quadro titulo="Operação agora" acao={<Link to="/caixa">{painel?painel.caixaAberto?"Caixa aberto":"Caixa fechado":"Caixa indisponível"}</Link>}>
+    {m?<div className="dg-sala"><div><b>{m.ocupadas} de {m.total} mesas ocupadas</b><b>{pct(taxa)}</b></div>
+      <div className="dg-trilho"><i style={{width:pct(taxa).replace(",",".")}}/></div>
+      <small>{m.livres} livres · {m.outras??m.total-m.ocupadas-m.livres} em outras situações</small></div>:<p>Mesas indisponíveis.</p>}
+    <button className="dg-aviso" onClick={()=>abrir("pedidos")}><Clock3 size={18}/><span>Pedidos pendentes<small>{pedidos?"Há 24 h ou mais · "+antigas:"Consulta indisponível"}</small></span><b>{pedidos?.length??"—"}</b><ChevronRight size={16}/></button>
+    <button className="dg-aviso" onClick={()=>abrir("estoque")}><Warehouse size={18}/><span>Reposição de estoque<small>{estoque?(estoque.alertas.length-zerados)+" em baixa · "+zerados+" sem saldo livre"+(estoque.invalidos?" · "+estoque.invalidos+" a conferir":""):"Consulta indisponível"}</small></span><b>{estoque?.alertas.length??"—"}</b><ChevronRight size={16}/></button>
+  </Quadro>;
+}
+function Resumo({titulo,grupos}){
+  const max=Math.max(1,...grupos.map(g=>Math.abs(g.liquido)));
+  return <Quadro titulo={titulo} acao={<small>Líquido</small>}>{grupos.length?grupos.map(g=>
+    <div className="dg-grupo" key={g.nome}><span>{nomes[g.nome]||g.nome}</span><div className="dg-trilho"><i style={{width:Math.abs(g.liquido)*100/max+"%",background:g.liquido<0?"#ae1c29":"#287565"}}/></div><b>{real(g.liquido)}</b></div>):<p>Sem recebimentos no período.</p>}</Quadro>;
+}
+function Painel(){
+  const [aba,abrir]=useState(0);
+  const [filtro,aplicar]=useState({id:"HOJE"});
+  const [expandido,mostrar]=useState(false);
+  const {datas,painel:d,rel,pedidos,estoque,ocupado,hora,recarregar}=usePainelGerencial(filtro);
+  useAtendimento188(()=>{if(!ocupado) recarregar();});
+  const a=rel?.atual,b=rel?.anterior;
+  const periodo=descreverPeriodo(datas.dataInicial,datas.dataFinal);
+  const falhas=["Dashboard","Relatórios","Pendências","Estoque"].filter((_,i)=>![d,rel,pedidos,estoque][i]);
+  const recentes=<Tabela titulo="Pagamentos recentes" colunas={["Pedido","Data","Modalidade","Cliente","Líquido"]}
+    linhas={d?.pedidosRecentes?.map(p=>["#"+p.id,momento(p.pagoEm),nomes[p.tipo]||p.tipo,p.clienteNome||"Consumidor final",real(p.valorPago)])}
+    vazio="Nenhum pagamento no período." acao={<Link to="/relatorios">Relatórios</Link>}/>;
+  const [alvo,ir]=useState(null);
+  const destino=useRef(null);
+  useEffect(()=>{
+    if(!alvo||aba!==2)return;
+    destino.current?.focus({preventScroll:true});
+    destino.current?.scrollIntoView({block:"center"});
+    ir(null);
+  },[aba,alvo]);
+  const agora=<Agora painel={d} pedidos={pedidos} estoque={estoque} abrir={tipo=>{abrir(2);ir(tipo);}}/>;
+  const produtos=a&&<Tabela titulo="Produtos mais vendidos" colunas={["Produto","Qtd.","Valor dos itens"]}
+    linhas={a.produtos.slice(0,10).map(p=>[p.nome||"#"+p.id,p.quantidade,real(p.valor)])} acao={<small>Até 10 produtos</small>}/>;
+  return <div className="rp175 dg176">
+    <header><h1><LayoutDashboard size={19}/>Dashboard</h1>
+      <nav aria-label="Seções do Dashboard">{["Visão geral","Financeiro","Operacional"].map((t,i)=>
+        <button key={t} aria-pressed={aba===i} onClick={()=>abrir(i)}>{t}</button>)}</nav>
+      <div className="rp-acoes"><button onClick={()=>mostrar(!expandido)} aria-expanded={expandido}><CalendarDays size={16}/>Período</button>
+        <button onClick={recarregar} disabled={ocupado}><RefreshCw size={16}/>Atualizar</button></div>
+    </header>
+    {expandido&&<Filtros key={periodo+filtro.id} datas={datas} id={filtro.id} aplicar={aplicar}/>}
+    <div className="rp-periodo"><strong>{periodo}{b&&" · Anterior de "+descreverPeriodo(b.inicio,b.fim)}</strong>
+      <span role="status">{ocupado?"Atualizando…":"Consulta às "+hora+" · Auto 60 s"}</span></div>
+    {!ocupado&&falhas.length>0&&<div className="rp-aviso" role="alert">Consultas indisponíveis — {falhas.join(", ")} <button onClick={recarregar}>Tentar novamente</button></div>}
+    {rel&&aba!==2&&<Indicadores rel={rel}/>}
+    <div className="dg-links">{atalhos.map(([rota,titulo,Icone])=><Link key={rota} to={rota}><Icone size={16}/>{titulo}</Link>)}</div>
+    {hora&&<>
+      {aba===0&&<>
+        <div className="dg-dupla">{a&&<Desempenho a={a}/>}{agora}</div>
+        <div className="dg-dupla">{recentes}{a&&<Resumo titulo="Recebimentos por modalidade" grupos={a.modalidades}/>}</div>
+      </>}
+      {aba===1&&<>
+        {a&&<><div className="dg-dupla"><Desempenho a={a}/><Resumo titulo="Formas de pagamento" grupos={a.formas}/></div>
+        <div className="dg-dupla"><Tabela titulo="Conferência do período" colunas={["Indicador","Atual","Anterior"]}
+          linhas={[["Vendas finalizadas",p=>p.vendas.valor],["Descontos",p=>p.vendas.descontos],["Pedidos cancelados",p=>p.cancelamentos.valor],["Suprimentos",p=>p.movimentos.suprimentos],["Sangrias",p=>p.movimentos.sangrias]].map(([t,f])=>[t,real(f(a)),real(f(b))])}/>
+          <Resumo titulo="Recebimentos por modalidade" grupos={a.modalidades}/></div></>}
+        {d&&<Tabela titulo="Recebimentos e pedidos com pagamento positivo" colunas={["Intervalo","Pedidos","Bruto","Estornos","Líquido","Ticket bruto"]}
+          linhas={[["Hoje","Hoje"],["Mês atual","Mes"],["Período selecionado","Periodo"]].map(([nome,k])=>[nome,d["vendas"+k],real(d["faturamentoBruto"+k]),real(d["totalEstornos"+k]),real(d["faturamentoLiquido"+k]),real(d["ticketMedio"+k])])} acao={<small>Média líquida diária · {real(d.mediaDiaria)}</small>}/>}
+        {produtos}
+        <small>Recebimentos pela data do pagamento. Vendas e ticket médio dos indicadores pela finalização do pedido. Retiradas lançadas como Balcão integram essa modalidade.</small>
+      </>}
+      {aba===2&&<>
+        <div className="dg-dupla">{agora}<div className="dg-destino" tabIndex={-1} ref={alvo==="estoque"?destino:null}><Tabela titulo="Reposição agora" colunas={["Produto","Reservado","Livre","Mínimo"]}
+          linhas={estoque?.alertas.map(p=>[p.nome,...[p.reservado,p.livre,p.minimo].map(v=>v.toLocaleString("pt-BR"))])}
+          vazio={estoque?.invalidos?"Há saldos a conferir no Estoque.":"Nenhum produto monitorado requer reposição."} acao={<Link to="/estoque">Estoque</Link>}/></div></div>
+        <div className="dg-destino" tabIndex={-1} ref={alvo==="pedidos"?destino:null}><Tabela titulo="Pedidos pendentes agora" colunas={["Pedido","Criação","Modalidade","Situação","Cliente","Total","Saldo pendente"]}
+          linhas={pedidos?.map(p=>["#"+p.id,momento(p.criadoEm),nomes[p.tipo]||p.tipo,p.status?.replaceAll("_"," "),p.clienteNome||"Consumidor final",real(p.total),real(p.saldoPendente==null?null:Math.max(0,p.saldoPendente))])}
+          vazio="Nenhum pedido pendente." acao={<Link to="/caixa">Ir ao Caixa</Link>}/></div>
+        {recentes}{produtos}
+      </>}
+    </>}
+  </div>;
+}
+export default function Dashboard(){
+  return podeVisualizarRelatorios()?<Painel/>:<div className="rp175"><div className="rp-aviso">Acesso restrito à gestão. <Link to="/pdv">Voltar ao PDV</Link></div></div>;
 }

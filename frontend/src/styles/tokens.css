@@ -12,8 +12,8 @@
   --ds-brand: #dc2626;
   --ds-brand-hover: #b91c1c;
   --ds-brand-active: #991b1b;
-  --ds-brand-soft: rgba(220, 38, 38, 0.12);
-  --ds-brand-border: rgba(220, 38, 38, 0.3);
+  --ds-brand-soft: rgba(66,78,94,0.12);
+  --ds-brand-border: rgba(66,78,94,0.3);
 
   /* ==================================================
      AMBIENTE ADMINISTRATIVO
@@ -81,9 +81,9 @@
 
   --ds-danger: #ef4444;
   --ds-danger-hover: #dc2626;
-  --ds-danger-text: #f87171;
-  --ds-danger-soft: rgba(239, 68, 68, 0.1);
-  --ds-danger-border: rgba(239, 68, 68, 0.25);
+  --ds-danger-text: #e2e6eb;
+  --ds-danger-soft: rgba(66,78,94,0.1);
+  --ds-danger-border: rgba(66,78,94,0.25);
 
   /* ==================================================
      CORES COMPLEMENTARES

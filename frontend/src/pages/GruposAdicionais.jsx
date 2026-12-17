@@ -1,3 +1,4 @@
+import Modal from "../components/ui/Modal";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
@@ -85,6 +86,7 @@ export default function GruposAdicionais() {
 
   const [resumo, setResumo] = useState(RESUMO_INICIAL);
 
+  const [buscaExtra, buscarExtra] = useState("");
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState("TODOS");
 
@@ -439,6 +441,7 @@ export default function GruposAdicionais() {
     setErro("");
     setAviso("");
 
+    buscarExtra("");
     setGrupoSelecionado(grupo);
     setItens([]);
     setOrdens({});
@@ -597,14 +600,16 @@ export default function GruposAdicionais() {
   // FILTROS
   // ===================================================
 
+  const normalizar = v=>v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
   const filtrados = grupos.filter((grupo) => {
     const texto = `${grupo.nome ?? ""} ${grupo.descricao ?? ""}`.toLowerCase();
 
-    if (!texto.includes(busca.trim().toLowerCase())) {
+    if (!normalizar(texto).includes(normalizar(busca))) {
       return false;
     }
 
     switch (filtro) {
+      case "ATIVOS_OBRIGATORIOS": return grupo.ativo!==false && grupo.obrigatorio===true;
       case "ATIVOS":
         return grupo.ativo !== false;
 
@@ -636,6 +641,7 @@ export default function GruposAdicionais() {
       ),
   );
 
+  const opcoesExtra = adicionaisDisponiveis.filter(a=>normalizar([a.nome,a.tipo].join(" ")).includes(normalizar(buscaExtra)));
   const totalDisponiveis = itens.filter(
     (item) =>
       item.ativo !== false && obterAdicional(item.adicionalId)?.ativo === true,
@@ -690,12 +696,14 @@ export default function GruposAdicionais() {
       {/* INDICADORES */}
 
       <div className="prod-indicadores">
-        {indicadores.map((indicador) => (
-          <div className="prod-indicador" key={indicador.titulo}>
+        {indicadores.map((indicador,i) => (
+          <button type="button" className="prod-indicador" key={indicador.titulo} disabled={bloqueado}
+            aria-pressed={filtro===["TODOS","ATIVOS","INATIVOS","OBRIGATORIOS","OPCIONAIS","ATIVOS_OBRIGATORIOS"][i]}
+            onClick={()=>{setBusca("");setFiltro(["TODOS","ATIVOS","INATIVOS","OBRIGATORIOS","OPCIONAIS","ATIVOS_OBRIGATORIOS"][i])}}>
             <span>{indicador.titulo}</span>
 
             <strong>{disponivel ? indicador.valor : "—"}</strong>
-          </div>
+          </button>
         ))}
       </div>
 
@@ -726,14 +734,11 @@ export default function GruposAdicionais() {
       {/* FORMULÁRIO */}
 
       {form && gerenciar && (
-        <section className="cartao">
-          <h3 className="cad-sub">
-            <Settings size={18} />
-
-            {form.id ? "Editar grupo" : "Cadastrar grupo"}
-          </h3>
-
-          <form onSubmit={salvarGrupo}>
+        <Modal aberto titulo={form.id ? "Editar grupo" : "Cadastrar grupo"} icone={Settings}
+          tamanho="grande" carregando={ocupado}
+          aoFechar={()=>{if(!ocupado && window.confirm("Descartar as alterações?")){setForm(null);setErro("")}}}>
+          <form className="cc-form" onSubmit={salvarGrupo}>
+            {erro && <p className="aviso aviso-erro" role="alert">{erro}</p>}
             <fieldset disabled={bloqueado} className="prod-fieldset">
               <div className="cad-linha">
                 <div className="campo grande">
@@ -874,7 +879,7 @@ export default function GruposAdicionais() {
               </div>
             </fieldset>
           </form>
-        </section>
+        </Modal>
       )}
 
       {/* LISTAGEM DE GRUPOS */}
@@ -906,7 +911,7 @@ export default function GruposAdicionais() {
               <option value="ATIVOS">Ativos</option>
               <option value="INATIVOS">Inativos</option>
               <option value="OBRIGATORIOS">Obrigatórios</option>
-              <option value="OPCIONAIS">Opcionais</option>
+              <option value="OPCIONAIS">Opcionais</option><option value="ATIVOS_OBRIGATORIOS">Obrigatórios ativos</option>
             </select>
           </div>
         </div>
@@ -1039,35 +1044,12 @@ export default function GruposAdicionais() {
       {/* PAINEL DE VÍNCULOS */}
 
       {grupoSelecionado && (
-        <section className="cartao grupo-vinculos">
-          <div className="grupo-vinculos-header">
-            <div className="grupo-vinculos-identidade">
-              <div className="grupo-vinculos-icone">
-                <Link2 size={24} />
-              </div>
-
-              <div>
-                <h3>{grupoSelecionado.nome}</h3>
-
-                <p>Gerenciamento dos adicionais vinculados</p>
-              </div>
-
-              <span className="grupo-contador">
-                {itensDisponiveis ? totalDisponiveis : "—"}
-              </span>
-            </div>
-
-            <button
-              type="button"
-              className="botao botao-claro"
-              disabled={ocupado}
-              onClick={fecharVinculos}
-            >
-              <X size={16} />
-              Fechar
-            </button>
-          </div>
-
+        <Modal aberto titulo={grupoSelecionado.nome} icone={Link2} tamanho="grande"
+          carregando={ocupado} aoFechar={fecharVinculos}
+          descricao={itensDisponiveis ? totalDisponiveis+" ativos no grupo · Limites de seleção de "+grupoSelecionado.quantidadeMinima+" a "+grupoSelecionado.quantidadeMaxima : "Adicionais do grupo"}>
+          <section className="grupo-vinculos cc-vinculos">
+          {erro && <div className="aviso aviso-erro" role="alert">{erro}</div>}
+          {aviso && <div className="grupo-informacao" role="status">{aviso}</div>}
           {grupoSelecionado.ativo === false && (
             <div className="grupo-alerta">
               <AlertTriangle size={18} />
@@ -1092,21 +1074,25 @@ export default function GruposAdicionais() {
 
           {gerenciar && (
             <form className="grupo-vincular-form" onSubmit={vincular}>
+              <label className="cc-pesquisa">Buscar entre os adicionais disponíveis
+                <input type="search" value={buscaExtra} disabled={vinculosBloqueados}
+                  onChange={e=>{buscarExtra(e.target.value);setAdicionalId("")}} placeholder="Nome ou tipo do adicional"/>
+              </label>
               <div className="cad-linha" style={{ alignItems: "end" }}>
                 <div className="campo grande">
-                  <label>Selecionar adicional</label>
+                  <label htmlFor="cc-vinculo">Selecionar adicional</label>
 
                   <select
                     required
-                    value={adicionalId}
+                    id="cc-vinculo" value={adicionalId}
                     disabled={
                       vinculosBloqueados || grupoSelecionado.ativo === false
                     }
                     onChange={(e) => setAdicionalId(e.target.value)}
                   >
-                    <option value="">Selecione um adicional</option>
+                    <option value="">{opcoesExtra.length ? "Selecione um adicional" : "Nenhum adicional disponível"}</option>
 
-                    {adicionaisDisponiveis.map((adicional) => (
+                    {opcoesExtra.map((adicional) => (
                       <option key={adicional.id} value={adicional.id}>
                         {adicional.nome} — {dinheiro(adicional.preco)}
                       </option>
@@ -1281,7 +1267,7 @@ export default function GruposAdicionais() {
               cadastro de adicionais e nas configurações por tamanho.
             </span>
           </div>
-        </section>
+        </section></Modal>
       )}
     </div>
   );

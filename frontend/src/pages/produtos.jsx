@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { Link } from "react-router-dom";
+import MenuCardapio from "../components/MenuCardapio";
+import { Link, useSearchParams } from "react-router-dom";
 
 import Modal from "../components/ui/Modal";
 import Button from "../components/ui/Button";
@@ -141,14 +142,15 @@ const normalizarPesquisa = (v) =>
     .toLowerCase()
     .trim();
 
-function CadastroProdutos() {
+function CadastroProdutos({categoriaInicial}) {
   const [modal, setModal] = useState(false);
   const [codigoInterno, setCodigoInterno] = useState("");
   const [codigoBarras, setCodigoBarras] = useState("");
   const [tipoProduto, setTipoProduto] = useState("NAO_CLASSIFICADO");
   const [unidadeMedida, setUnidadeMedida] = useState("UN");
-  const [categoriaFiltro, setCategoriaFiltro] = useState("");
+  const [categoriaFiltro, setCategoriaFiltro] = useState(categoriaInicial);
   const [tipoFiltro, setTipoFiltro] = useState("");
+  const [maisFiltros,mostrarFiltros]=useState(Boolean(categoriaInicial));
   const [situacaoFiltro, setSituacaoFiltro] = useState("");
   const [ordem, setOrdem] = useState("nome");
   const [produtos, setProdutos] = useState([]);
@@ -299,7 +301,9 @@ function CadastroProdutos() {
   // FORMULARIO
   // ===================================================
 
+  const [origem,setOrigem] = useState("");
   function limpar() {
+    setOrigem("");
     setCodigoInterno("");
     setCodigoBarras("");
     setTipoProduto("NAO_CLASSIFICADO");
@@ -322,12 +326,20 @@ function CadastroProdutos() {
 
     setEditando(null);
 
-    setCategoriaId(String(categorias.find((c) => c.ativo !== false)?.id ?? ""));
+    setCategoriaId(String(categorias.find(c=>String(c.id)===categoriaFiltro && c.ativo!==false)?.id ?? categorias.find(c=>c.ativo!==false)?.id ?? ""));
 
     setErro("");
   }
 
+  function duplicar(produto) {
+    if (operacao.current || bloqueado) return;
+    editar({...produto,nome:"",codigoBarras:"",codigoInterno:"",estoque:0,ativo:false});
+    setEditando(null);
+    setOrigem(produto.nome);
+  }
+
   function editar(produto) {
+    setOrigem("");
     if (operacao.current) return;
 
     setEditando(produto);
@@ -642,6 +654,10 @@ function CadastroProdutos() {
   // FILTROS
   // ===================================================
 
+  const filtrosExtras=[categoriaFiltro,tipoFiltro,situacaoFiltro,ordem!=="nome"].filter(Boolean).length;
+  function limparBusca(){
+    setBusca("");setFiltro("TODOS");setCategoriaFiltro("");setTipoFiltro("");setSituacaoFiltro("");setOrdem("nome");
+  }
   const filtrados = produtos.filter((p) => {
     const texto = normalizarPesquisa(
       `${p.nome ?? ""} ${nomeCategoria(p.categoriaId)} ${p.codigoInterno ?? ""} ${p.codigoBarras ?? ""}`,
@@ -769,13 +785,15 @@ function CadastroProdutos() {
       )}
 
       <section className="prod-indicadores">
-        {indicadores.map((item) => (
-          <div className="prod-indicador" key={item.titulo}>
+        {indicadores.map((item,i) => {
+          const modo=["TODOS","ATIVOS","CONTROLADOS","BAIXO","ZERADO"][i];
+          return <button type="button" className="prod-indicador" key={item.titulo} disabled={!dadosDisponiveis}
+            aria-pressed={filtro===modo} onClick={()=>{limparBusca();setFiltro(modo);if(modo==="CONTROLADOS")setSituacaoFiltro("ATIVOS")}}>
             <span>{item.titulo}</span>
 
             <strong>{dadosDisponiveis ? item.valor : "—"}</strong>
-          </div>
-        ))}
+          </button>
+        })}
       </section>
 
       {dadosDisponiveis && totalAlertas > 0 && (
@@ -800,7 +818,7 @@ function CadastroProdutos() {
 
       <Modal
         aberto={modal}
-        titulo={editando ? "Editar produto" : "Novo produto"}
+        titulo={editando ? "Editar produto" : origem ? "Duplicar produto" : "Novo produto"}
         icone={Package}
         tamanho="grande"
         aoFechar={fecharModal}
@@ -826,6 +844,7 @@ function CadastroProdutos() {
         }
       >
         <form id="produto-form" onSubmit={salvar}>
+          {origem && <p className="cc-info">Cópia de <b>{origem}</b>. Informe o novo nome e confira a situação. A cópia começa inativa, sem códigos e com estoque zero.</p>}
           {erro && (
             <div className="aviso aviso-erro" role="alert">
               {erro}
@@ -1077,9 +1096,7 @@ function CadastroProdutos() {
 
       {/* LISTAGEM DE PRODUTOS */}
 
-      <section className="cartao">
-        <h3 className="cad-sub">Produtos cadastrados</h3>
-
+      <section className="cartao gp-lista">
         <div className="cad-busca">
           <div className="prod-busca">
             <Search size={18} />
@@ -1095,7 +1112,7 @@ function CadastroProdutos() {
           <select
             aria-label="Filtrar produtos"
             value={filtro}
-            onChange={(e) => setFiltro(e.target.value)}
+            onChange={(e) => {setFiltro(e.target.value);if(["ATIVOS","INATIVOS"].includes(e.target.value))setSituacaoFiltro("")}}
           >
             <option value="TODOS">Todos os produtos</option>
 
@@ -1109,9 +1126,11 @@ function CadastroProdutos() {
 
             <option value="ZERADO">Estoque zerado</option>
           </select>
+          <button type="button" aria-expanded={maisFiltros} onClick={()=>mostrarFiltros(!maisFiltros)}>Filtros{filtrosExtras ? " ("+filtrosExtras+")" : ""} {maisFiltros?"▴":"▾"}</button>
+          <button type="button" disabled={!busca && !filtrosExtras && filtro==="TODOS"} onClick={limparBusca}>Limpar</button>
         </div>
+        {maisFiltros && <div className="cad-linha">
 
-        <div className="cad-linha">
           <div className="campo">
             <label>Categoria</label>
             <select
@@ -1144,7 +1163,7 @@ function CadastroProdutos() {
             <label>Situação</label>
             <select
               value={situacaoFiltro}
-              onChange={(e) => setSituacaoFiltro(e.target.value)}
+              onChange={(e) => {setSituacaoFiltro(e.target.value);if(["ATIVOS","INATIVOS"].includes(filtro))setFiltro("TODOS")}}
             >
               <option value="">Todas</option>
               <option value="ATIVOS">Ativos</option>
@@ -1159,20 +1178,7 @@ function CadastroProdutos() {
               <option value="preco">Menor preço</option>
             </select>
           </div>
-          <Button
-            variante="secundario"
-            onClick={() => {
-              setBusca("");
-              setFiltro("TODOS");
-              setCategoriaFiltro("");
-              setTipoFiltro("");
-              setSituacaoFiltro("");
-              setOrdem("nome");
-            }}
-          >
-            Limpar filtros
-          </Button>
-        </div>
+        </div>}
         <div className="prod-tabela-scroll">
           <table className="tabela">
             <thead>
@@ -1274,6 +1280,7 @@ function CadastroProdutos() {
                           Editar
                         </button>
 
+                        <button type="button" className="botao botao-claro" disabled={bloqueado} onClick={()=>duplicar(p)}>Duplicar</button>
                         {p.ativo !== false && (
                           <button
                             type="button"
@@ -1309,67 +1316,20 @@ function CadastroProdutos() {
 // =====================================================
 
 function CentralCardapio() {
-  const [aba, setAba] = useState("produtos");
-  return (
-    <div>
-      <nav
-        className="cartao cad-acoes"
-        aria-label="Central de cardápio"
-        style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}
-      >
-        <button
-          type="button"
-          className={aba === "produtos" ? "botao" : "botao botao-claro"}
-          aria-pressed={aba === "produtos"}
-          onClick={() => setAba("produtos")}
-        >
-          Produtos
-        </button>
-        <Link className="botao botao-claro" to="/categorias">
-          Categorias
-        </Link>
-        <button
-          type="button"
-          className={aba === "tamanhos" ? "botao" : "botao botao-claro"}
-          aria-pressed={aba === "tamanhos"}
-          onClick={() => setAba("tamanhos")}
-        >
-          Tamanhos
-        </button>
-        <button
-          type="button"
-          className={aba === "adicionais" ? "botao" : "botao botao-claro"}
-          aria-pressed={aba === "adicionais"}
-          onClick={() => setAba("adicionais")}
-        >
-          Adicionais
-        </button>
-        <button
-          type="button"
-          className={
-            aba === "grupos-adicionais" ? "botao" : "botao botao-claro"
-          }
-          aria-pressed={aba === "grupos-adicionais"}
-          onClick={() => setAba("grupos-adicionais")}
-        >
-          Grupos de adicionais
-        </button>
-      </nav>
-      <div hidden={aba !== "produtos"}>
-        <CadastroProdutos />
-      </div>
-      <div hidden={aba !== "tamanhos"}>
-        <CadastroTamanhos />
-      </div>
-      <div hidden={aba !== "adicionais"}>
-        <CadastroAdicionais />
-      </div>
-      {aba === "grupos-adicionais" && <GruposAdicionais />}
-    </div>
-  );
+  const [params] = useSearchParams();
+  const aba = ["tamanhos","adicionais","grupos-adicionais"].includes(params.get("aba")) ? params.get("aba") : "produtos";
+  const categoria = params.get("categoria") || "";
+  return <div className="cc-area">
+    <MenuCardapio atual={aba}/>
+    {aba==="produtos" && <CadastroProdutos key={categoria} categoriaInicial={categoria}/>}
+    {aba==="tamanhos" && <CadastroTamanhos/>}
+    {aba==="adicionais" && <CadastroAdicionais/>}
+    {aba==="grupos-adicionais" && <GruposAdicionais/>}
+  </div>;
 }
 
 function CadastroTamanhos() {
+  const [baseTeste,setBaseTeste] = useState("");
   const [lista, setLista] = useState([]);
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState("TODOS");
@@ -1532,9 +1492,7 @@ function CadastroTamanhos() {
   }
   const filtrados = lista.filter(
     (t) =>
-      String(t.nome || "")
-        .toLowerCase()
-        .includes(busca.trim().toLowerCase()) &&
+      normalizarPesquisa([t.nome,t.descricao].join(" ")).includes(normalizarPesquisa(busca)) &&
       (filtro === "TODOS" || (t.ativo !== false) === (filtro === "ATIVOS")),
   );
   return (
@@ -1581,18 +1539,20 @@ function CadastroTamanhos() {
           ["Cadastrados", lista.length],
           ["Ativos", lista.filter((t) => t.ativo !== false).length],
           ["Inativos", lista.filter((t) => t.ativo === false).length],
-        ].map(([titulo, valor]) => (
-          <div className="prod-indicador" key={titulo}>
+        ].map(([titulo, valor],i) => (
+          <button type="button" className="prod-indicador" key={titulo} disabled={bloqueado}
+            aria-pressed={filtro===["TODOS","ATIVOS","INATIVOS"][i]}
+            onClick={()=>{setBusca("");setFiltro(["TODOS","ATIVOS","INATIVOS"][i]);}}>
             <span>{titulo}</span>
             <strong>{disponivel ? valor : "—"}</strong>
-          </div>
+          </button>
         ))}
       </section>
       {form && (
-        <form className="cartao" onSubmit={salvar}>
-          <h3 className="cad-sub">
-            {form.id ? "Editar tamanho" : "Novo tamanho"}
-          </h3>
+        <Modal aberto titulo={form.id ? "Editar tamanho" : "Novo tamanho"} tamanho="grande" carregando={ocupado}
+          aoFechar={()=>{if(!ocupado && window.confirm("Descartar as alterações?")){setForm(null);setErro("")}}}>
+          <form className="cc-form" onSubmit={salvar}>
+          {erro && <div className="aviso aviso-erro" role="alert">{erro}</div>}
           <fieldset className="prod-fieldset" disabled={bloqueado}>
             <div className="cad-linha">
               <div className="campo grande">
@@ -1650,9 +1610,7 @@ function CadastroTamanhos() {
               </div>
             </div>
             <p className="cad-dica">
-              O multiplicador incide sobre o preço base. Exemplo: R$ 40,00 × 1,3
-              = R$ 52,00. Preços fixos por tamanho serão integrados
-              posteriormente.
+              O multiplicador ajusta o preço base. Por exemplo, R$ 40,00 × 1,3 resulta em R$ 52,00.
             </p>
             <div className="rodape-form">
               <button type="submit" className="botao" disabled={bloqueado}>
@@ -1671,10 +1629,13 @@ function CadastroTamanhos() {
               </button>
             </div>
           </fieldset>
-        </form>
+        </form></Modal>
       )}
       <section className="cartao">
-        <h3 className="cad-sub">Tamanhos cadastrados</h3>
+        <div className="cc-preview">
+          <label>Simular preço base (R$) <input type="number" min="0" step="0.01" placeholder="Ex.: 49,90" value={baseTeste} onChange={e=>setBaseTeste(e.target.value)}/></label>
+          <span>A simulação não altera os preços cadastrados.</span>
+        </div>
         <div className="cad-busca">
           <div className="prod-busca">
             <Search size={18} />
@@ -1705,6 +1666,7 @@ function CadastroTamanhos() {
                   "Fatias",
                   "Máx. sabores",
                   "Multiplicador",
+                  "Preço simulado",
                   "Ordem",
                   "Situação",
                   "Ações",
@@ -1716,7 +1678,7 @@ function CadastroTamanhos() {
             <tbody>
               {!disponivel || carregando || !filtrados.length ? (
                 <tr>
-                  <td colSpan={8} className="vazio">
+                  <td colSpan={9} className="vazio">
                     {carregando
                       ? "Carregando..."
                       : !disponivel
@@ -1735,6 +1697,7 @@ function CadastroTamanhos() {
                     <td>{t.fatias}</td>
                     <td>{t.maxSabores}</td>
                     <td>{quantidade(t.multiplicador)}×</td>
+                    <td><strong>{baseTeste!=="" && Number(baseTeste)>=0 && t.multiplicador!=null ? dinheiro(Math.round((Number(baseTeste)*Number(t.multiplicador)+Number.EPSILON)*100)/100) : "—"}</strong></td>
                     <td>{t.ordemExibicao}</td>
                     <td>
                       <span
@@ -1776,6 +1739,7 @@ function CadastroTamanhos() {
 }
 
 function CadastroAdicionais() {
+  const [tipoExtra,setTipoExtra] = useState("");
   const [lista, setLista] = useState([]);
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState("TODOS");
@@ -1825,7 +1789,7 @@ function CadastroAdicionais() {
       id: t?.id,
       nome: t?.nome ?? "",
       descricao: t?.descricao ?? "",
-      tipo: t?.tipo ?? "BORDA",
+      tipo: t?.tipo ?? (tipoExtra || "BORDA"),
       preco: String(t?.preco ?? 0),
       quantidadeMaxima: String(t?.quantidadeMaxima ?? 1),
       ordemExibicao: String(t?.ordemExibicao ?? 0),
@@ -1927,10 +1891,8 @@ function CadastroAdicionais() {
     );
   }
   const filtrados = lista.filter(
-    (t) =>
-      String(t.nome || "")
-        .toLowerCase()
-        .includes(busca.trim().toLowerCase()) &&
+    (t) => (!tipoExtra || t.tipo===tipoExtra) &&
+      normalizarPesquisa([t.nome,t.descricao].join(" ")).includes(normalizarPesquisa(busca)) &&
       (filtro === "TODOS" || (t.ativo !== false) === (filtro === "ATIVOS")),
   );
   return (
@@ -1977,22 +1939,24 @@ function CadastroAdicionais() {
           ["Cadastrados", lista.length],
           ["Ativos", lista.filter((t) => t.ativo !== false).length],
           ["Inativos", lista.filter((t) => t.ativo === false).length],
-        ].map(([titulo, valor]) => (
-          <div className="prod-indicador" key={titulo}>
+        ].map(([titulo, valor],i) => (
+          <button type="button" className="prod-indicador" key={titulo} disabled={bloqueado}
+            aria-pressed={filtro===["TODOS","ATIVOS","INATIVOS"][i]}
+            onClick={()=>{setTipoExtra("");setBusca("");setFiltro(["TODOS","ATIVOS","INATIVOS"][i]);}}>
             <span>{titulo}</span>
             <strong>{disponivel ? valor : "—"}</strong>
-          </div>
+          </button>
         ))}
       </section>
       {precos && (
         <PrecosAdicional adicional={precos} fechar={() => setPrecos(null)} />
       )}
       {form && (
-        <form className="cartao" onSubmit={salvar}>
-          <h3 className="cad-sub">
-            {form.id ? "Editar adicional" : "Novo adicional"}
-          </h3>
-          <fieldset className="prod-fieldset" disabled={bloqueado}>
+        <Modal aberto titulo={form.id ? "Editar adicional" : "Novo adicional"} tamanho="medio" carregando={ocupado}
+          aoFechar={()=>{if(!ocupado && window.confirm("Descartar as alterações?")){setForm(null);setErro("")}}}>
+          <form className="cc-form" onSubmit={salvar}>
+          {erro && <div className="aviso aviso-erro" role="alert">{erro}</div>}
+          <fieldset className="prod-fieldset cc-ad-form" disabled={bloqueado}>
             <div className="cad-linha">
               <div className="campo grande">
                 <label htmlFor="ad-nome">Nome</label>
@@ -2058,9 +2022,7 @@ function CadastroAdicionais() {
               </div>
             </div>
             <p className="cad-dica">
-              O preço base será utilizado quando não houver preço específico
-              ativo por tamanho. A integração dos preços específicos será feita
-              na próxima etapa.
+              O configurador do PDV usa o preço base do adicional para todos os tamanhos.
             </p>
             <div className="rodape-form">
               <button type="submit" className="botao" disabled={bloqueado}>
@@ -2079,11 +2041,10 @@ function CadastroAdicionais() {
               </button>
             </div>
           </fieldset>
-        </form>
+        </form></Modal>
       )}
       <section className="cartao">
-        <h3 className="cad-sub">Adicionais cadastrados</h3>
-        <div className="cad-busca">
+        <div className="cad-busca cc-extras">
           <div className="prod-busca">
             <Search size={18} />
             <input
@@ -2093,6 +2054,9 @@ function CadastroAdicionais() {
               onChange={(e) => setBusca(e.target.value)}
             />
           </div>
+          <select aria-label="Tipo de adicional" value={tipoExtra} onChange={e=>setTipoExtra(e.target.value)}>
+            <option value="">Todos os tipos</option><option value="BORDA">Bordas</option><option value="COMPLEMENTO">Complementos</option>
+          </select>
           <select
             aria-label="Filtrar adicionais"
             value={filtro}

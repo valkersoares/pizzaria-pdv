@@ -1,6 +1,10 @@
+import useAtendimento188 from "../hooks/useAtendimento188";
+import { nivelCancelamento, cancelarComAutorizacao, permissoesFinanceiras, permiteSolicitar, movimentarComAutorizacao, estornarComAutorizacao } from '../services/autorizacaoGerencial';
+import { useOutletContext } from "react-router-dom";
 import { useEffect, useState, useRef, useCallback } from "react";
 
 import {
+  SlidersHorizontal, ArrowUp,
   Wallet,
   Banknote,
   ArrowDownCircle,
@@ -32,6 +36,7 @@ import {
   podeEstornar,
 } from "../services/api";
 
+import api from "../services/api";
 import ModalEstorno from "../components/modals/ModalEstorno";
 
 import "../styles/caixa.css";
@@ -217,8 +222,86 @@ function LinhaFinanceira({ titulo, valor, destaque = false }) {
 // COMPONENTE PRINCIPAL
 // ==================================================
 
+function CancelamentosCaixa() {
+  const hoje = new Date();
+  const dataLocal = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  const [inicio, setInicio] = useState(dataLocal(new Date(hoje.getFullYear(), hoje.getMonth(), 1)));
+  const [fim, setFim] = useState(dataLocal(hoje));
+  const [tipo, setTipo] = useState("");
+  const [operador, setOperador] = useState("");
+  const [lista, setLista] = useState([]);
+  const [erro, setErro] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  useEffect(() => {
+    let ativo = true;
+    setLista([]); setErro("");
+    if (!inicio || !fim || inicio > fim) { setOcupado(false); setErro("Informe um período válido."); return; }
+    setOcupado(true);
+    api.get("/pedidos/cancelamentos", {params:{inicio,fim}}).then(({data}) => { if (ativo) setLista(Array.isArray(data)?data:[]); }).catch(e => { if (ativo) setErro(mensagemErro(e)); }).finally(() => { if (ativo) setOcupado(false); });
+    return () => { ativo = false; };
+  }, [inicio,fim]);
+  const filtrados = lista.filter(p => (!tipo || p.modalidade === tipo) && (!operador || p.operador === operador));
+  return <section className="cx-painel cx-pendencias cx-cancelamentos">
+    <div className="cx-painel-titulo"><History size={21}/><div><h2>Cancelamentos</h2><p>{filtrados.length} registros · Auditoria a partir da implantação</p></div></div>
+    <div className="cx-pend-filtros"><label>De <input type="date" value={inicio} onChange={e=>setInicio(e.target.value)}/></label><label>Até <input type="date" value={fim} onChange={e=>setFim(e.target.value)}/></label><select aria-label="Modalidade" value={tipo} onChange={e=>setTipo(e.target.value)}><option value="">Todas as modalidades</option>{["BALCAO","MESA","DELIVERY"].map(t=><option key={t} value={t}>{nomeModalidade(t)}</option>)}</select><select aria-label="Operador" value={operador} onChange={e=>setOperador(e.target.value)}><option value="">Todos os operadores</option>{[...new Set(lista.map(p=>p.operador))].map(o=><option key={o}>{o}</option>)}</select></div>
+    {erro && <p role="alert" className="cx-pend-erro">{erro}</p>}
+    <div className="cx-tabela-scroll"><table className="cx-tabela"><thead><tr>{["Pedido","Modalidade","Data","Operador","Motivo","Total","Recebido","Estornado","Situação","Reservas"].map(t=><th key={t}>{t}</th>)}</tr></thead><tbody>{filtrados.map(p=><tr key={p.id}><td data-label="Pedido">#{p.pedidoId}</td><td data-label="Modalidade">{nomeModalidade(p.modalidade)}</td><td data-label="Data">{dataHora(p.canceladoEm)}</td><td data-label="Operador">{p.operador}</td><td data-label="Motivo" className="cx-motivo-auditoria">{p.motivo}</td><td data-label="Total">{dinheiro(p.valorPedido)}</td><td data-label="Recebido">{dinheiro(p.valorRecebido)}</td><td data-label="Estornado">{dinheiro(p.valorEstornado)}</td><td data-label="Situação">{String(p.situacaoFinanceira).replaceAll("_"," ")}</td><td data-label="Reservas">{p.reservasLiberadas ? "Liberadas" : "Não confirmadas"}</td></tr>)}{!filtrados.length && <tr><td colSpan={10}>{ocupado ? "Carregando..." : "Nenhum registro encontrado."}</td></tr>}</tbody></table></div>
+  </section>;
+}
+
+function PendenciasCaixa({ aoAlterar, gerente }) {
+  const [nivelCancelar, setNivelCancelar] = useState("BLOQUEADO");
+  useEffect(() => { let ativo=true; nivelCancelamento().then(n=>{if(ativo)setNivelCancelar(n);}).catch(()=>{}); return ()=>{ativo=false;}; }, []);
+  const contexto = useOutletContext();
+  function retomar(p) {
+    try {
+      sessionStorage.setItem("pizzaria.pdv.retomada", JSON.stringify({ id: p.id, tipo: p.tipo, expira: Date.now() + 30000 }));
+      contexto.selecionarModulo(p.tipo);
+    } catch (e) { setErro(mensagemErro(e)); }
+  }
+  const [lista, setLista] = useState([]);
+  const [busca, setBusca] = useState("");
+  const [tipo, setTipo] = useState("");
+  const [erro, setErro] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const [detalhe, setDetalhe] = useState(null);
+  const [confirmar, setConfirmar] = useState(null);
+  const [motivo, setMotivo] = useState("");
+  const trava = useRef(false);
+  const carregar = useCallback(async () => {
+    setErro("");
+    try { const { data } = await api.get("/pedidos/pendencias"); setLista(Array.isArray(data) ? data : []); }
+    catch (e) { setErro(mensagemErro(e)); }
+  }, []);
+  useEffect(() => { carregar(); }, [carregar]);
+  async function operar(fn) {
+    if (trava.current) return;
+    trava.current = true; setOcupado(true); setErro("");
+    try { await fn(); } catch (e) { setErro(mensagemErro(e)); }
+    finally { trava.current = false; setOcupado(false); }
+  }
+  const filtrados = lista.filter(p => (!tipo || p.tipo === tipo) && `${p.id} ${p.clienteNome || "Consumidor final"}`.toLowerCase().includes(busca.trim().toLowerCase()));
+  return <section className="cx-painel cx-pendencias">
+    <div className="cx-painel-titulo"><AlertTriangle size={21}/><div><h2>Pedidos pendentes</h2><p>{lista.length} pedidos ativos · {filtrados.length} exibidos · Consulte antes de cancelar</p></div></div>
+    <div className="cx-pend-filtros"><input aria-label="Buscar pedido ou cliente" placeholder="Pedido ou cliente" value={busca} onChange={e => setBusca(e.target.value)}/><select aria-label="Modalidade" value={tipo} onChange={e => setTipo(e.target.value)}><option value="">Todas as modalidades</option><option value="BALCAO">Balcão</option><option value="MESA">Mesa</option><option value="DELIVERY">Delivery</option></select><button className="cx-btn" disabled={ocupado} onClick={() => operar(carregar)}>Atualizar</button></div>
+    {erro && <p role="alert" className="cx-pend-erro">{erro}</p>}
+    {confirmar && <div className="cx-pend-confirm" role="alert"><strong>Cancelar pedido #{confirmar.id}?</strong><p>O sistema liberará as reservas e registrará o cancelamento, incluindo aviso à cozinha.</p><textarea aria-label="Motivo do cancelamento" placeholder="Informe o motivo obrigatório" maxLength={500} value={motivo} onChange={e => setMotivo(e.target.value)} disabled={ocupado}/><button className="cx-btn cx-btn-vermelho" disabled={ocupado || !motivo.trim()} onClick={() => operar(async () => { if (!await cancelarComAutorizacao(confirmar.id, motivo)) return; setConfirmar(null); setDetalhe(null); await carregar(); await aoAlterar(); })}>Confirmar cancelamento</button> <button className="cx-btn" disabled={ocupado} onClick={() => setConfirmar(null)}>Voltar</button></div>}
+    {detalhe && <div className="cx-pend-confirm"><strong>Produtos do pedido #{detalhe.id}</strong> <button className="cx-btn" onClick={() => setDetalhe(null)}>Fechar detalhes</button><ul>{(detalhe.itens || []).map((i, n) => <li key={i.id ?? n}>{i.quantidade} × {i.produtoNome || i.produto?.nome || `Produto ${i.produtoId ?? ""}`}</li>)}</ul></div>}
+    <div className="cx-tabela-scroll"><table className="cx-tabela"><thead><tr>{["Pedido", "Modalidade", "Cliente", "Criação", "Situação", "Total", "Pago", "Pendente", "Ações"].map(t => <th key={t}>{t}</th>)}</tr></thead><tbody>{filtrados.map(p => <tr key={p.id}><td data-label="Pedido">#{p.id}</td><td data-label="Modalidade">{nomeModalidade(p.tipo)}</td><td data-label="Cliente">{p.clienteNome || "Consumidor final"}</td><td data-label="Criação">{dataHora(p.criadoEm)}{Date.now() - new Date(p.criadoEm).getTime() >= 86400000 && <small className="cx-pend-antigo">Mais de 24 h</small>}</td><td data-label="Situação"><span className="cx-pend-status">{String(p.status || "").replaceAll("_", " ")}</span></td><td data-label="Total">{dinheiro(p.total)}</td><td data-label="Pago">{dinheiro(p.valorPago)}</td><td data-label="Pendente">{dinheiro(p.saldoPendente == null ? null : Math.max(0, Number(p.saldoPendente)))}</td><td data-label="Ações"><button className="cx-btn" disabled={ocupado} onClick={() => operar(async () => { const {data} = await api.get(`/pedidos/${p.id}`); setDetalhe(data); })}>Detalhes</button> {contexto?.selecionarModulo && p.status === "ABERTO" && p.cancelamentoDireto === true && ["BALCAO", "MESA", "DELIVERY"].includes(p.tipo) && <button className="cx-btn" disabled={ocupado || !!confirmar} onClick={() => retomar(p)}>Retomar</button>} {["PERMITIDO", "AUTORIZACAO"].includes(nivelCancelar) && p.cancelamentoDireto === true ? <button className="cx-btn cx-btn-estorno" disabled={ocupado || !!confirmar} onClick={() => { setMotivo(""); setConfirmar(p); }}>Cancelar</button> : p.possuiRegistrosFinanceiros ? <small>Requer estorno</small> : null}</td></tr>)}{!filtrados.length && <tr><td colSpan={9}>Nenhum pedido encontrado.</td></tr>}</tbody></table></div>
+  </section>;
+}
+
 export default function Caixa() {
+  const [niveisFinanceiros,setNiveisFinanceiros]=useState({});
+  useEffect(()=>{let ativo=true; permissoesFinanceiras().then(v=>{if(ativo)setNiveisFinanceiros(v);}).catch(()=>{});return()=>{ativo=false;};},[]);
+  const permiteEstorno=permiteSolicitar(niveisFinanceiros.ESTORNAR_PAGAMENTO) && permiteSolicitar(niveisFinanceiros.CANCELAR_PEDIDO);
   const [aba, setAba] = useState("GERAL");
+  const [filtros, mostrarFiltros] = useState(true);
+  const [pesquisa, pesquisar] = useState("");
+  const [de, iniciar] = useState("");
+  const [ate, finalizar] = useState("");
+  const topo = useRef(null);
+  const voltar = () => topo.current?.scrollIntoView({block:"start"});
   const [turno, setTurno] = useState(null);
 
   const [turnoConhecido, setTurnoConhecido] = useState(false);
@@ -275,7 +358,7 @@ export default function Caixa() {
 
   const operador = podeOperarPDV();
 
-  const autorizadoEstorno = podeEstornar();
+  const autorizadoEstorno = permiteEstorno;
 
   const caixaAberto = turnoConhecido && turno?.turnoAberto === true;
 
@@ -413,6 +496,7 @@ export default function Caixa() {
     }
   }, []);
 
+  useAtendimento188(()=>{if(!operacaoEmCurso.current) carregarTudo();});
   useEffect(() => {
     montado.current = true;
 
@@ -559,7 +643,7 @@ export default function Caixa() {
   // ==================================================
 
   async function lancar(tipo) {
-    if (!gerente || !caixaAberto || operacaoBloqueada) {
+    if (!permiteSolicitar(niveisFinanceiros[tipo.toUpperCase()]) || !caixaAberto || operacaoBloqueada) {
       return;
     }
 
@@ -597,7 +681,7 @@ export default function Caixa() {
     }
 
     await executarOperacao(
-      () => caixaApi[tipo](valor, descricaoMov.trim()),
+      () => movimentarComAutorizacao(tipo, valor, descricaoMov.trim()),
 
       () => {
         setValorMov("");
@@ -644,8 +728,8 @@ export default function Caixa() {
 
     await executarOperacao(
       () =>
-        caixaApi.fechar(
-          valor,
+        movimentarComAutorizacao(
+          "fechar", valor,
           descricaoFechamento.trim() || "Fechamento de caixa",
         ),
 
@@ -686,7 +770,7 @@ export default function Caixa() {
         throw new Error("O caixa está fechado.");
       }
 
-      const resultado = await pagamentosApi.estornar(pedidoId, motivo);
+      const resultado = await estornarComAutorizacao(pedidoId, motivo);
 
       setAviso("Venda nº " + pedidoId + " estornada com sucesso.");
 
@@ -733,8 +817,16 @@ export default function Caixa() {
     );
   });
 
-  const movimentosFiltrados = movimentos
-    .filter((m) => filtroMovimento === "TODOS" || m.tipo === filtroMovimento)
+  const normalizar = v => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+  const termo = normalizar(pesquisa);
+  const movimentosFiltrados = movimentos.slice()
+    .filter(m => {
+      if(aba==="GERAL") return true;
+      const dia = String(m.criadoEm || "").slice(0,10);
+      return (!de || dia >= de) && (!ate || dia <= ate) &&
+        (!termo || normalizar(["#"+m.id, m.descricao, m.usuarioNome, "#"+m.usuarioId, nomeMovimento(m.tipo)].join(" ")).includes(termo));
+    })
+    .filter((m) => aba==="GERAL" || filtroMovimento === "TODOS" || m.tipo === filtroMovimento)
     .sort((a, b) => {
       const diferenca =
         new Date(b.criadoEm).getTime() - new Date(a.criadoEm).getTime();
@@ -759,23 +851,43 @@ export default function Caixa() {
   // INTERFACE
   // ==================================================
 
+  const secoes = [["GERAL", "Visão geral", Wallet], ["MOV", "Movimentações", ArrowDownCircle], ["VENDAS", "Vendas", ReceiptText], ["TURNO", "Turno", Clock], ["HIST", "Histórico", History], ["PEND", "Pendências", AlertTriangle], ...(gerente ? [["CANCEL", "Cancelamentos", History]] : [])];
+  const gaveta = (
+      <section className="cx-painel cx-gaveta-resumo">
+        <div className="cx-painel-titulo"><Wallet size={21}/><div><h2>Composição da gaveta</h2><p>{caixaAberto ? "Abertura · "+dataHora(turno?.inicio ?? turno?.turnoInicio) : "Turno atual"}</p></div></div>
+        {caixaAberto ? <div className="cx-financeiro-lista">
+          <LinhaFinanceira titulo="Valor de abertura" valor={valorInicial}/>
+          <LinhaFinanceira titulo="Recebimentos líquidos em dinheiro" valor={vendasDinheiro}/>
+          <LinhaFinanceira titulo="Suprimentos" valor={suprimentos}/>
+          <LinhaFinanceira titulo="Sangrias" valor={sangrias}/>
+          <LinhaFinanceira titulo="Saldo esperado" valor={saldoGaveta} destaque/>
+        </div> : <p className="cx-texto-secundario">{turnoConhecido ? "Nenhum turno aberto." : "Situação do turno indisponível."}</p>}
+      </section>
+  );
   return (
-    <div className="cx-premium">
+    <div ref={topo} data-aba={aba} data-filtros={filtros} className={`cx-premium cx-operacional-v91${["PEND", "CANCEL"].includes(aba) ? " cx-aba-pendencias" : ""}`}>
       {/* CABECALHO */}
 
       <header className="cx-header-premium">
+        <select aria-label="Seção do caixa" className="cx-nav-mobile" value={aba} onChange={e=>{setAba(e.target.value);mostrarFiltros(true);}}>
+          {secoes.map(([id,nome])=><option key={id} value={id}>{nome}</option>)}
+        </select>
         <nav className="cx-abas" aria-label="Seções do caixa">
-          {[["GERAL", "Visão geral", Wallet], ["MOV", "Movimentações", ArrowDownCircle], ["VENDAS", "Vendas", ReceiptText], ["TURNO", "Turno", Clock], ["HIST", "Histórico", History]].map(([id, nome, Icone]) => (
-            <button key={id} type="button" aria-pressed={aba === id} className={aba === id ? "cx-aba ativa" : "cx-aba"} onClick={() => setAba(id)}>
-              <Icone size={16} /> {nome}
+          {secoes.map(([id, nome, Icone]) => (
+            <button key={id} type="button" aria-pressed={aba === id} className={aba === id ? "cx-aba ativa" : "cx-aba"} onClick={() => {setAba(id);mostrarFiltros(true);}}>
+              <Icone size={16} /> {nome}{id === "PEND" && resumo?.pedidosComSaldoPendente != null && <span className="cx-pend-badge" title="Pedidos com saldo pendente">{resumo.pedidosComSaldoPendente}</span>}
             </button>
           ))}
         </nav>
 
         <div className="cx-header-acoes">
+          {["HIST","VENDAS","CANCEL","PEND"].includes(aba) &&
+            <button className="cx-btn" aria-expanded={filtros} onClick={()=>mostrarFiltros(!filtros)}>
+              <SlidersHorizontal size={15}/>{filtros ? "Ocultar filtros" : "Mostrar filtros"}
+            </button>}
           <div className="cx-atualizacao">
         <Clock size={14} />
-        Última atualização: {ultimaAtualizacao ? hora(ultimaAtualizacao) : "—"}
+        Atualizado às {ultimaAtualizacao ? hora(ultimaAtualizacao) : "—"}
       </div>
           <span
             className={
@@ -873,7 +985,7 @@ export default function Caixa() {
 
       {/* INDICADORES */}
 
-      <section className="cx-indicadores">
+      {aba==="GERAL" && <section className="cx-indicadores" aria-label="Indicadores financeiros">
         <Indicador
           titulo="Faturamento bruto"
           valor={dinheiro(faturamentoBruto)}
@@ -895,7 +1007,7 @@ export default function Caixa() {
           valor={dinheiro(faturamentoLiquido)}
           descricao="Recebimentos menos estornos"
           icone={Wallet}
-          cor="azul"
+          cor="liquido"
         />
 
         <Indicador
@@ -921,8 +1033,10 @@ export default function Caixa() {
           icone={ReceiptText}
           cor="neutro"
         />
-      </section>
+      </section>}
 
+      {aba === "CANCEL" && gerente && <CancelamentosCaixa />}
+      {aba === "PEND" && <PendenciasCaixa aoAlterar={carregarTudo} gerente={gerente} />}
       {aba === "GERAL" && (
         <div className="cx-resumo-grid">
       {/* RECEBIMENTOS */}
@@ -990,14 +1104,11 @@ export default function Caixa() {
         </div>
       </section>
 
+      {gaveta}
         </div>
       )}
 
-      {aba === "TURNO" && (
-        <div className="cx-secao">
-      {/* ABERTURA */}
-
-      {turnoConhecido && !caixaAberto && operador && (
+      {aba === "TURNO" && turnoConhecido && !caixaAberto && operador && (
         <form className="cx-painel" onSubmit={abrir}>
           <div className="cx-painel-titulo">
             <UnlockKeyhole size={22} />
@@ -1050,60 +1161,12 @@ export default function Caixa() {
           </div>
         </form>
       )}
-
-        </div>
-      )}
-
-      {aba === "MOV" && (
-        <div className="cx-secao">
-      {/* TURNO ATUAL */}
-
-      {caixaAberto && (
+      {aba==="MOV" && caixaAberto && (
         <div className="cx-operacoes-grid">
-          <section className="cx-painel">
-            <div className="cx-painel-titulo">
-              <Wallet size={22} />
-
-              <div>
-                <h2>Gaveta do caixa</h2>
-                <p>Aberto em {dataHora(turno?.inicio ?? turno?.turnoInicio)}</p>
-              </div>
-            </div>
-
-            <div className="cx-saldo-destaque">
-              <span>SALDO ATUAL DA GAVETA</span>
-
-              <strong>{dinheiro(saldoGaveta)}</strong>
-
-              <small>Valor informado pelo servidor</small>
-            </div>
-
-            <div className="cx-financeiro-lista">
-              <LinhaFinanceira
-                titulo="Valor de abertura"
-                valor={valorInicial}
-              />
-
-              <LinhaFinanceira
-                titulo="Recebimentos líquidos em dinheiro"
-                valor={vendasDinheiro}
-              />
-
-              <LinhaFinanceira titulo="Suprimentos (+)" valor={suprimentos} />
-
-              <LinhaFinanceira titulo="Sangrias (−)" valor={sangrias} />
-
-              <LinhaFinanceira
-                titulo="Saldo esperado"
-                valor={saldoGaveta}
-                destaque
-              />
-            </div>
-          </section>
-
+          {gaveta}
           {/* MOVIMENTACOES */}
 
-          {gerente && (
+          {(permiteSolicitar(niveisFinanceiros.SANGRIA) || permiteSolicitar(niveisFinanceiros.SUPRIMENTO)) && (
             <section className="cx-painel">
               <div className="cx-painel-titulo">
                 <ArrowDownCircle size={22} />
@@ -1142,7 +1205,7 @@ export default function Caixa() {
               </label>
 
               <div className="cx-movimento-acoes">
-                <button
+                {permiteSolicitar(niveisFinanceiros.SANGRIA) && <button
                   type="button"
                   className="cx-btn cx-btn-vermelho"
                   disabled={operacaoBloqueada || saldoGaveta === null}
@@ -1150,31 +1213,30 @@ export default function Caixa() {
                 >
                   <ArrowDownCircle size={19} />
                   Sangria
-                </button>
+                </button>}
 
-                <button
+                {permiteSolicitar(niveisFinanceiros.SUPRIMENTO) && <button
                   type="button"
-                  className="cx-btn cx-btn-azul"
+                  className="cx-btn cx-btn-verde"
                   disabled={operacaoBloqueada}
                   onClick={() => lancar("suprimento")}
                 >
                   <ArrowUpCircle size={19} />
                   Suprimento
-                </button>
+                </button>}
               </div>
             </section>
           )}
         </div>
       )}
-
-        </div>
-      )}
-
-      {aba === "TURNO" && (
-        <div className="cx-secao">
+      {aba==="TURNO" && (
+        <div className="cx-operacoes-grid">
+          {caixaAberto && gaveta}
+          {caixaAberto && operador && !permiteSolicitar(niveisFinanceiros.FECHAR_CAIXA) &&
+            <section className="cx-painel">Fechamento indisponível. Verifique as permissões do operador.</section>}
       {/* FECHAMENTO */}
 
-      {caixaAberto && operador && (
+      {caixaAberto && operador && permiteSolicitar(niveisFinanceiros.FECHAR_CAIXA) && (
         <form className="cx-painel" onSubmit={fechar}>
           <div className="cx-painel-titulo">
             <LockKeyhole size={22} />
@@ -1372,7 +1434,7 @@ export default function Caixa() {
             <div>
               <h2>Vendas finalizadas</h2>
               <p>
-                {fechadas.length} pedido(s) retornado(s) no movimento de hoje
+                {vendasFiltradas.length} de {fechadas.length} pedidos de hoje
               </p>
             </div>
           </div>
@@ -1417,23 +1479,23 @@ export default function Caixa() {
 
               {vendasFiltradas.map((p) => (
                 <tr key={p.id}>
-                  <td>
+                  <td data-label="Pedido">
                     <strong>#{p.id}</strong>
                   </td>
 
-                  <td>{hora(p.finalizadoEm || p.criadoEm)}</td>
+                  <td data-label="Hora">{hora(p.finalizadoEm || p.criadoEm)}</td>
 
-                  <td>{p.clienteNome || "Consumidor final"}</td>
+                  <td data-label="Cliente">{p.clienteNome || "Consumidor final"}</td>
 
-                  <td>{nomeModalidade(p.tipo)}</td>
+                  <td data-label="Modalidade">{nomeModalidade(p.tipo)}</td>
 
-                  <td>
+                  <td data-label="Pagamento">
                     {Array.isArray(p.formas) ? p.formas.join(", ") || "—" : "—"}
                   </td>
 
-                  <td className="cx-valor-tabela">{dinheiro(p.total)}</td>
+                  <td data-label="Total original" className="cx-valor-tabela">{dinheiro(p.total)}</td>
 
-                  <td>
+                  <td data-label="Status">
                     <span
                       className={
                         "cx-selo-pedido " +
@@ -1448,7 +1510,7 @@ export default function Caixa() {
                     </span>
                   </td>
 
-                  <td>
+                  <td data-label="Ações">
                     {autorizadoEstorno && p.status === "FINALIZADO" && (
                       <button
                         type="button"
@@ -1471,7 +1533,7 @@ export default function Caixa() {
         </div>
       )}
 
-      {aba === "HIST" && (
+      {(aba === "HIST" || aba==="GERAL") && (
         <div className="cx-secao">
       {/* HISTORICO */}
 
@@ -1481,12 +1543,17 @@ export default function Caixa() {
             <History size={22} />
 
             <div>
-              <h2>Histórico de movimentações</h2>
-              <p>Aberturas, retiradas, reforços e fechamentos</p>
+              <h2>{aba==="GERAL"?"Últimas movimentações":"Histórico de movimentações"}</h2>
+              {aba==="HIST" && <p aria-live="polite">{movimentosFiltrados.length} de {movimentos.length} registros carregados</p>}
             </div>
           </div>
 
-          <select
+          {aba==="GERAL" ? <button className="cx-btn" onClick={()=>{pesquisar("");iniciar("");finalizar("");setFiltroMovimento("TODOS");mostrarFiltros(true);setAba("HIST");voltar();}}>Ver histórico</button> :
+          <div className="cx-hist-filtros">
+            <label>Busca<input type="search" placeholder="Registro, operador ou descrição" value={pesquisa} onChange={e=>pesquisar(e.target.value)}/></label>
+            <label>De<input type="date" value={de} max={ate} onChange={e=>iniciar(e.target.value)}/></label>
+            <label>Até<input type="date" value={ate} min={de} onChange={e=>finalizar(e.target.value)}/></label>
+            <label>Operação<select
             className="cx-filtro"
             value={filtroMovimento}
             onChange={(e) => setFiltroMovimento(e.target.value)}
@@ -1500,9 +1567,11 @@ export default function Caixa() {
             <option value="SUPRIMENTO">Suprimentos</option>
 
             <option value="FECHAMENTO">Fechamentos</option>
-          </select>
+          </select></label>
+          <button className="cx-btn" onClick={()=>{pesquisar("");iniciar("");finalizar("");setFiltroMovimento("TODOS");}}>Limpar</button>
+          </div>}
         </div>
-
+        {aba==="HIST" && de && ate && de>ate && <p role="alert">A data inicial deve ser anterior ou igual à final.</p>}
         <div className="cx-tabela-scroll">
           <table className="cx-tabela">
             <thead>
@@ -1527,13 +1596,13 @@ export default function Caixa() {
                 </tr>
               )}
 
-              {movimentosFiltrados.map((m) => (
+              {(aba==="GERAL"?movimentosFiltrados.slice(0,5):movimentosFiltrados).map((m) => (
                 <tr key={m.id}>
-                  <td>#{m.id}</td>
+                  <td data-label="Registro">#{m.id}</td>
 
-                  <td>{dataHora(m.criadoEm)}</td>
+                  <td data-label="Data e hora">{dataHora(m.criadoEm)}</td>
 
-                  <td>
+                  <td data-label="Operação">
                     <span
                       className={
                         "cx-tipo-movimento cx-tipo-" +
@@ -1544,11 +1613,14 @@ export default function Caixa() {
                     </span>
                   </td>
 
-                  <td>{m.descricao || "—"}</td>
+                  <td data-label="Descrição">{m.tipo==="FECHAMENTO" && m.descricao?.includes(" | Esperado: ") ?
+                    <details><summary>{m.descricao.split(" | Esperado: ")[0]} · Ver fechamento</summary>
+                      {m.descricao.split(" | ").slice(1).map((v,i)=><div key={i}>{v}</div>)}
+                    </details> : m.descricao || "—"}</td>
 
-                  <td>{m.usuarioNome ?? m.usuarioId ?? "—"}</td>
+                  <td data-label="Usuário">{m.usuarioNome ?? m.usuarioId ?? "—"}</td>
 
-                  <td
+                  <td data-label="Valor"
                     className={
                       "cx-valor-tabela " +
                       (m.tipo === "SANGRIA"
@@ -1570,6 +1642,8 @@ export default function Caixa() {
         </div>
       )}
 
+      {["HIST","PEND","CANCEL","VENDAS"].includes(aba) &&
+        <button className="cx-btn cx-topo" onClick={voltar}><ArrowUp size={15}/>Voltar ao topo</button>}
       {aba === "MOV" && !caixaAberto && <section className="cx-painel"><p>{turnoConhecido ? "Abra um turno para realizar movimentações." : "Situação do turno indisponível."}</p><button type="button" className="cx-btn" onClick={() => setAba("TURNO")}>Consultar turno</button></section>}
       {aba === "TURNO" && (!turnoConhecido || !operador) && !conferencia && <section className="cx-painel"><p>{!turnoConhecido ? "Situação do turno indisponível." : "Seu perfil não permite abrir ou fechar o caixa."}</p></section>}
       {/* MODAL PROFISSIONAL DE ESTORNO */}

@@ -1,262 +1,74 @@
-import {
-  Pizza,
-  ShoppingCart,
-  UtensilsCrossed,
-  Bike,
-  PackageCheck,
-  Wallet,
-  LayoutDashboard,
-  LogOut,
-  LoaderCircle,
-  X,
-} from "lucide-react";
+import Marca from "../Marca180";
+import { useState } from "react";
+import { Menu, LogOut, X, ChevronDown, PanelLeftClose } from "lucide-react";
+import { obterMenuPorPerfil } from "../layout/menuConfig";
 
-import { podeAcessarRota } from "../layout/menuConfig";
-
-// ==================================================
-// PIZZARIA PDV PRO
-// MENU LATERAL OPERACIONAL
-// ==================================================
-
-const MODULOS_OPERACIONAIS = [
-  {
-    id: "BALCAO",
-    rotulo: "Vender",
-    descricao: "Atendimento balcão",
-    icone: ShoppingCart,
-    rota: "/pdv",
-  },
-  {
-    id: "MESA",
-    rotulo: "Mesas",
-    descricao: "Atendimento por mesas",
-    icone: UtensilsCrossed,
-    rota: "/pdv",
-  },
-  {
-    id: "DELIVERY",
-    rotulo: "Delivery",
-    descricao: "Pedidos para entrega",
-    icone: Bike,
-    rota: "/pdv",
-  },
-  {
-    id: "RETIRADA",
-    rotulo: "Retirada",
-    descricao: "Pedidos aguardando retirada",
-    icone: PackageCheck,
-    rota: "/pdv",
-  },
-  {
-    id: "CAIXA",
-    rotulo: "Caixa",
-    descricao: "Operações de caixa",
-    icone: Wallet,
-    rota: "/caixa",
-  },
+const setores = [
+  ["Operacional", ["/caixa", "/mesas"]],
+  ["Cadastros", ["/produtos", "/categorias"]],
+  ["Administrativo", ["/dashboard", "/empresa", "/usuarios", "/permissoes", "/auditoria"]],
+  ["Gerencial", ["/estoque", "/relatorios"]],
+  ["Configurações", ["/impressora"]],
 ];
 
-// ==================================================
-// COMPONENTE PRINCIPAL
-// ==================================================
-
 export default function PdvSidebar({
-  moduloAtivo = "BALCAO",
-  usuario = {},
-  nomeEmpresa = "Pizzaria PDV Pro",
-  quantidadeRetirada = 0,
-  aberto = false,
-  bloqueado = false,
-  saindo = false,
-  erroLogout = "",
-  aoSelecionar,
-  aoVoltar,
-  aoSair,
-  aoFechar,
+  moduloAtivo, usuario, nomeEmpresa, logo, aberto, bloqueado, saindo, erroLogout,
+  aoSelecionar, aoVoltar, aoSair, aoFechar,
 }) {
-  const perfil = usuario?.perfil;
-
-  const podeVoltarAdministracao = podeAcessarRota("/dashboard", perfil);
-
-  const modulosPermitidos = MODULOS_OPERACIONAIS.filter((modulo) =>
-    podeAcessarRota(modulo.rota, perfil),
-  );
-
-  const quantidade = Math.max(0, Number(quantidadeRetirada) || 0);
-
-  const nomeUsuario =
-    usuario?.nome || usuario?.email || usuario?.usuario || "Operador";
-
-  const desabilitado = bloqueado || saindo;
-
-  // ==================================================
-  // NAVEGACAO OPERACIONAL
-  // ==================================================
-
-  function selecionarModulo(modulo) {
-    if (desabilitado) return;
-
-    if (!podeAcessarRota(modulo.rota, perfil)) return;
-
-    aoSelecionar?.(modulo.id);
+  const [compacto, definirCompacto] = useState(false);
+  const travado = bloqueado || saindo;
+  const [fechados, definirFechados] = useState({});
+  const itens = obterMenuPorPerfil(usuario.perfil).flatMap(grupo => grupo.itens);
+  const permitidos = new Map(itens.map(item => [item.para, item]));
+  function alternar(nome) {
+    definirFechados(anteriores => ({...anteriores, [nome]: !anteriores[nome]}));
   }
-
-  // ==================================================
-  // RETORNO AO AMBIENTE ADMINISTRATIVO
-  // ==================================================
-
-  function voltarAdministracao() {
-    if (desabilitado || !podeVoltarAdministracao) {
-      return;
-    }
-
-    aoVoltar?.();
-  }
-
-  // ==================================================
-  // INTERFACE
-  // ==================================================
-
+  const acao = compacto ? "Expandir menu" : "Recolher menu";
+  const Alternar = compacto ? Menu : PanelLeftClose;
   return (
     <>
-      {aberto && (
-        <button
-          type="button"
-          className="pdvo-sidebar-overlay"
-          onClick={aoFechar}
-          aria-label="Fechar menu operacional"
-        />
-      )}
-
-      <aside
-        className={"pdvo-sidebar" + (aberto ? " pdvo-sidebar-aberta" : "")}
-        aria-label="Menu operacional do PDV"
-      >
-        {/* IDENTIDADE VISUAL */}
-
-        <div className="pdvo-sidebar-marca">
-          <div className="pdvo-sidebar-logo">
-            <Pizza size={29} strokeWidth={1.8} />
-          </div>
-
-          <span className="pdvo-sidebar-marca-texto">PDV PRO</span>
-
-          <button
-            type="button"
-            className="pdvo-sidebar-fechar"
-            onClick={aoFechar}
-            aria-label="Fechar menu"
-          >
-            <X size={20} />
-          </button>
+      {aberto && <button className="op-fundo" type="button" onClick={aoFechar} aria-label="Fechar painel"/>}
+      <aside className="op-lateral" data-aberto={aberto} data-compacto={compacto} aria-label="Menu operacional">
+        <div className="op-marca">
+          <Marca compacta nome={nomeEmpresa} logo={logo} />
+          <button className="op-toggle" type="button" onClick={() => definirCompacto(!compacto)}
+            title={acao} aria-label={acao}><Alternar size={18}/></button>
+          <button className="op-menu" type="button" aria-label="Fechar menu" onClick={aoFechar}><X size={20}/></button>
         </div>
-
-        {/* MODULOS OPERACIONAIS */}
-
-        <nav
-          className="pdvo-sidebar-navegacao"
-          aria-label="Módulos operacionais"
-        >
-          {modulosPermitidos.map((modulo) => {
-            const Icone = modulo.icone;
-
-            const ativo = moduloAtivo === modulo.id;
-
+        <nav aria-label="Setores">
+          {setores.map(([titulo, rotas]) => {
+            const links = rotas.map(rota => permitidos.get(rota)).filter(Boolean);
+            if (!links.length) return null;
+            const fechado = Boolean(fechados[titulo]);
             return (
-              <button
-                key={modulo.id}
-                type="button"
-                className={
-                  "pdvo-sidebar-item" +
-                  (ativo ? " pdvo-sidebar-item-ativo" : "")
-                }
-                title={modulo.descricao}
-                aria-label={modulo.descricao}
-                aria-pressed={ativo}
-                disabled={desabilitado || typeof aoSelecionar !== "function"}
-                onClick={() => selecionarModulo(modulo)}
-              >
-                <span className="pdvo-sidebar-item-icone">
-                  <Icone size={25} strokeWidth={1.8} />
-
-                  {modulo.id === "RETIRADA" && quantidade > 0 && (
-                    <span className="pdvo-sidebar-badge">
-                      {quantidade > 99 ? "99+" : quantidade}
-                    </span>
-                  )}
-                </span>
-
-                <span className="pdvo-sidebar-item-rotulo">
-                  {modulo.rotulo}
-                </span>
-              </button>
+              <section className="op-grupo" key={titulo}>
+                <button className="op-grupo-titulo" type="button" aria-expanded={!fechado}
+                  onClick={() => alternar(titulo)}>
+                  {titulo}<ChevronDown size={14} aria-hidden="true"/>
+                </button>
+                <div className="op-links" data-fechado={fechado}>
+                  {links.map(({para, rotulo, icone: Icone}) => {
+                    const caixa = para === "/caixa";
+                    const nome = para === "/mesas" ? "Cadastro de mesas" : rotulo;
+                    return (
+                      <button key={para} type="button" title={nome} aria-label={nome}
+                        aria-current={(caixa ? moduloAtivo === "CAIXA" : moduloAtivo === para) ? "page" : undefined}
+                        disabled={travado}
+                        onClick={() => caixa ? aoSelecionar("CAIXA") : aoVoltar(para)}>
+                        <Icone size={17} aria-hidden="true"/><span>{nome}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
             );
           })}
         </nav>
-
-        {/* AREA INFERIOR */}
-
-        <div className="pdvo-sidebar-inferior">
-          {podeVoltarAdministracao && (
-            <button
-              type="button"
-              className="pdvo-sidebar-item"
-              title="Voltar ao ambiente administrativo"
-              disabled={desabilitado || typeof aoVoltar !== "function"}
-              onClick={voltarAdministracao}
-            >
-              <LayoutDashboard size={24} strokeWidth={1.8} />
-
-              <span className="pdvo-sidebar-item-rotulo">Gestão</span>
-            </button>
-          )}
-
-          <div className="pdvo-sidebar-divisor" />
-
-          {/* OPERADOR */}
-
-          <div
-            className="pdvo-sidebar-operador"
-            title={`${nomeUsuario} — ${nomeEmpresa}`}
-          >
-            <div className="pdvo-sidebar-avatar">
-              {nomeUsuario.charAt(0).toUpperCase()}
-            </div>
-
-            <span className="pdvo-sidebar-operador-nome">{nomeUsuario}</span>
-          </div>
-
-          {/* ENCERRAR SESSAO */}
-
-          <button
-            type="button"
-            className="pdvo-sidebar-item pdvo-sidebar-sair"
-            title="Encerrar sessão"
-            disabled={desabilitado || typeof aoSair !== "function"}
-            onClick={aoSair}
-          >
-            {saindo ? (
-              <LoaderCircle size={23} className="pdvo-sidebar-carregando" />
-            ) : (
-              <LogOut size={23} strokeWidth={1.8} />
-            )}
-
-            <span className="pdvo-sidebar-item-rotulo">
-              {saindo ? "Saindo..." : "Sair"}
-            </span>
-          </button>
-
-          {erroLogout && (
-            <div className="pdvo-sidebar-erro" role="alert">
-              {erroLogout}
-            </div>
-          )}
-        </div>
+        {erroLogout && <small role="alert">{erroLogout}</small>}
+        <button type="button" aria-label="Sair" title="Sair" disabled={travado} onClick={aoSair}>
+          <LogOut size={18}/><span>{saindo ? "Saindo…" : "Sair"}</span>
+        </button>
       </aside>
     </>
   );
 }
-
-// ==================================================
-// FIM - MENU LATERAL OPERACIONAL
-// ==================================================

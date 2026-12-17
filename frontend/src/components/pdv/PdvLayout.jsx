@@ -1,5 +1,6 @@
 import { useEffect, useCallback, useRef, useState } from "react";
 
+import AssistenteIA from "../AssistenteIA/AssistenteIA";
 import { Outlet, Navigate, useNavigate, useLocation } from "react-router-dom";
 
 import {
@@ -113,7 +114,8 @@ export default function PdvLayout() {
   // MODULO ATIVO
   // ==================================================
 
-  const moduloAtivo = local.pathname === "/caixa" ? "CAIXA" : modulo;
+  const gestao = !["/pdv","/caixa"].includes(local.pathname);
+  const moduloAtivo = gestao ? local.pathname : local.pathname === "/caixa" ? "CAIXA" : modulo;
 
   // ==================================================
   // CICLO DE VIDA
@@ -139,8 +141,8 @@ export default function PdvLayout() {
   // EMPRESA AUTENTICADA
   // ==================================================
 
-  const { nomeEmpresa } = useEmpresaAtual({
-    caminho: local.pathname,
+  const { nomeEmpresa, empresa } = useEmpresaAtual({
+    caminho: local.pathname+"|"+versaoAtualizacao,
     habilitado: autenticado && !saindo,
   });
 
@@ -347,8 +349,8 @@ export default function PdvLayout() {
   // RETORNO A ADMINISTRACAO
   // ==================================================
 
-  async function voltarAdministracao() {
-    if (!podeAcessarRota("/dashboard", usuario?.perfil)) {
+  async function voltarAdministracao(destino = "/dashboard") {
+    if (!podeAcessarRota(destino, usuario?.perfil)) {
       return;
     }
 
@@ -360,7 +362,8 @@ export default function PdvLayout() {
 
     await sairTelaCheia();
 
-    navegar("/dashboard");
+    setMenuAberto(false);
+    navegar(destino);
   }
 
   // ==================================================
@@ -501,6 +504,7 @@ export default function PdvLayout() {
   // ==================================================
 
   const contextoOperacional = {
+    preferenciasEmpresa: empresa?.operacao,
     moduloAtivo,
     selecionarModulo,
 
@@ -544,10 +548,10 @@ export default function PdvLayout() {
       {/* MENU LATERAL OPERACIONAL */}
 
       <PdvSidebar
+        logo={empresa?.operacao?.logo}
         moduloAtivo={moduloAtivo}
         usuario={usuario || {}}
         nomeEmpresa={nomeEmpresa}
-        quantidadeRetirada={quantidadeRetirada}
         aberto={menuAberto}
         bloqueado={operacaoBloqueada}
         saindo={saindo}
@@ -568,9 +572,12 @@ export default function PdvLayout() {
         {/* CABECALHO OPERACIONAL */}
 
         <PdvHeader
+          operacao={empresa?.operacao}
           nomeEmpresa={nomeEmpresa}
           usuario={usuario || {}}
           moduloAtivo={moduloAtivo}
+          quantidadeRetirada={quantidadeRetirada}
+          aoSelecionar={selecionarModulo}
           agora={agora}
           caixaAberto={caixaAberto}
           telaCheia={telaCheia}
@@ -601,43 +608,12 @@ export default function PdvLayout() {
 
         {/* CONTEUDO OPERACIONAL */}
 
-        <section className="pdvo-conteudo">
+        <section data-tema={gestao ? "gestao-claro" : undefined} key={local.pathname} id={gestao ? "app-area-trabalho" : undefined} className={gestao ? "pdvo-conteudo gestao-pro app-shell-administrativo app-pagina app-area-trabalho" : "pdvo-conteudo"}>
           <Outlet context={contextoOperacional} />
         </section>
 
-        {/* RODAPE OPERACIONAL */}
-
-        <footer className="pdvo-footer">
-          <div className="pdvo-footer-identidade">
-            <strong>PIZZARIA PDV PRO</strong>
-            <span>Ambiente operacional</span>
-          </div>
-
-          <div className="pdvo-footer-operador">
-            Operador:{" "}
-            <strong>{usuario?.nome || usuario?.email || "Operador"}</strong>
-          </div>
-
-          <div className="pdvo-footer-status">
-            <span
-              className={
-                "pdvo-footer-ponto " +
-                (caixaAberto === true
-                  ? "aberto"
-                  : caixaAberto === false
-                    ? "fechado"
-                    : "indefinido")
-              }
-            />
-
-            {caixaAberto === true
-              ? "Caixa aberto"
-              : caixaAberto === false
-                ? "Caixa fechado"
-                : "Caixa não verificado"}
-          </div>
-        </footer>
       </main>
+      {!saindo && <AssistenteIA />}
     </div>
   );
 }

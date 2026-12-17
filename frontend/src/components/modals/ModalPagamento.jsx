@@ -10,7 +10,8 @@ import {
   X,
   CheckCircle2,
   Wallet,
-  ShieldCheck,
+  Users,
+  Minus,
 } from "lucide-react";
 
 import { createPortal } from "react-dom";
@@ -82,6 +83,7 @@ export default function ModalPagamento({
   aoFechar,
   aoConfirmar,
 }) {
+  const [pessoas, setPessoas] = useState(2);
   const [modo, setModo] = useState("SIMPLES");
   const [forma, setForma] = useState("PIX");
   const [recebido, setRecebido] = useState("");
@@ -124,10 +126,32 @@ export default function ModalPagamento({
 
   const restante = Math.max(0, (totalCentavos ?? 0) - totalPago);
 
-  const valorAtual =
-    modo === "SIMPLES" ? totalCentavos : centavos(valorParcial);
-
+  const simples = modo === "SIMPLES";
+  const dividido = modo === "DIVIDIR";
+  const faltam = pessoas - pagamentos.length;
+  // Repartir apenas o saldo ainda em aberto, em centavos inteiros.
+  const cota = faltam > 0 ? Math.ceil(restante / faltam) : 0;
+  const valorAtual = simples ? totalCentavos : dividido ? cota : centavos(valorParcial);
+  const rascunho = modo === "COMBINADO" && (valorParcial.trim() || recebido.trim());
+  const moeda = valor => valor == null ? "—" : dinheiro(valor / 100);
+  const escrever = valor => (valor / 100).toFixed(2).replace(".",",");
+  const nome = id => FORMAS_PAGAMENTO.find(f=>f.valor===id)?.nome ?? id;
+  const editarValor = texto => {setValorParcial(texto);setRecebido("");setErroLocal("");};
+  const pronto = !simples && totalValido && restante===0;
+  const maxPessoas = Math.min(99, totalCentavos || 0);
   const recebidoCentavos = centavos(recebido);
+  const alerta = !totalValido ? "Confira os valores do pedido. O saldo não corresponde ao total menos o que já foi pago."
+    : modo==="COMBINADO" && valorParcial && !valorAtual ? "Informe um valor positivo com até duas casas decimais."
+    : modo==="COMBINADO" && valorAtual>restante ? "O valor da parte ultrapassa o saldo. Para dar troco, use o campo Dinheiro recebido."
+    : forma==="DINHEIRO" && recebido && recebidoCentavos===null ? "Confira o valor em dinheiro."
+    : forma==="DINHEIRO" && recebido && recebidoCentavos<valorAtual ? "Faltam "+moeda(valorAtual-recebidoCentavos)+" em dinheiro." : "";
+  function voltar(){
+    if(bloqueado || bloqueio.current) return;
+    if((pagamentos.length || recebido || valorParcial) && !window.confirm("Sair e descartar os valores digitados nesta janela?")) return;
+    aoFechar?.();
+  }
+
+
 
   const trocoAtual =
     forma === "DINHEIRO" && recebidoCentavos !== null && valorAtual !== null
@@ -150,7 +174,7 @@ export default function ModalPagamento({
   const podeConfirmar =
     totalValido &&
     !bloqueado &&
-    (modo === "COMBINADO"
+    (!simples
       ? pagamentos.length > 0 && totalPago === totalCentavos
       : forma !== "DINHEIRO" ||
         (recebidoCentavos !== null && recebidoCentavos >= totalCentavos));
@@ -159,7 +183,7 @@ export default function ModalPagamento({
     parcialHabilitado &&
     totalValido &&
     !bloqueado &&
-    modo === "COMBINADO" &&
+    !simples && !rascunho && !recebido &&
     pagamentos.length > 0 &&
     totalPago > 0 &&
     totalPago < totalCentavos;
@@ -186,7 +210,7 @@ export default function ModalPagamento({
   useEffect(() => {
     function teclado(evento) {
       if (evento.key === "Escape" && !bloqueado && !bloqueio.current) {
-        aoFechar?.();
+        voltar();
       }
 
       if (evento.key === "Tab") {
@@ -221,7 +245,7 @@ export default function ModalPagamento({
     document.addEventListener("keydown", teclado);
 
     return () => document.removeEventListener("keydown", teclado);
-  }, [bloqueado, aoFechar]);
+  }, [bloqueado, aoFechar, pagamentos, recebido, valorParcial]);
 
   // ==================================================
   // COMPOSICAO DOS PAGAMENTOS
@@ -231,7 +255,7 @@ export default function ModalPagamento({
     if (bloqueado || novoModo === modo) return;
 
     if (
-      pagamentos.length > 0 &&
+      (pagamentos.length > 0 || recebido || valorParcial) &&
       !window.confirm("Descartar a composição de pagamentos atual?")
     ) {
       return;
@@ -253,7 +277,7 @@ export default function ModalPagamento({
   }
 
   function adicionarPagamento() {
-    if (bloqueado || !podeAdicionar) return;
+    if (bloqueado || !podeAdicionar || simples || pronto) return;
 
     const pagamento = {
       id: proximoId.current++,
@@ -273,6 +297,8 @@ export default function ModalPagamento({
     if (bloqueado) return;
 
     setPagamentos((lista) => lista.filter((pagamento) => pagamento.id !== id));
+    setRecebido("");
+    setValorParcial("");
 
     setErroLocal("");
   }
@@ -342,330 +368,91 @@ export default function ModalPagamento({
         aria-modal="true"
         aria-labelledby="mp-titulo"
       >
-        <header className="mp-header">
-          <div className="mp-header-identidade">
-            <div className="mp-header-icone">
-              <Wallet size={25} />
-            </div>
-
-            <div>
-              <h2 id="mp-titulo">Receber pagamento</h2>
-
-              <span>
-                {modalidade === "MESA"
-                  ? "Atendimento por mesa"
-                  : modalidade === "DELIVERY"
-                    ? "Delivery"
-                    : "Atendimento balcão"}
-
-                {pedidoId ? ` · Pedido #${pedidoId}` : ""}
-              </span>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            className="mp-fechar"
-            disabled={bloqueado}
-            onClick={aoFechar}
-            aria-label="Fechar pagamento"
-          >
-            <X size={22} />
-          </button>
+        <header className="mp-head">
+          <Wallet size={21}/><h2 id="mp-titulo">Receber pagamento</h2>
+          <span>{modalidade==="MESA"?"Mesa":modalidade==="DELIVERY"?"Delivery":"Balcão"}{pedidoId ? " · Pedido #"+pedidoId : ""}</span>
+          <button disabled={bloqueado} onClick={voltar} aria-label="Fechar"><X size={18}/></button>
         </header>
-
-        <div className="mp-corpo">
-          {/* RESUMO FINANCEIRO */}
-
-          {parcialHabilitado && (
-            <div className="mp-resumo">
-              <div>
-                <span>Total da comanda</span>
-
-                <strong>{dinheiro((totalComandaCentavos ?? 0) / 100)}</strong>
+        <div className="mp-work">
+          <main>
+            <nav aria-label="Modo de recebimento">
+              {[["SIMPLES","Uma forma"],["COMBINADO","Combinar"],["DIVIDIR","Dividir conta"]].map(([id,titulo])=>
+                <button key={id} aria-pressed={modo===id} disabled={bloqueado || (id==="DIVIDIR" && maxPessoas<2)}
+                  onClick={()=>trocarModo(id)}>{titulo}</button>)}
+            </nav>
+            {dividido && <div className="mp-split">
+              <div><Users size={16}/> Pessoas
+                <button aria-label="Menos pessoas" disabled={bloqueado || pessoas<=2 || !!pagamentos.length} onClick={()=>{setPessoas(pessoas-1);setRecebido("")}}><Minus size={15}/></button>
+                <b>{pessoas}</b>
+                <button aria-label="Mais pessoas" disabled={bloqueado || pessoas>=maxPessoas || !!pagamentos.length} onClick={()=>{setPessoas(pessoas+1);setRecebido("")}}><Plus size={15}/></button>
               </div>
-
-              <div>
-                <span>Já recebido</span>
-
-                <strong>{dinheiro((pagoAnteriorCentavos ?? 0) / 100)}</strong>
+              {!pronto && <p>Parte {pagamentos.length+1} de {pessoas} <strong>{moeda(cota)}</strong></p>}
+            </div>}
+            {pronto ? <div className="mp-ready"><CheckCircle2 size={30}/><strong>Saldo distribuído</strong>
+              <span>Confira os valores e confirme o recebimento.</span></div> : <>
+              <h3>Forma de pagamento</h3>
+              <div className="mp-methods">
+                {FORMAS_PAGAMENTO.map(item=>{
+                  const Icone=ICONES[item.valor];
+                  return <button key={item.valor} disabled={bloqueado} aria-pressed={forma===item.valor} onClick={()=>escolherForma(item.valor)}>
+                    <Icone size={19}/>{item.valor==="CREDITO"?"Crédito":item.valor==="DEBITO"?"Débito":item.nome}
+                  </button>;
+                })}
               </div>
-            </div>
-          )}
-
-          <div className="mp-total">
-            <span>
-              {parcialHabilitado ? "SALDO A RECEBER" : "TOTAL A RECEBER"}
-            </span>
-
-            <strong>{dinheiro((totalCentavos ?? 0) / 100)}</strong>
-          </div>
-
-          {/* MODALIDADES DE PAGAMENTO */}
-
-          <div className="mp-modos">
-            <button
-              type="button"
-              disabled={bloqueado}
-              className={modo === "SIMPLES" ? "ativo" : ""}
-              aria-pressed={modo === "SIMPLES"}
-              onClick={() => trocarModo("SIMPLES")}
-            >
-              Pagamento simples
-            </button>
-
-            <button
-              type="button"
-              disabled={bloqueado}
-              className={modo === "COMBINADO" ? "ativo" : ""}
-              aria-pressed={modo === "COMBINADO"}
-              onClick={() => trocarModo("COMBINADO")}
-            >
-              {parcialHabilitado
-                ? "Combinado / Parcial"
-                : "Pagamento combinado"}
-            </button>
-          </div>
-
-          <h3 className="mp-rotulo">Forma de pagamento</h3>
-
-          <div className="mp-formas">
-            {FORMAS_PAGAMENTO.map((item) => {
-              const Icone = ICONES[item.valor];
-
-              return (
-                <button
-                  type="button"
-                  key={item.valor}
-                  disabled={bloqueado}
-                  aria-pressed={forma === item.valor}
-                  className={
-                    "mp-forma" + (forma === item.valor ? " ativa" : "")
-                  }
-                  onClick={() => escolherForma(item.valor)}
-                >
-                  <Icone size={25} />
-
-                  <span>{item.nome}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* VALOR DO PAGAMENTO */}
-
-          {modo === "COMBINADO" && (
-            <div className="mp-campo">
-              <label htmlFor="mp-parcial">Valor deste pagamento</label>
-
-              <div className="mp-input-linha">
-                <input
-                  id="mp-parcial"
-                  type="text"
-                  inputMode="decimal"
-                  autoComplete="off"
-                  placeholder="0,00"
-                  disabled={bloqueado}
-                  value={valorParcial}
-                  onChange={(e) => setValorParcial(e.target.value)}
-                />
-
-                <button
-                  type="button"
-                  disabled={bloqueado || restante <= 0}
-                  className="mp-secundario"
-                  onClick={() => setValorParcial((restante / 100).toFixed(2))}
-                >
-                  Restante
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* PAGAMENTO EM DINHEIRO */}
-
-          {forma === "DINHEIRO" && (
-            <div className="mp-dinheiro">
-              <div className="mp-campo">
-                <label htmlFor="mp-recebido">Valor recebido</label>
-
-                <div className="mp-input-linha">
-                  <input
-                    id="mp-recebido"
-                    type="text"
-                    inputMode="decimal"
-                    autoComplete="off"
-                    placeholder="0,00"
-                    disabled={bloqueado}
-                    value={recebido}
-                    onChange={(e) => setRecebido(e.target.value)}
-                  />
-
-                  <button
-                    type="button"
-                    className="mp-secundario"
-                    disabled={
-                      bloqueado || valorAtual === null || valorAtual <= 0
-                    }
-                    onClick={() => setRecebido((valorAtual / 100).toFixed(2))}
-                  >
-                    Valor exato
-                  </button>
+              {modo==="COMBINADO" && <div className="mp-field">
+                <label htmlFor="mp-parte">Valor desta parte (R$)</label>
+                <div><input id="mp-parte" inputMode="decimal" autoComplete="off" placeholder="0,00" value={valorParcial}
+                  disabled={bloqueado} onChange={e=>editarValor(e.target.value)}/>
+                  <button disabled={bloqueado || restante<2} onClick={()=>editarValor(escrever(Math.ceil(restante/2)))}>Metade</button>
+                  <button disabled={bloqueado} onClick={()=>editarValor(escrever(restante))}>Restante</button>
                 </div>
-              </div>
-
-              <div className="mp-troco">
-                <span>Troco</span>
-
-                <strong>{dinheiro(trocoAtual / 100)}</strong>
-              </div>
-            </div>
-          )}
-
-          {/* PAGAMENTOS COMBINADOS E PARCIAIS */}
-
-          {modo === "COMBINADO" && (
-            <>
-              <button
-                type="button"
-                className="mp-adicionar"
-                disabled={bloqueado || !podeAdicionar}
-                onClick={adicionarPagamento}
-              >
-                <Plus size={18} />
-                Adicionar pagamento
-              </button>
-
-              <div className="mp-lista">
-                {pagamentos.length === 0 && (
-                  <p className="mp-vazio">Nenhum pagamento adicionado.</p>
-                )}
-
-                {pagamentos.map((pagamento) => (
-                  <div className="mp-item" key={pagamento.id}>
-                    <div>
-                      <strong>
-                        {
-                          FORMAS_PAGAMENTO.find(
-                            (f) => f.valor === pagamento.forma,
-                          )?.nome
-                        }
-                      </strong>
-
-                      {pagamento.recebido > pagamento.valor && (
-                        <small>
-                          Troco:{" "}
-                          {dinheiro(
-                            (pagamento.recebido - pagamento.valor) / 100,
-                          )}
-                        </small>
-                      )}
-                    </div>
-
-                    <strong>{dinheiro(pagamento.valor / 100)}</strong>
-
-                    <button
-                      type="button"
-                      className="mp-remover"
-                      disabled={bloqueado}
-                      onClick={() => removerPagamento(pagamento.id)}
-                      aria-label="Remover pagamento"
-                    >
-                      <Trash2 size={17} />
-                    </button>
+              </div>}
+              {forma==="DINHEIRO" ? <>
+                <div className="mp-field">
+                  <label htmlFor="mp-especie">Dinheiro recebido (R$)</label>
+                  <div><input id="mp-especie" inputMode="decimal" placeholder="0,00" autoComplete="off" value={recebido}
+                    disabled={bloqueado || !valorAtual || valorAtual>restante} onChange={e=>setRecebido(e.target.value)}/>
+                    <button disabled={bloqueado || !valorAtual || valorAtual>restante} onClick={()=>setRecebido(escrever(valorAtual))}>Valor exato</button>
                   </div>
-                ))}
-              </div>
-
-              <div className="mp-resumo">
-                <div>
-                  <span>Total informado</span>
-
-                  <strong>{dinheiro(totalPago / 100)}</strong>
                 </div>
-
-                <div>
-                  <span>Saldo restante</span>
-
-                  <strong>{dinheiro(restante / 100)}</strong>
-                </div>
-
-                <div>
-                  <span>Troco total</span>
-
-                  <strong>{dinheiro(trocoAcumulado / 100)}</strong>
-                </div>
-              </div>
-
-              {parcialHabilitado && totalPago > 0 && restante > 0 && (
-                <div className="mp-seguranca">
-                  <ShieldCheck size={19} />
-
-                  <span>
-                    O recebimento parcial mantém a comanda aberta com o saldo
-                    restante.
-                  </span>
-                </div>
-              )}
-            </>
-          )}
-
-          {/* VALIDACOES E MENSAGENS */}
-
-          {!totalValido && (
-            <div className="mp-erro" role="alert">
-              Os valores financeiros do pedido estão inválidos ou
-              inconsistentes.
-            </div>
-          )}
-
-          {(erroLocal || erro) && (
-            <div className="mp-erro" role="alert">
-              {erroLocal || erro}
-            </div>
-          )}
+                {valorAtual>0 && valorAtual<=restante && <div className="mp-notas">
+                  {[500,1000,2000,5000,10000,20000].filter(v=>v>valorAtual).slice(0,4).map(v=>
+                    <button key={v} disabled={bloqueado} onClick={()=>setRecebido(escrever(v))}>R$ {v/100}</button>)}
+                </div>}
+                <div className="mp-cash" aria-live="polite">Troco desta parte <strong>{moeda(trocoAtual)}</strong></div>
+              </> : simples && <div className="mp-tip">{forma==="PIX"?"Confira o crédito na conta antes de confirmar o Pix.":"Confira a aprovação do pagamento antes de confirmar."}</div>}
+              {!simples && <button className="mp-add" disabled={!podeAdicionar || bloqueado} onClick={adicionarPagamento}>
+                <Plus size={16}/> Incluir {nome(forma)}{valorAtual>0 ? " · "+moeda(valorAtual):""}
+              </button>}
+            </>}
+          </main>
+          <aside>
+            <h3>Resumo da cobrança</h3>
+            <p>Total do pedido <b>{moeda(totalComandaCentavos)}</b></p>
+            <p>Já recebido <b>{moeda(pagoAnteriorCentavos)}</b></p>
+            <div className="mp-due">Saldo a receber <strong>{moeda(totalCentavos)}</strong></div>
+            {simples ? <p>{nome(forma)}<b>{moeda(totalCentavos)}</b></p> : <>
+              <h4>Valores a confirmar</h4>
+              {!pagamentos.length && <small>Inclua cada parte para montar o pagamento.</small>}
+              {pagamentos.map((pag,i)=><div className="mp-entry" key={pag.id}>
+                <div>{nome(pag.forma)}{pag.recebido>pag.valor && <small>Recebido {moeda(pag.recebido)} · Troco {moeda(pag.recebido-pag.valor)}</small>}</div>
+                <b>{moeda(pag.valor)}</b>
+                <button disabled={bloqueado} aria-label={"Remover pagamento "+(i+1)} onClick={()=>removerPagamento(pag.id)}><Trash2 size={15}/></button>
+              </div>)}
+              <p>Falta distribuir <b>{moeda(restante)}</b></p>
+              {trocoAcumulado>0 && <p>Troco total <b>{moeda(trocoAcumulado)}</b></p>}
+              {parcialHabilitado && totalPago>0 && restante>0 && <small>O pagamento parcial mantém a mesa aberta com saldo de {moeda(restante)}.</small>}
+            </>}
+          </aside>
         </div>
-
-        {/* ACOES FINANCEIRAS */}
-
-        <footer className="mp-footer">
-          <button
-            type="button"
-            className="mp-voltar"
-            disabled={bloqueado}
-            onClick={aoFechar}
-          >
-            Voltar
-          </button>
-
-          {parcialHabilitado && modo === "COMBINADO" && (
-            <button
-              type="button"
-              className="mp-secundario"
-              disabled={!podeRegistrarParcial}
-              onClick={() => confirmar(true)}
-            >
-              Registrar parcial
-            </button>
-          )}
-
-          <button
-            type="button"
-            className="mp-confirmar"
-            disabled={!podeConfirmar}
-            onClick={() => confirmar(false)}
-          >
-            <CheckCircle2 size={21} />
-
-            {bloqueado
-              ? "Processando pagamento..."
-              : parcialHabilitado
-                ? "Quitar comanda"
-                : "Confirmar pagamento"}
-          </button>
+        {(erroLocal || erro || alerta) && <div className="mp-warning" role="alert">{erroLocal || erro || alerta}</div>}
+        <footer className="mp-actions">
+          <button disabled={bloqueado} onClick={voltar}>Voltar</button>
+          {podeRegistrarParcial && <button className="mp-primary" onClick={()=>confirmar(true)}>Registrar parcial · {moeda(totalPago)}</button>}
+          {!podeRegistrarParcial && <button className="mp-primary" disabled={!podeConfirmar} onClick={()=>confirmar(false)}>
+            <CheckCircle2 size={17}/>{bloqueado?"Processando…":(parcialHabilitado?"Quitar comanda":"Confirmar pagamento")+" · "+moeda(totalCentavos)}
+          </button>}
         </footer>
       </section>
-    </div>,
-    document.body,
-  );
+    </div>,document.body);
 }

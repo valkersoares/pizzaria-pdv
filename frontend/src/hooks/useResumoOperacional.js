@@ -1,3 +1,4 @@
+import {acompanhar} from "../utils/eventos188";
 import { useEffect, useState } from "react";
 
 import {
@@ -243,6 +244,7 @@ export default function useResumoOperacional({
     }
 
     window.addEventListener("online", aoRestabelecerConexao);
+    const parar = acompanhar(empresaId,carregar);
 
     // ==================================================
     // LIMPEZA DOS RECURSOS
@@ -251,7 +253,7 @@ export default function useResumoOperacional({
     return () => {
       ativo = false;
 
-      clearInterval(intervalo);
+      parar?.(); clearInterval(intervalo);
 
       document.removeEventListener("visibilitychange", aoAlterarVisibilidade);
 

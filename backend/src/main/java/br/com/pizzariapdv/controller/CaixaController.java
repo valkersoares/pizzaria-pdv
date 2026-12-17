@@ -1,7 +1,9 @@
 package br.com.pizzariapdv.controller;
 
-import br.com.pizzariapdv.model.MovimentacaoCaixa;
-import br.com.pizzariapdv.repository.MovimentacaoCaixaRepository;
+import br.com.pizzariapdv.dto.CaixaRequest;
+import br.com.pizzariapdv.dto.CaixaResponse;
+import br.com.pizzariapdv.mapper.CaixaMapper;
+import com.fasterxml.jackson.databind.JsonNode;
 import br.com.pizzariapdv.security.EmpresaAtual;
 import br.com.pizzariapdv.service.CaixaService;
 import org.springframework.http.ResponseEntity;
@@ -12,7 +14,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.*;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -23,85 +24,54 @@ public class CaixaController {
     private static final Logger LOG = LoggerFactory.getLogger(CaixaController.class);
 
     private final CaixaService caixaService;
-    private final MovimentacaoCaixaRepository repository;
     private final EmpresaAtual empresaAtual;
 
-    public CaixaController(CaixaService caixaService,
-                           MovimentacaoCaixaRepository repository,
-                           EmpresaAtual empresaAtual) {
+    public CaixaController(CaixaService caixaService, EmpresaAtual empresaAtual) {
         this.caixaService = caixaService;
-        this.repository = repository;
         this.empresaAtual = empresaAtual;
     }
 
-    /** GET /api/caixa/turno — mostra o turno em aberto da empresa do usuario. */
     @GetMapping("/turno")
-    public ResponseEntity<?> turno() {
-        MovimentacaoCaixa abertura = caixaService.turnoAberto(empresaAtual.idObrigatorio());
-        if (abertura == null) {
-            return ResponseEntity.ok(Map.of("turnoAberto", false,
-                    "mensagem", "Nenhum turno aberto."));
-        }
-        return ResponseEntity.ok(Map.of(
-                "turnoAberto", true,
-                "idAbertura", abertura.getId(),
-                "inicio", abertura.getCriadoEm(),
-                "valorAbertura", abertura.getValor(),
-                "usuarioId", abertura.getUsuarioId() == null ? 0 : abertura.getUsuarioId()
-        ));
+    public Map<String, Object> turno() {
+        return CaixaMapper.turno(caixaService.turnoAberto(empresaAtual.idObrigatorio()));
     }
 
-    /** GET /api/caixa — movimentacoes da empresa do usuario. */
     @GetMapping
-    public List<MovimentacaoCaixa> listar() {
-        return repository.findByEmpresaIdOrderByCriadoEmDesc(empresaAtual.idObrigatorio());
+    public List<CaixaResponse> listar() {
+        return caixaService.listarMovimentacoes();
     }
 
-    /** POST /api/caixa/abrir  { "valor": 200.00, "descricao": "Turno da manha" } */
     @PostMapping("/abrir")
-    public ResponseEntity<?> abrir(@RequestBody Map<String, Object> corpo) {
-        Long empresa = empresaAtual.idObrigatorio();
-        Long usuario = empresaAtual.usuarioId();
-        BigDecimal valor = decimal(corpo, "valor", BigDecimal.ZERO);
-        String descricao = texto(corpo, "descricao");
-        MovimentacaoCaixa m = caixaService.abrir(empresa, usuario, valor, descricao);
-        return ResponseEntity.ok(Map.of("id", m.getId(), "tipo", m.getTipo(),
-                "valor", m.getValor(), "mensagem", "Caixa aberto com sucesso"));
+    public CaixaResponse.Registro abrir(@RequestBody JsonNode corpo) {
+        CaixaRequest dados = CaixaMapper.ler(corpo, "valor");
+        return CaixaMapper.registro(caixaService.abrir(empresaAtual.idObrigatorio(),
+                empresaAtual.usuarioId(), dados.valor(), dados.descricao()), "Caixa aberto com sucesso");
     }
 
-    /** POST /api/caixa/sangria  { "valor": 50.00, "descricao": "Retirada" } */
     @PostMapping("/sangria")
-    public ResponseEntity<?> sangria(@RequestBody Map<String, Object> corpo) {
-        MovimentacaoCaixa m = caixaService.sangria(
-                empresaAtual.idObrigatorio(), empresaAtual.usuarioId(),
-                decimal(corpo, "valor", null), texto(corpo, "descricao"));
-        return ResponseEntity.ok(Map.of("id", m.getId(), "tipo", m.getTipo(),
-                "valor", m.getValor(), "mensagem", "Sangria registrada"));
+    public CaixaResponse.Registro sangria(@RequestBody JsonNode corpo) {
+        CaixaRequest dados = CaixaMapper.ler(corpo, "valor");
+        return CaixaMapper.registro(caixaService.sangria(empresaAtual.idObrigatorio(),
+                empresaAtual.usuarioId(), dados.valor(), dados.descricao()), "Sangria registrada");
     }
 
-    /** POST /api/caixa/suprimento  { "valor": 100.00, "descricao": "Troco extra" } */
     @PostMapping("/suprimento")
-    public ResponseEntity<?> suprimento(@RequestBody Map<String, Object> corpo) {
-        MovimentacaoCaixa m = caixaService.suprimento(
-                empresaAtual.idObrigatorio(), empresaAtual.usuarioId(),
-                decimal(corpo, "valor", null), texto(corpo, "descricao"));
-        return ResponseEntity.ok(Map.of("id", m.getId(), "tipo", m.getTipo(),
-                "valor", m.getValor(), "mensagem", "Suprimento registrado"));
+    public CaixaResponse.Registro suprimento(@RequestBody JsonNode corpo) {
+        CaixaRequest dados = CaixaMapper.ler(corpo, "valor");
+        return CaixaMapper.registro(caixaService.suprimento(empresaAtual.idObrigatorio(),
+                empresaAtual.usuarioId(), dados.valor(), dados.descricao()), "Suprimento registrado");
     }
 
-    /** POST /api/caixa/fechar  { "valorInformado": 430.00 } */
     @PostMapping("/fechar")
-    public ResponseEntity<?> fechar(@RequestBody Map<String, Object> corpo) {
-        Map<String, Object> r = caixaService.fechar(
-                empresaAtual.idObrigatorio(), empresaAtual.usuarioId(),
-                decimal(corpo, "valorInformado", null), texto(corpo, "descricao"));
-        return ResponseEntity.ok(r);
+    public Map<String, Object> fechar(@RequestBody JsonNode corpo) {
+        CaixaRequest dados = CaixaMapper.ler(corpo, "valorInformado");
+        return caixaService.fechar(empresaAtual.idObrigatorio(), empresaAtual.usuarioId(),
+                dados.valor(), dados.descricao());
     }
 
     @GetMapping("/saldo")
-    public ResponseEntity<?> saldo() {
-        BigDecimal saldo = caixaService.saldoGaveta(empresaAtual.idObrigatorio());
-        return ResponseEntity.ok(Map.of("saldoGaveta", saldo));
+    public Map<String, Object> saldo() {
+        return caixaService.composicaoGaveta(empresaAtual.idObrigatorio());
     }
 
     @ExceptionHandler(ResponseStatusException.class)
@@ -135,30 +105,5 @@ public class CaixaController {
         LOG.error("Falha interna na operacao de caixa", e);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(Map.of("erro", "Nao foi possivel concluir a operacao de caixa."));
-    }
-
-    // -----------------------------------------------------------------
-    private BigDecimal decimal(Map<String, Object> c, String chave, BigDecimal padrao) {
-        Object v = c.get(chave);
-        if (v == null) return padrao;
-        try {
-            return new BigDecimal(String.valueOf(v));
-        } catch (NumberFormatException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Valor monetario invalido: " + chave);
-        }
-    }
-
-    private String texto(Map<String, Object> c, String chave) {
-        Object v = c.get(chave);
-        if (v == null) return null;
-        if (!(v instanceof String descricao)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Descricao invalida.");
-        }
-        if (descricao.length() > 500) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Descricao deve possuir no maximo 500 caracteres.");
-        }
-        return descricao;
     }
 }

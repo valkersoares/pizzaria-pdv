@@ -1,3 +1,5 @@
+import MenuCardapio from "../components/MenuCardapio";
+import { Link } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 
 import { Tags, RefreshCw, ListPlus, Plus } from "lucide-react";
@@ -402,7 +404,8 @@ export default function Categorias() {
       chave: "nome",
       titulo: "Categoria",
       ordenavel: true,
-      renderizar: (valor) => <strong>{valor}</strong>,
+      renderizar: (valor,categoria) => <div className="cc-cat"><strong>{valor}</strong>
+        <Link to={"/produtos?categoria="+categoria.id}>Ver produtos</Link></div>,
     },
     {
       chave: "descricao",
@@ -531,7 +534,7 @@ export default function Categorias() {
 
   return (
     <div className="categorias-gestao" aria-busy={bloqueado}>
-      {/* CABECALHO PADRONIZADO */}
+      <MenuCardapio atual="categorias"/>
 
       <PageHeader
         id="categorias-titulo"

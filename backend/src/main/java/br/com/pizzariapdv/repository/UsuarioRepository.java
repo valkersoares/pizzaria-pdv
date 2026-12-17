@@ -8,6 +8,16 @@ import java.util.Optional;
 
 public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
+    @org.springframework.data.jpa.repository.Query("""
+        select count(u) from Usuario u, Empresa e
+        where u.id = ?1 and u.empresaId = ?2 and e.id = u.empresaId
+          and u.ativo = true and e.ativo = true
+          and upper(trim(u.perfil)) = ?3 and lower(u.email) = lower(?4)
+        """)
+    long contarAcessoAtivo(Long usuarioId, Long empresaId, String perfil, String email);
+
+    boolean existsByIdAndEmpresaIdAndPerfilAndAtivoTrue(Long id, Long empresaId, String perfil);
+
     List<Usuario> findByEmpresaId(Long empresaId);
 
     List<Usuario> findByEmpresaIdAndAtivoTrue(Long empresaId);

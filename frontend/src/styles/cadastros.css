@@ -52,11 +52,11 @@
 .botao-perigo {
   background: #fff;
   color: #b3261e;
-  border: 1px solid #f5c6c2;
+  border: 1px solid #cdd4dc;
 }
 
 .botao-perigo:hover {
-  background: #fdecea;
+  background: #f6f7f9;
 }
 
 .botao-pequeno {
@@ -111,11 +111,11 @@
 }
 
 .linha-alerta td {
-  background: rgba(229, 57, 53, 0.08);
+  background: rgba(66,78,94,0.08);
 }
 
 .cad-falta {
-  color: #ff8a80;
+  color: #e2e6eb;
   font-weight: 600;
 }
 

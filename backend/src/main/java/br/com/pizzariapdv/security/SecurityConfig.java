@@ -372,6 +372,11 @@ public class SecurityConfig {
 
             .authorizeHttpRequests(auth -> auth
 
+                // Consulta das próprias permissões: todos os perfis autenticados.
+                .requestMatchers(HttpMethod.GET, "/api/permissoes/minhas").authenticated()
+                .requestMatchers("/api/permissoes", "/api/permissoes/**").hasRole(ADMIN)
+
+
                 // =========================================
 
                 // ARQUIVOS PUBLICOS DO REACT
@@ -543,6 +548,8 @@ public class SecurityConfig {
 
                 // =========================================
 
+                .requestMatchers(HttpMethod.POST, "/api/pagamentos/estorno/parcial", "/api/pagamentos/*/estornar").hasAnyRole(OPERACAO)
+
                 .requestMatchers(
 
                     "/api/pagamentos/estorno",
@@ -560,6 +567,8 @@ public class SecurityConfig {
                 // SANGRIA E SUPRIMENTO
 
                 // =========================================
+
+                .requestMatchers(HttpMethod.POST, "/api/caixa/sangria", "/api/caixa/suprimento").hasAnyRole(OPERACAO)
 
                 .requestMatchers(
 
@@ -881,6 +890,9 @@ public class SecurityConfig {
                 )
 
             );
+
+        http.addFilterBefore(new FiltroSessaoAtiva(usuarioDetailsService),
+                org.springframework.security.web.access.intercept.AuthorizationFilter.class);
 
         return http.build();
 

@@ -1,3 +1,4 @@
+import {avisarAlteracao} from "../utils/eventos188";
 import axios from "axios";
 
 // ==================================================
@@ -1127,6 +1128,7 @@ api.interceptors.response.use(
       throw new Error("Resposta descartada porque a sessão foi alterada.");
     }
 
+    try { avisarAlteracao(usuarioLogado()?.empresaId,resposta.config); } catch { /* A resposta continua válida. */ }
     const operacao = resposta.config?.pdvReimpressao;
     if (
       operacao &&

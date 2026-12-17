@@ -83,7 +83,7 @@
 
 .dl-impressao > header h2 svg {
   flex-shrink: 0;
-  color: #f87171;
+  color: #e2e6eb;
 }
 
 .dl-impressao > header button {
@@ -257,13 +257,13 @@
 }
 
 .dl-impressao .dl-impressao-status.falha {
-  background: #fee2e2;
+  background: #e8ecf0;
   color: #991b1b;
-  border-color: #fecaca;
+  border-color: #cdd4dc;
 }
 
 .dl-impressao .dl-impressao-status.incerto {
-  background: #fff7ed;
+  background: #f6f7f9;
   color: #9a3412;
   border-color: #fed7aa;
 }
@@ -384,9 +384,9 @@
 }
 
 .dl-impressao-mensagem.erro {
-  background: #fef2f2;
+  background: #f6f7f9;
   color: #991b1b;
-  border-color: #fecaca;
+  border-color: #cdd4dc;
 }
 
 .dl-impressao-mensagem.sucesso,

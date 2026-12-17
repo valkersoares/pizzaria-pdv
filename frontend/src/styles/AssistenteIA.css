@@ -295,7 +295,7 @@
   flex-shrink: 0;
   width: 31px;
   height: 31px;
-  color: #f87171;
+  color: #e2e6eb;
   background: #dc262617;
   border: 1px solid #dc262635;
   border-radius: 9px;
@@ -339,7 +339,7 @@
 }
 
 .ia-usuario .ia-autor {
-  color: #fecaca;
+  color: #cdd4dc;
 }
 
 .ia-erro .ia-balao {
@@ -348,7 +348,7 @@
 }
 
 .ia-erro .ia-balao p {
-  color: #fca5a5;
+  color: #e2e6eb;
 }
 
 /* =====================================================
@@ -390,7 +390,7 @@
 .ia-sugestoes button:hover:not(:disabled) {
   background: #dc262610;
   border-color: var(--ia-vermelho);
-  color: #fca5a5;
+  color: #e2e6eb;
 }
 
 /* =====================================================
@@ -516,7 +516,7 @@
 }
 
 .ia-rodape span:last-child {
-  color: #f87171;
+  color: #e2e6eb;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -654,7 +654,7 @@
 }
 
 .assistente-ia .ia-markdown li::marker {
-  color: #f87171;
+  color: #e2e6eb;
 }
 
 .assistente-ia .ia-markdown li:last-child {
@@ -705,7 +705,7 @@
 .assistente-ia .ia-markdown code {
   padding: 2px 5px;
   background: var(--ia-fundo);
-  color: #fca5a5;
+  color: #e2e6eb;
   border-radius: 4px;
   font-size: 12px;
 }

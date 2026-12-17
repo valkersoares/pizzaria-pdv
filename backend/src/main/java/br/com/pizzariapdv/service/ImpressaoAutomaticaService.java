@@ -78,26 +78,32 @@ public class ImpressaoAutomaticaService {
     // =====================================================
 
     @Transactional(propagation = Propagation.MANDATORY)
-    public void registrarNovoItem(Pedido pedido, ItemPedido item, String conteudo) {
-
-        validarPedido(pedido);
-
-        if (item == null || item.getId() == null) {
-            throw new IllegalArgumentException(
-                    "Item invalido para impressao.");
-        }
-
-        registrarDocumento(
-                pedido,
-                "COMANDA_COZINHA",
-                "COZINHA",
-                "PEDIDO:" + pedido.getId()
-                        + ":ITEM:" + item.getId()
-                        + ":COZINHA",
-                conteudo,
-                1);
+    public void registrarNovoItem(Pedido pedido, ItemPedido item) {
+        registrarAlteracao(pedido, item, null);
     }
-    
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void registrarCancelamentoItem(Pedido pedido, ItemPedido item, String motivo) {
+        registrarAlteracao(pedido, item, motivo == null || motivo.isBlank() ? "Nao informado" : motivo.trim());
+    }
+
+    private void registrarAlteracao(Pedido pedido, ItemPedido item, String motivo) {
+        validarPedido(pedido);
+        if (item == null || item.getId() == null || item.getId() <= 0
+                || item.getPedido() == null || !pedido.getId().equals(item.getPedido().getId())
+                || !pedido.getEmpresaId().equals(item.getPedido().getEmpresaId())) {
+            throw new IllegalArgumentException("Item invalido para impressao.");
+        }
+        ConfiguracaoImpressao cozinha = configuracoes.resolver(pedido.getEmpresaId(), "COZINHA");
+        if (!cozinha.permiteImpressaoAutomatica()) return;
+
+        boolean cancelado = motivo != null;
+        String chave = "PEDIDO:" + pedido.getId() + ":ITEM:" + item.getId()
+                + (cancelado ? ":CANCELAMENTO" : ":COZINHA");
+        registrar(pedido, cozinha, cancelado ? "CANCELAMENTO_ITEM" : "COMANDA_COZINHA",
+                "COZINHA", chave, impressora.montarAlteracaoCozinha(pedido, item, motivo), 1);
+    }
+
     @Transactional(propagation = Propagation.MANDATORY)
     public void registrarDespacho(Pedido pedido) {
 

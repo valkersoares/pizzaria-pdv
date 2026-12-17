@@ -1,69 +1,45 @@
 package br.com.pizzariapdv.controller;
 
-import br.com.pizzariapdv.model.Categoria;
-import br.com.pizzariapdv.repository.CategoriaRepository;
-import br.com.pizzariapdv.security.EmpresaAtual;
+import br.com.pizzariapdv.dto.CategoriaRequest;
+import br.com.pizzariapdv.dto.CategoriaResponse;
+import br.com.pizzariapdv.service.CategoriaService;
+import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/categorias")
 public class CategoriaController {
+    private final CategoriaService service;
 
-    private final CategoriaRepository repository;
-    private final EmpresaAtual empresaAtual;
-
-    public CategoriaController(CategoriaRepository repository, EmpresaAtual empresaAtual) {
-        this.repository = repository;
-        this.empresaAtual = empresaAtual;
+    public CategoriaController(CategoriaService service) {
+        this.service = service;
     }
 
-    // A empresa vem do login, nao mais da URL.
     @GetMapping
-    public List<Categoria> listar() {
-        return repository.findByEmpresaId(empresaAtual.idObrigatorio());
+    public List<CategoriaResponse> listar() {
+        return service.listar();
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Categoria> buscar(@PathVariable Long id) {
-        Long empresa = empresaAtual.idObrigatorio();
-        return repository.findById(id)
-                .filter(c -> empresa.equals(c.getEmpresaId()))
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<CategoriaResponse> buscar(@PathVariable("id") Long id) {
+        return ResponseEntity.of(service.buscar(id));
     }
 
     @PostMapping
-    public Categoria criar(@RequestBody Categoria categoria) {
-        categoria.setId(null);
-        categoria.setEmpresaId(empresaAtual.idObrigatorio());
-        return repository.save(categoria);
+    public CategoriaResponse criar(@RequestBody CategoriaRequest dados) {
+        return service.criar(dados);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Categoria> atualizar(@PathVariable Long id, @RequestBody Categoria dados) {
-        Long empresa = empresaAtual.idObrigatorio();
-        return repository.findById(id)
-                .filter(c -> empresa.equals(c.getEmpresaId()))
-                .map(categoria -> {
-                    categoria.setNome(dados.getNome());
-                    categoria.setDescricao(dados.getDescricao());
-                    if (dados.getAtivo() != null) categoria.setAtivo(dados.getAtivo());
-                    return ResponseEntity.ok(repository.save(categoria));
-                }).orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<CategoriaResponse> atualizar(@PathVariable("id") Long id,
+                                                       @RequestBody CategoriaRequest dados) {
+        return ResponseEntity.of(service.atualizar(id, dados));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> desativar(@PathVariable Long id) {
-        Long empresa = empresaAtual.idObrigatorio();
-        return repository.findById(id)
-                .filter(c -> empresa.equals(c.getEmpresaId()))
-                .map(categoria -> {
-                    categoria.setAtivo(false);
-                    repository.save(categoria);
-                    return ResponseEntity.noContent().<Void>build();
-                }).orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<Void> desativar(@PathVariable("id") Long id) {
+        if (!service.desativar(id)) return ResponseEntity.notFound().build();
+        return ResponseEntity.noContent().build();
     }
 }

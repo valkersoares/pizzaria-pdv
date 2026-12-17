@@ -19,6 +19,9 @@ public interface ConfiguracaoImpressaoRepository
     List<ConfiguracaoImpressao> findByEmpresaIdOrderBySetorAsc(
             Long empresaId);
 
+    List<ConfiguracaoImpressao> findByEmpresaIdAndSetorIn(
+            Long empresaId, List<String> setores);
+
     Optional<ConfiguracaoImpressao> findByIdAndEmpresaId(
             Long id,
             Long empresaId);

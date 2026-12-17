@@ -1,6 +1,7 @@
 package br.com.pizzariapdv.controller;
 
-import br.com.pizzariapdv.model.FilaImpressao;
+import br.com.pizzariapdv.dto.ImpressaoResposta;
+import br.com.pizzariapdv.mapper.FilaImpressaoMapper;
 import br.com.pizzariapdv.security.EmpresaAtual;
 import br.com.pizzariapdv.service.GerenciamentoImpressaoService;
 
@@ -32,7 +33,7 @@ public class FilaImpressaoController {
     // =====================================================
 
     @GetMapping
-    public Page<FilaImpressao> listar(
+    public Page<ImpressaoResposta> listar(
             @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "30") int tamanho) {
@@ -41,12 +42,32 @@ public class FilaImpressaoController {
                 empresaAtual.idObrigatorio(),
                 status,
                 pagina,
-                tamanho);
+                tamanho).map(FilaImpressaoMapper::resposta);
     }
 
     // =====================================================
     // INDICADORES
     // =====================================================
+
+    @org.springframework.beans.factory.annotation.Value("${impressao.fila.habilitada:false}")
+    private boolean processamentoHabilitado;
+
+    @GetMapping("/consulta")
+    @PreAuthorize("hasAnyRole('ADMIN','GERENTE')")
+    public Map<String,Object> consultar(
+            @RequestParam(required=false) String status,
+            @RequestParam(required=false) String setor,
+            @RequestParam(required=false) Long pedido,
+            @RequestParam(required=false) Long documento,
+            @RequestParam(defaultValue="0") int pagina,
+            @RequestParam(defaultValue="20") int tamanho) {
+        Long empresa = empresaAtual.idObrigatorio();
+        var resultado = service.consultar(empresa,status,setor,pedido,documento,pagina,tamanho);
+        return Map.of("content", resultado.getContent().stream()
+                .map(br.com.pizzariapdv.dto.DocumentoFila::resumo).toList(),
+                "totalElements", resultado.getTotalElements(), "totalPages", resultado.getTotalPages(),
+                "processamentoHabilitado", processamentoHabilitado, "resumo", service.resumo(empresa));
+    }
 
     @GetMapping("/resumo")
     public Map<String, Object> resumo() {
@@ -60,12 +81,12 @@ public class FilaImpressaoController {
     // =====================================================
 
     @GetMapping("/{id}")
-    public FilaImpressao buscar(
+    public ImpressaoResposta buscar(
             @PathVariable Long id) {
 
-        return service.buscar(
+        return FilaImpressaoMapper.resposta(service.buscar(
                 empresaAtual.idObrigatorio(),
-                id);
+                id));
     }
 
     // =====================================================
@@ -73,12 +94,12 @@ public class FilaImpressaoController {
     // =====================================================
 
     @GetMapping("/pedido/{pedidoId}")
-    public List<FilaImpressao> listarPorPedido(
+    public List<ImpressaoResposta> listarPorPedido(
             @PathVariable Long pedidoId) {
 
         return service.listarPorPedido(
                 empresaAtual.idObrigatorio(),
-                pedidoId);
+                pedidoId).stream().map(FilaImpressaoMapper::resposta).toList();
     }
 
     // =====================================================
@@ -86,12 +107,12 @@ public class FilaImpressaoController {
     // =====================================================
 
     @GetMapping("/{id}/reimpressoes")
-    public List<FilaImpressao> listarReimpressoes(
+    public List<ImpressaoResposta> listarReimpressoes(
             @PathVariable Long id) {
 
         return service.listarReimpressoes(
                 empresaAtual.idObrigatorio(),
-                id);
+                id).stream().map(FilaImpressaoMapper::resposta).toList();
     }
 
     // =====================================================
@@ -99,14 +120,14 @@ public class FilaImpressaoController {
     // =====================================================
 
     @PostMapping("/{id}/reimprimir")
-    public FilaImpressao reimprimir(
+    public ImpressaoResposta reimprimir(
             @PathVariable Long id,
             @RequestHeader("Idempotency-Key") String chaveOperacao) {
 
-        return service.reimprimir(
+        return FilaImpressaoMapper.resposta(service.reimprimir(
                 empresaAtual.idObrigatorio(),
                 id,
-                chaveOperacao);
+                chaveOperacao));
     }
 
     // =====================================================
@@ -115,12 +136,12 @@ public class FilaImpressaoController {
 
     @PostMapping("/{id}/tentar-novamente")
     @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE')")
-    public FilaImpressao tentarNovamente(
+    public ImpressaoResposta tentarNovamente(
             @PathVariable Long id) {
 
-        return service.tentarNovamente(
+        return FilaImpressaoMapper.resposta(service.tentarNovamente(
                 empresaAtual.idObrigatorio(),
-                id);
+                id));
     }
 
     // =====================================================
@@ -133,14 +154,14 @@ public class FilaImpressaoController {
 
     @PostMapping("/{id}/recuperar")
     @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE')")
-    public FilaImpressao recuperar(
+    public ImpressaoResposta recuperar(
             @PathVariable Long id,
             @RequestBody DadosRecuperacao dados) {
 
-        return service.recuperarIncerta(
+        return FilaImpressaoMapper.resposta(service.recuperarIncerta(
                 empresaAtual.idObrigatorio(),
                 id,
-                dados.confirmouNaoImpressao());
+                dados.confirmouNaoImpressao()));
     }
 
     // =====================================================
@@ -149,11 +170,11 @@ public class FilaImpressaoController {
 
     @PostMapping("/{id}/cancelar")
     @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE')")
-    public FilaImpressao cancelar(
+    public ImpressaoResposta cancelar(
             @PathVariable Long id) {
 
-        return service.cancelar(
+        return FilaImpressaoMapper.resposta(service.cancelar(
                 empresaAtual.idObrigatorio(),
-                id);
+                id));
     }
 }

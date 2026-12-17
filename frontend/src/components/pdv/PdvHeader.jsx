@@ -1,60 +1,13 @@
-import {
-  Menu,
-  Store,
-  UserRound,
-  CalendarDays,
-  Clock3,
-  Wallet,
-  ShoppingCart,
-  UtensilsCrossed,
-  Bike,
-  PackageCheck,
-  Maximize,
-  Minimize,
-  RefreshCw,
-  CircleAlert,
-} from "lucide-react";
+import {emFuncionamento} from "../../services/gestaoEmpresa";
+import { Menu, ShoppingCart, UtensilsCrossed, Bike, PackageCheck, Maximize, Minimize, RefreshCw } from "lucide-react";
+import { podeAcessarRota } from "../layout/menuConfig";
 
-// ==================================================
-// PIZZARIA PDV PRO
-// CABECALHO OPERACIONAL
-// ==================================================
-
-const MODULOS = {
-  BALCAO: {
-    titulo: "Frente de caixa",
-    descricao: "Atendimento balcão",
-    icone: ShoppingCart,
-  },
-
-  MESA: {
-    titulo: "Atendimento por mesas",
-    descricao: "Gerenciamento de mesas e comandas",
-    icone: UtensilsCrossed,
-  },
-
-  DELIVERY: {
-    titulo: "Delivery",
-    descricao: "Atendimento e pedidos para entrega",
-    icone: Bike,
-  },
-
-  RETIRADA: {
-    titulo: "Retirada de pedidos",
-    descricao: "Pedidos aguardando retirada",
-    icone: PackageCheck,
-  },
-
-  CAIXA: {
-    titulo: "Operações de caixa",
-    descricao: "Controle financeiro operacional",
-    icone: Wallet,
-  },
-};
-
-// ==================================================
-// FORMATACAO DE DATA E HORA
-// ==================================================
+const abas = [
+  ["BALCAO", "Balcão", ShoppingCart],
+  ["MESA", "Mesas", UtensilsCrossed],
+  ["DELIVERY", "Delivery", Bike],
+  ["RETIRADA", "Retirada", PackageCheck],
+];
 
 function formatarData(valor) {
   if (!valor) return "--/--/----";
@@ -92,6 +45,7 @@ function formatarHora(valor) {
 // ==================================================
 
 export default function PdvHeader({
+  operacao,
   nomeEmpresa = "Pizzaria PDV Pro",
   usuario = {},
   moduloAtivo = "BALCAO",
@@ -102,186 +56,49 @@ export default function PdvHeader({
   menuAberto = false,
   atualizando = false,
   bloqueado = false,
+  aoSelecionar, quantidadeRetirada,
   aoAbrirMenu,
   aoAlternarTelaCheia,
   aoAtualizar,
 }) {
-  // ==================================================
-  // IDENTIFICACAO DO MODULO
-  // ==================================================
 
-  const modulo = MODULOS[moduloAtivo] || MODULOS.BALCAO;
-
-  const IconeModulo = modulo.icone;
-
-  // ==================================================
-  // IDENTIFICACAO DO OPERADOR
-  // ==================================================
-
-  const nomeOperador =
-    usuario?.nome || usuario?.email || usuario?.usuario || "Operador";
-
-  // ==================================================
-  // SITUACAO DO CAIXA
-  // ==================================================
-
-  const situacaoCaixa =
-    caixaAberto === true
-      ? {
-          texto: "Caixa aberto",
-          classe: "pdvo-caixa-aberto",
-          icone: Wallet,
-        }
-      : caixaAberto === false
-        ? {
-            texto: "Caixa fechado",
-            classe: "pdvo-caixa-fechado",
-            icone: Wallet,
-          }
-        : {
-            texto: "Caixa não verificado",
-            classe: "pdvo-caixa-indefinido",
-            icone: CircleAlert,
-          };
-
-  const IconeCaixa = situacaoCaixa.icone;
-
-  // ==================================================
-  // INTERFACE
-  // ==================================================
-
+  const operador = usuario.nome || usuario.email || usuario.usuario || "Operador";
+  const status = caixaAberto === true ? "aberto" : caixaAberto === false ? "fechado" : "indefinido";
+  const aberto=emFuncionamento(operacao,agora);
+  const Tela = telaCheia ? Minimize : Maximize;
+  const acaoTela = telaCheia ? "Sair da tela cheia" : "Ativar tela cheia";
   return (
-    <header className="pdvo-header">
-      {/* IDENTIFICACAO DO MODULO */}
-
-      <div className="pdvo-header-esquerda">
-        <button
-          type="button"
-          className="pdvo-header-menu"
-          title="Abrir menu operacional"
-          aria-label="Abrir menu operacional"
-          aria-expanded={menuAberto}
-          disabled={bloqueado || typeof aoAbrirMenu !== "function"}
-          onClick={aoAbrirMenu}
-        >
-          <Menu size={24} />
+    <header className="op-topo">
+      <div className="op-faixa">
+        <button className="op-menu" type="button" aria-label="Abrir menu" aria-expanded={menuAberto}
+          disabled={bloqueado} onClick={aoAbrirMenu}><Menu size={20}/></button>
+        <strong className="op-empresa" title={nomeEmpresa}>
+          {operacao?.logo&&<img src={operacao.logo} alt="" style={{width:28,height:28,objectFit:"contain",verticalAlign:"middle",marginRight:8}}/>}
+          {nomeEmpresa}
+          {aberto!==null&&<small style={{fontWeight:400,marginLeft:10,fontSize:12}}>{aberto?"No horário de atendimento":"Fora do horário de atendimento"}</small>}
+        </strong>
+        <span className="op-operador" title={operador}>{operador}</span>
+        <span className={"op-caixa op-"+status} role="status">Caixa {status}</span>
+        <time title={formatarData(agora)}><span>{formatarData(agora)} · </span>{formatarHora(agora)}</time>
+        <button type="button" aria-label="Atualizar informações" title="Atualizar informações"
+          disabled={bloqueado || atualizando} onClick={aoAtualizar}>
+          <RefreshCw size={17} className={atualizando ? "op-girar" : ""}/>
         </button>
-
-        <div className="pdvo-header-modulo-icone">
-          <IconeModulo size={27} strokeWidth={1.8} />
-        </div>
-
-        <div className="pdvo-header-titulos">
-          <h1>{modulo.titulo}</h1>
-
-          <span>{modulo.descricao}</span>
-        </div>
+        {suportaTelaCheia && <button type="button" title={acaoTela} aria-label={acaoTela}
+          disabled={bloqueado} onClick={aoAlternarTelaCheia}><Tela size={17}/></button>}
       </div>
-
-      {/* IDENTIFICACAO DA EMPRESA */}
-
-      <div className="pdvo-header-empresa">
-        <div className="pdvo-header-info-icone">
-          <Store size={21} strokeWidth={1.8} />
-        </div>
-
-        <div className="pdvo-header-info-texto">
-          <small>Estabelecimento</small>
-
-          <strong title={nomeEmpresa}>{nomeEmpresa}</strong>
-        </div>
-      </div>
-
-      {/* INFORMACOES OPERACIONAIS */}
-
-      <div className="pdvo-header-direita">
-        {/* OPERADOR */}
-
-        <div className="pdvo-header-operador">
-          <UserRound size={20} strokeWidth={1.8} />
-
-          <div className="pdvo-header-info-texto">
-            <small>Operador</small>
-
-            <strong title={nomeOperador}>{nomeOperador}</strong>
-          </div>
-        </div>
-
-        {/* DATA E HORA */}
-
-        <div className="pdvo-header-relogio">
-          <div className="pdvo-header-data">
-            <CalendarDays size={15} />
-
-            <span>{formatarData(agora)}</span>
-          </div>
-
-          <div className="pdvo-header-hora">
-            <Clock3 size={16} />
-
-            <strong>{formatarHora(agora)}</strong>
-          </div>
-        </div>
-
-        {/* STATUS DO CAIXA */}
-
-        <div
-          className={"pdvo-header-caixa " + situacaoCaixa.classe}
-          role="status"
-          title={situacaoCaixa.texto}
-        >
-          <IconeCaixa size={19} strokeWidth={1.8} />
-
-          <span className="pdvo-header-status-ponto" />
-
-          <strong>{situacaoCaixa.texto}</strong>
-        </div>
-
-        {/* ACOES RAPIDAS */}
-
-        <div className="pdvo-header-acoes">
-          {/* ATUALIZAR */}
-
-          <button
-            type="button"
-            className="pdvo-header-botao"
-            title="Atualizar informações"
-            aria-label="Atualizar informações"
-            aria-busy={atualizando}
-            disabled={
-              bloqueado || atualizando || typeof aoAtualizar !== "function"
-            }
-            onClick={aoAtualizar}
-          >
-            <RefreshCw
-              size={20}
-              className={atualizando ? "pdvo-header-carregando" : ""}
-            />
-          </button>
-
-          {/* TELA CHEIA */}
-
-          {suportaTelaCheia && (
-            <button
-              type="button"
-              className="pdvo-header-botao"
-              title={telaCheia ? "Sair da tela cheia" : "Ativar tela cheia"}
-              aria-label={
-                telaCheia ? "Sair da tela cheia" : "Ativar tela cheia"
-              }
-              aria-pressed={telaCheia}
-              disabled={bloqueado || typeof aoAlternarTelaCheia !== "function"}
-              onClick={aoAlternarTelaCheia}
-            >
-              {telaCheia ? <Minimize size={21} /> : <Maximize size={21} />}
+      {podeAcessarRota("/pdv", usuario.perfil) &&
+        <nav className="op-abas" aria-label="Atendimento">
+          {abas.map(([id, nome, Icone]) => (
+            <button type="button" key={id} aria-pressed={id === moduloAtivo}
+              disabled={bloqueado} onClick={() => aoSelecionar(id)}>
+              <Icone size={17}/>{nome}
+              {id === "RETIRADA" && quantidadeRetirada > 0 &&
+                <b>{Math.min(99, quantidadeRetirada)}{quantidadeRetirada > 99 ? "+" : ""}</b>}
             </button>
-          )}
-        </div>
-      </div>
+          ))}
+          {moduloAtivo === "CAIXA" && <strong>Caixa</strong>}
+        </nav>}
     </header>
   );
 }
-
-// ==================================================
-// FIM - CABECALHO OPERACIONAL
-// ==================================================

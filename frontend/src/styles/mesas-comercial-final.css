@@ -1,0 +1,70 @@
+/* Setor mesas: camada final isolada, sem alterar os demais módulos. */
+.pdv .mesa-feedback {position:fixed;right:18px;bottom:42px;z-index:90;max-width:340px;padding:10px 14px;background:#fff;color:#166534;border:1px solid #a7c9b2;border-left:4px solid #16803d;border-radius:4px;box-shadow:0 3px 12px #0002;font-size:13px;pointer-events:none;}
+.pdvo-shell:has(.mapa-mesas-147,.atendimento-integrado):not(.pdvo-tela-cheia) {--pdvo-sidebar-largura:138px;--pdvo-header-altura:48px;}
+.pdvo-shell:has(.mapa-mesas-147,.atendimento-integrado) .pdvo-sidebar-item {flex-direction:row;justify-content:flex-start;gap:9px;padding:7px 9px;min-height:38px;border-radius:2px;}
+.pdvo-shell:has(.mapa-mesas-147,.atendimento-integrado) .pdvo-sidebar-item-rotulo {font-size:12px;text-align:left;}
+.pdvo-shell:has(.mapa-mesas-147,.atendimento-integrado) .pdvo-sidebar-item-icone svg {width:18px;height:18px;}
+.pdvo-shell:has(.mapa-mesas-147,.atendimento-integrado) .pdvo-sidebar-item-ativo {background:#b91c1c;color:#fff;}
+.pdv .salao-comanda-janela.comanda-1474.atendimento-integrado {grid-template-columns:minmax(0,1fr) minmax(290px,29%)!important;gap:8px!important;background:#e7e7e7!important;}
+.pdv .atendimento-integrado > :is(.pdv-janela-comanda,.pdv-janela-cardapio) {border-radius:2px!important;border-color:#c9c9c9!important;}
+.pdv .atendimento-integrado .pdv-comanda-topo {display:flex;align-items:center;gap:10px;min-height:42px!important;background:#f4f4f4!important;}
+.pdv .atendimento-integrado .mesa-voltar {width:auto!important;min-width:104px!important;padding:5px 9px!important;font-size:12px!important;color:#a51f24!important;}
+.pdv .atendimento-integrado .salao-comanda-abas {display:flex!important;justify-content:flex-start!important;gap:4px!important;padding:4px 8px!important;}
+.pdv .salao-comanda-janela.atendimento-integrado .salao-comanda-abas button {flex:0 1 auto!important;width:auto!important;min-width:0!important;padding:6px 12px!important;min-height:30px!important;border-radius:2px!important;}
+.pdv .salao-comanda-janela.atendimento-integrado .salao-comanda-abas button[aria-pressed=true] {background:#b91c1c!important;color:#fff!important;}
+.pdv .atendimento-integrado .pdv-tabela-pedido {table-layout:auto;width:100%;}
+.pdv .atendimento-integrado .pdv-tabela-pedido thead th {position:sticky;top:0;background:#dedede!important;color:#292929!important;z-index:1;}
+.pdv .atendimento-integrado .pdv-tabela-pedido tbody td {padding:6px 9px!important;height:38px!important;}
+.pdv .atendimento-integrado .pdv-comanda-itens {background:#f7f7f7!important;}
+.pdv .atendimento-integrado .pdv-cardapio-lista .pdv-categorias {display:none!important;}
+.pdv .atendimento-integrado .mesa-categoria-select {display:flex;align-items:center;gap:8px;font-size:12px;color:#333;flex-shrink:0;}
+.pdv .atendimento-integrado .mesa-categoria-select select {flex:1;min-width:0;height:32px;background:#fff;color:#292929;border:1px solid #bbb;border-radius:2px;padding:4px 8px;}
+.pdv .atendimento-integrado .pdv-cardapio-lista {background:#efefef!important;gap:6px!important;}
+.pdv:not(.pdv-balcao-premium) .atendimento-integrado .pdv-cardapio-lista .pdv-produto-linha {grid-template-columns:20px minmax(0,1fr) auto!important;min-height:44px!important;padding:4px 6px!important;gap:5px!important;}
+.pdv .atendimento-integrado .premium-produto-visual {background:transparent!important;}
+.pdv .atendimento-integrado .premium-produto-adicionar {width:30px!important;height:30px!important;border-radius:2px!important;}
+.pdv .atendimento-integrado .premium-produto-preco-base {font-size:10px!important;}
+.pdv .atendimento-integrado .salao-comanda-rodape {background:#ededed!important;border-top:1px solid #ccc!important;}
+.pdv .atendimento-integrado .salao-comanda-resumo {background:#f7f7f7!important;padding:7px 9px!important;}
+.pdv .atendimento-integrado .salao-comanda-acoes .botao {flex:0 0 auto!important;width:auto!important;min-height:34px!important;padding:5px 12px!important;}
+.pdv .atendimento-integrado .salao-operacoes-grade {gap:8px!important;}
+.pdv .atendimento-integrado .salao-operacoes-grade > section {padding:10px!important;border-radius:2px!important;}
+.pdv .mapa-mesas-147 .pdv-salao-grade {grid-template-columns:repeat(auto-fill,minmax(100px,112px))!important;gap:3px!important;}
+.pdv .mapa-mesas-147 .pdv-salao-mesa {height:64px!important;min-height:64px!important;border-radius:1px!important;}
+@media(max-width:1000px){.pdv .salao-comanda-janela.comanda-1474.atendimento-integrado {display:flex!important;flex-direction:column;overflow:auto;}.pdv .atendimento-integrado .salao-comanda-acoes {flex-wrap:wrap!important;}.pdvo-shell:has(.mapa-mesas-147,.atendimento-integrado):not(.pdvo-tela-cheia) {--pdvo-sidebar-largura:76px;}.pdvo-shell:has(.mapa-mesas-147,.atendimento-integrado) .pdvo-sidebar-item {flex-direction:column;justify-content:center;gap:3px;}}
+/* Revisão de densidade e hierarquia operacional, exclusivamente mesas. */
+.pdvo-shell:has(.mapa-mesas-147,.atendimento-integrado) .pdvo-sidebar {background:#000!important;}
+.pdv .atendimento-integrado {--mesa-linha:#d6d8db;--mesa-texto:#20252b;}
+.pdv .atendimento-integrado .pdv-comanda-topo {border-bottom:2px solid #a52b32!important;}
+.pdv .atendimento-integrado .pdv-comanda-topo h3 {font-size:17px!important;font-weight:650!important;}
+.pdv .atendimento-integrado .salao-comanda-abas {background:#f5f5f5!important;border-bottom:1px solid var(--mesa-linha);}
+.pdv .atendimento-integrado .pdv-tabela-pedido tbody td {font-size:13px!important;vertical-align:middle;}
+.pdv .atendimento-integrado .pdv-tabela-pedido tbody tr:nth-child(even) {background:#f0f1f2!important;}
+.pdv .atendimento-integrado .pdv-tabela-pedido tbody tr:hover {background:#f6f7f9!important;}
+.pdv .atendimento-integrado .pdv-tabela-pedido .pdv-tabela-vazia {text-align:center;padding:22px 10px!important;color:#5a626a!important;}
+.pdv .atendimento-integrado .pdv-tabela-qtd button {width:26px!important;height:26px!important;min-height:26px!important;border-radius:2px!important;}
+.pdv .atendimento-integrado .pdv-cardapio-lista .pdv-busca-caixa {min-height:34px!important;height:34px!important;}
+.pdv .atendimento-integrado .pdv-cardapio-lista input.pdv-busca {min-height:32px!important;font-size:13px!important;}
+.pdv .atendimento-integrado .pdv-cardapio-resultados {font-size:11px!important;padding:3px 0!important;}
+.pdv .atendimento-integrado .premium-produto-nome {font-size:13px!important;font-weight:600!important;line-height:1.25!important;}
+.pdv .atendimento-integrado .premium-produto-categoria {font-size:11px!important;color:#555e67!important;}
+.pdv .atendimento-integrado .premium-produto-preco {font-size:14px!important;white-space:nowrap;}
+.pdv .atendimento-integrado .premium-produto-preco-base {font-size:10px!important;color:#60666c!important;}
+.pdv .atendimento-integrado .premium-produto-adicionar:hover:not(:disabled) {background:#891b22!important;}
+.pdv .atendimento-integrado .salao-comanda-resumo {border:0!important;border-bottom:1px solid var(--mesa-linha)!important;}
+.pdv .atendimento-integrado .salao-comanda-total {background:#e5eee7!important;padding:5px 12px!important;border-left:3px solid #ba202b!important;}
+.pdv .atendimento-integrado .salao-comanda-total span {color:#37483d!important;}
+.pdv .atendimento-integrado .salao-comanda-total strong {color:#901923!important;font-size:24px!important;}
+.pdv .atendimento-integrado .salao-comanda-acoes {display:flex!important;justify-content:flex-end!important;gap:6px!important;padding:6px 8px!important;}
+.pdv .atendimento-integrado .salao-comanda-acoes .botao-verde {min-width:130px!important;}
+.pdv .atendimento-integrado .salao-operacoes-grade > section {background:#f8f8f8!important;border:1px solid var(--mesa-linha)!important;box-shadow:none!important;}
+.pdv .atendimento-integrado button:focus-visible,.pdv .atendimento-integrado select:focus-visible {outline:2px solid #a52b32!important;outline-offset:2px;}
+@media(max-width:600px){.pdv .mapa-mesas-147 .pdv-salao-grade {grid-template-columns:repeat(auto-fill,minmax(90px,1fr))!important;}.pdv .atendimento-integrado .salao-comanda-abas {flex-wrap:wrap!important;}.pdv .atendimento-integrado .pdv-comanda-topo {flex-wrap:wrap!important;}.pdv .atendimento-integrado .salao-comanda-acoes {justify-content:flex-start!important;}}
+
+/* Mapa: dimensões maiores sem alterar estados ou fluxo. */
+.pdv .mapa-mesas-147 .pdv-salao-grade {grid-template-columns:repeat(auto-fill,minmax(min(100%,165px),165px))!important;gap:6px!important;}
+.pdv .mapa-mesas-147 .pdv-salao-mesa {height:105px!important;min-height:105px!important;padding:10px!important;}
+.pdv .mapa-mesas-147 .pdv-salao-mesa .pdv-mesa-titulo {font-size:30px!important;line-height:1.1!important;}
+.pdv .mapa-mesas-147 .pdv-salao-mesa .pdv-mesa-linha {font-size:13px!important;}
+.pdv .mapa-mesas-147 .pdv-salao-mesa .pdv-mesa-valor {font-size:16px!important;}
+@media(max-width:600px){.pdv .mapa-mesas-147 .pdv-salao-grade {grid-template-columns:repeat(2,minmax(0,1fr))!important;}}

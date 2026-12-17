@@ -7,7 +7,7 @@ import {
 } from "react-router-dom";
 
 import Login from "./pages/login";
-import Layout from "./pages/layout";
+
 import Protegida from "./pages/protegida";
 
 import PdvLayout from "./components/pdv/PdvLayout";
@@ -23,6 +23,9 @@ import Impressora from "./pages/impressora";
 import Configuracao from "./pages/configuracao";
 import Empresa from "./pages/empresa";
 import Estoque from "./pages/estoque";
+import Permissoes from "./pages/permissoes";
+import Auditoria from "./pages/auditoria";
+import Usuarios from "./pages/usuarios";
 
 // ==================================================
 // DESIGN SYSTEM E ESTILOS GLOBAIS
@@ -31,6 +34,7 @@ import Estoque from "./pages/estoque";
 import "./styles/tokens.css";
 import "./styles/app.css";
 import "./styles/ui.css";
+import "./styles/sistema-vermelho.css";
 
 // ==================================================
 // PIZZARIA PDV PRO
@@ -62,11 +66,7 @@ export default function App() {
             <Route path="/pdv" element={<Pdv />} />
 
             <Route path="/caixa" element={<Caixa />} />
-          </Route>
 
-          {/* AMBIENTE ADMINISTRATIVO */}
-
-          <Route element={<Layout />}>
             <Route path="/dashboard" element={<Dashboard />} />
 
             <Route path="/mesas" element={<Mesas />} />
@@ -82,6 +82,9 @@ export default function App() {
             <Route path="/relatorios" element={<Relatorios />} />
 
             <Route path="/impressora" element={<Impressora />} />
+            <Route path="/usuarios" element={<Usuarios />} />
+            <Route path="/permissoes" element={<Permissoes />} />
+            <Route path="/auditoria" element={<Auditoria />} />
           </Route>
         </Route>
 

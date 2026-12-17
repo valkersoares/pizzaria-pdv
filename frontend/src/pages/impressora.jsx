@@ -7,20 +7,13 @@ import {
   Settings2,
   FileText,
 } from "lucide-react";
-import api, { mensagemErro } from "../services/api";
-import "../styles/impressora.css";
-
-const BASE = "/impressora/configuracao";
-const FILA = "/impressora/fila";
-const SETORES = ["GERAL", "COZINHA", "CAIXA", "DELIVERY"];
-const STATUS = [
-  "PENDENTE",
-  "PROCESSANDO",
-  "ENVIADO",
-  "FALHA",
-  "INCERTO",
-  "CANCELADO",
-];
+import {logoValida} from "../components/Marca180";
+import api, { empresaLogada, mensagemErro } from "../services/api";
+import "../styles/impressao179.css";
+import {BASE,FILA,setores,destino,titulo,data,vazio} from "../services/impressao179";
+import useFila179 from "../hooks/useFila179";
+import Fila179 from "./Fila179";
+const usos={GERAL:"Padrão dos setores sem configuração própria",COZINHA:"Comandas, novos itens e cancelamentos",CAIXA:"Comprovantes de pedido e pagamento",DELIVERY:"Via de entrega"};
 const normalizar = (d) => ({
   descricao: d.descricao || "Impressora",
   modo: d.modo || "ARQUIVO",
@@ -33,8 +26,6 @@ const normalizar = (d) => ({
   impressaoAutomatica: d.impressaoAutomatica ?? true,
   corteAutomatico: d.corteAutomatico ?? true,
 });
-const data = (v) => (v ? new Date(v).toLocaleString("pt-BR") : "—");
-const rotulo = (v) => String(v || "").replaceAll("_", " ");
 export default function Impressora() {
   const [aba, setAba] = useState("config");
   const [setor, setSetor] = useState("GERAL");
@@ -45,16 +36,41 @@ export default function Impressora() {
   const [padrao, setPadrao] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [mensagem, setMensagem] = useState(null);
-  const [filtro, setFiltro] = useState("");
-  const [pagina, setPagina] = useState(0);
-  const [lista, setLista] = useState({ content: [], totalPages: 0 });
-  const [resumo, setResumo] = useState({});
+  const [ultimo,registrar]=useState(null);
+  const [modeloTipo,tipo]=useState("COZINHA");
+  const [falhaDispositivo,falhar]=useState(false);
   const [visual, setVisual] = useState(null);
+  const fila=useFila179(aba==="fila",ocupado||!!visual);
+  const modal=useRef(null);
+  useEffect(()=>{
+    if(!visual)return;
+    const el=modal.current;
+    el.showModal();
+    return ()=>el.close();
+  },[visual]);
   const lock = useRef(false);
   const alterado = JSON.stringify(config) !== JSON.stringify(salva);
   const herdado = setor !== "GERAL" && !configs.some((c) => c.setor === setor);
   const campo = (k, v) => setConfig((c) => ({ ...c, [k]: v }));
   const aviso = (texto, erro = false) => setMensagem({ texto, erro });
+  useEffect(()=>{
+    if(!alterado)return;
+    const sair=e=>{e.preventDefault();e.returnValue="";};
+    window.addEventListener("beforeunload",sair);
+    return ()=>window.removeEventListener("beforeunload",sair);
+  },[alterado]);
+  useEffect(()=>{
+    if(!ultimo||!["PENDENTE","PROCESSANDO"].includes(ultimo.status))return;
+    let ativo=true,vezes=0;
+    const timer=setInterval(async()=>{
+      if(++vezes>=15)clearInterval(timer);
+      try{
+        const {data}=await api.get(FILA+"/"+ultimo.id);
+        if(ativo)registrar(prev=>prev?.id===data.id?data:prev);
+      }catch{clearInterval(timer);}
+    },2000);
+    return ()=>{ativo=false;clearInterval(timer);};
+  },[ultimo?.id,ultimo?.status]);
   async function executar(fn) {
     if (lock.current) return;
     lock.current = true;
@@ -76,24 +92,14 @@ export default function Impressora() {
     setConfig(c);
     setSalva(c);
     setSetor(s);
+    tipo(s==="GERAL"?"COZINHA":s);
   }
   async function dispositivosAtualizar() {
-    const { data: d } = await api.get("/impressora/disponiveis");
-    setDispositivos(Array.isArray(d.impressoras) ? d.impressoras : []);
-    setPadrao(d.impressoraPadrao || "");
-    if (d.erro) aviso(d.erro, true);
-  }
-  async function carregarFila(p = pagina, f = filtro) {
-    const [a, b] = await Promise.all([
-      api.get(FILA, {
-        params: { pagina: p, tamanho: 20, ...(f ? { status: f } : {}) },
-      }),
-      api.get(`${FILA}/resumo`),
-    ]);
-    setLista(a.data);
-    setResumo(b.data);
-    setPagina(p);
-    setFiltro(f);
+    try{
+      const {data:d}=await api.get("/impressora/disponiveis",{timeout:10000});
+      setDispositivos(Array.isArray(d.impressoras)?d.impressoras:[]);
+      setPadrao(d.impressoraPadrao||"");falhar(!!d.erro);
+    }catch{falhar(true);setDispositivos([]);setPadrao("");}
   }
   useEffect(() => {
     executar(async () => {
@@ -108,7 +114,7 @@ export default function Impressora() {
   function trocarAba(a) {
     if (lock.current) return;
     setAba(a);
-    if (a === "fila") executar(() => carregarFila(0, filtro));
+    if(a==="fila")fila.atualizar();
   }
   async function salvar(e) {
     e.preventDefault();
@@ -126,34 +132,43 @@ export default function Impressora() {
         throw new Error("Informe a descrição e a impressora USB.");
       if (c.modo === "REDE" && !/^\d{1,3}(\.\d{1,3}){3}$/.test(c.ip))
         throw new Error("Informe um IPv4 válido.");
-      await api.put(`${BASE}/${setor}`, c);
-      await carregarConfig(setor);
+      if(c.modo==="REDE"&&c.ip.split(".").some(v=>Number(v)>255))throw Error("Cada parte do IP deve estar entre 0 e 255.");
+      if(!window.confirm("Salvar em "+setores[setor]+"? Destino: "+destino(c)+". Documentos pendentes podem usar a nova configuração."))return;
+      const {data:salvo}=await api.put(BASE+"/"+setor,c);
+      if(salvo?.setor!==setor)throw Error("Atualize para conferir a gravação.");
+      setConfigs(atuais=>[...atuais.filter(x=>x.setor!==setor),salvo]);
+      setConfig(normalizar(salvo));setSalva(normalizar(salvo));
       aviso("Configuração salva.");
     });
   }
   function testar() {
-    executar(async () => {
-      const { data: d } = await api.post(`${BASE}/${setor}/teste`);
-      aviso(`Teste #${d.id} registrado na fila.`);
+    if(!window.confirm("Enviar teste para "+destino(salva)+" · "+salva.quantidadeVias+" via(s)?"))return;
+    executar(async()=>{
+      try{
+        const {data:d}=await api.post(BASE+"/"+setor+"/teste",{}, {timeout:15000});
+        if(!d?.id)throw Error();
+        registrar(d);
+      }catch(e){
+        aviso(e.response?.status<500?mensagemErro(e):"Teste sem confirmação. Consulte a fila antes de repetir.",true);
+      }
     });
   }
-  function modelo() {
-    const linha = "=".repeat(Number(config.larguraBobina) === 58 ? 32 : 48);
-    return [
-      "PIZZARIA PDV PRO",
-      linha,
-      "TESTE DE IMPRESSÃO",
-      `Setor: ${setor}`,
-      `Bobina: ${config.larguraBobina} mm`,
-      data(new Date()),
-      linha,
-      "Produto de exemplo",
-      "TOTAL: R$ 10,00",
-      linha,
-      "SEM VALOR FISCAL",
-    ].join("\n");
+  function modelo(){
+    const n=Number(config.larguraBobina)===58?32:48;
+    const traco="-".repeat(n);
+    const exemplos={
+      COZINHA:["COMANDA DE COZINHA","Mesa 4 · Pedido #123",traco,"1 x Pizza Calabresa (grande)","    Borda de catupiry","    Sem cebola","2 x Refrigerante 2 L"],
+      CAIXA:["COMPROVANTE DE PEDIDO","NAO COMPROVA PAGAMENTO",traco,"1 x Pizza Calabresa     R$ 49,90","2 x Refrigerante 2 L    R$ 24,00",traco,"TOTAL                   R$ 73,90"],
+      DELIVERY:["VIA DE ENTREGA","Pedido #123 · Cliente exemplo","Rua Exemplo, 25 · Centro",traco,"Produtos                R$ 73,90","Entrega                  R$ 6,00","TOTAL                   R$ 79,90"]
+    };
+    return ["MODELO · SEM VALOR FISCAL","=".repeat(n),...exemplos[modeloTipo],traco,"DOCUMENTO DE EXEMPLO"].join("\n");
   }
-  function imprimir(texto, largura = 80) {
+  function ver(id){
+    executar(async()=>{const {data:d}=await api.get(FILA+"/"+id);setVisual(d);});
+  }
+  const logo=logoValida(empresaLogada()?.operacao?.logo);
+  const marcaVisual=visual?.id ? visual.tipoDocumento?.startsWith("COMPROVANTE_") : visual?.caixa;
+  function imprimir(texto, largura = 80, comprovante=false) {
     const w = window.open("", "_blank", "width=520,height=720");
     if (!w) {
       aviso("Permita a abertura de janelas para imprimir.", true);
@@ -166,6 +181,15 @@ export default function Impressora() {
     d.head.append(css);
     const pre = d.createElement("pre");
     pre.textContent = texto;
+    if(logo && comprovante){
+      const img=d.createElement("img");
+      img.style.cssText="display:block;margin:0 auto 3mm;max-width:36mm;max-height:18mm";
+      img.src=logo;
+      d.body.append(img,pre);
+      w.focus();
+      img.decode().catch(()=>img.remove()).then(()=>{if(!w.closed)w.print();});
+      return;
+    }
     d.body.append(pre);
     w.focus();
     w.setTimeout(() => w.print(), 250);
@@ -207,7 +231,7 @@ export default function Impressora() {
         ? `Solicitação confirmada: documento #${registro.id}.`
         : "Solicitação respondida pelo servidor.";
       try {
-        await carregarFila();
+        fila.atualizar();
         aviso(texto);
       } catch {
         aviso(
@@ -242,97 +266,35 @@ export default function Impressora() {
       visual.id
         ? "VIA ADICIONAL - NAVEGADOR\n\n" + visual.conteudo
         : visual.conteudo,
-      largura,
+      largura, marcaVisual,
     );
   }
-  const btn = "imp-pro-btn secundario";
-  return (
-    <section className="imp-pro imp-central-v2">
-      <header className="imp-pro-header">
-        <div className="imp-pro-identidade">
-          <Printer size={23} />
-          <div>
-            <h2>Central de impressão</h2>
-            <p>Configuração por setor e acompanhamento de documentos</p>
-          </div>
-        </div>
-        <button
-          className={btn}
-          disabled={ocupado}
-          onClick={() =>
-            executar(() =>
-              aba === "fila" ? carregarFila() : dispositivosAtualizar(),
-            )
-          }
-        >
-          <RefreshCw size={16} /> Atualizar
-        </button>
-      </header>
-      <nav style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-        <button
-          className={
-            "imp-pro-btn " + (aba === "config" ? "primario" : "secundario")
-          }
-          disabled={ocupado}
-          onClick={() => trocarAba("config")}
-        >
-          <Settings2 size={16} /> Configuração
-        </button>
-        <button
-          className={
-            "imp-pro-btn " + (aba === "fila" ? "primario" : "secundario")
-          }
-          disabled={ocupado}
-          onClick={() => trocarAba("fila")}
-        >
-          <FileText size={16} /> Fila e histórico
-        </button>
-      </nav>
-      {mensagem && (
-        <div
-          role={mensagem.erro ? "alert" : "status"}
-          className={"imp-pro-mensagem " + (mensagem.erro ? "erro" : "sucesso")}
-          style={{ padding: "6px 10px", fontSize: 13 }}
-        >
-          {mensagem.texto}
-          <button className={btn} onClick={() => setMensagem(null)}>
-            ×
-          </button>
-        </div>
-      )}
-      {aba === "config" && (
-        <>
-          <div className="imp-pro-modos" style={{ marginBottom: 12 }}>
-            {SETORES.map((s) => (
-              <button
-                key={s}
-                disabled={ocupado}
-                className={"imp-pro-modo " + (s === setor ? "ativo" : "")}
-                onClick={() => trocarSetor(s)}
-              >
-                <Printer size={16} />
-                <div>
-                  <strong>{s}</strong>
-                  <small>
-                    {configs.find((c) => c.setor === s)?.modo ||
-                      "Configuração geral"}
-                  </small>
-                </div>
-              </button>
-            ))}
-          </div>
-          {config ? (
-            <div className="imp-pro-grade">
-              <form className="imp-pro-painel" onSubmit={salvar}>
-                <div className="imp-pro-painel-titulo">
-                  <h3>{setor} · Configuração</h3>
-                </div>
-                {herdado && (
-                  <small>
-                    Utilizando configuração geral. Salve para criar uma
-                    configuração própria.
-                  </small>
-                )}
+  const geral=configs.find(c=>c.setor==="GERAL")||{modo:"ARQUIVO",ativo:true,impressaoAutomatica:true};
+  const pendente=ultimo&&["PENDENTE","PROCESSANDO"].includes(ultimo.status);
+  function atualizar(){
+    if(aba==="fila"){fila.atualizar();return;}
+    if(alterado&&!window.confirm("Descartar o rascunho e recarregar o setor?"))return;
+    executar(async()=>{await carregarConfig(setor);await dispositivosAtualizar();if(pendente){const {data}=await api.get(FILA+"/"+ultimo.id); if(data?.id===ultimo.id)registrar(data);}});
+  }
+  return <div className="im179">
+    <header><h1><Printer size={19}/>Impressão</h1>
+      <nav>{[["config","Impressoras",Settings2],["fila","Fila e histórico",FileText]].map(([id,t,Icone])=>
+        <button key={id} disabled={ocupado} aria-pressed={aba===id} onClick={()=>trocarAba(id)}><Icone size={16}/>{t}</button>)}</nav>
+      <button disabled={ocupado} onClick={atualizar}><RefreshCw size={15}/>Atualizar</button>
+    </header>
+    {mensagem&&<div className="i-nota" role={mensagem.erro?"alert":"status"}>{mensagem.texto}<button aria-label="Fechar aviso" onClick={()=>setMensagem(null)}>×</button></div>}
+    {aba==="config"?<>
+      <div className="i-setores">{Object.entries(setores).map(([k,n])=>{
+        const proprio=configs.find(c=>c.setor===k),c=proprio||geral;
+        return <button key={k} disabled={ocupado} aria-pressed={setor===k} onClick={()=>k!==setor&&trocarSetor(k)}>
+          <b>{n}<small>{!c.ativo?"Inativa":c.impressaoAutomatica?"Automática":"Manual"}</small></b>
+          <span>{!proprio&&k!=="GERAL"?"Usa Geral · ":""}{destino(c)}</span>
+        </button>;})}</div>
+      {config?<div className="i-layout">
+        <div className="i-col">
+          <form className="i-painel" onSubmit={salvar}>
+            <h2>{setores[setor]} <small>{usos[setor]}</small></h2>
+            {herdado&&<p>Usa as definições de Geral. Salvar cria uma configuração exclusiva para este setor.</p>}
                 <fieldset className="imp-pro-campos" disabled={ocupado}>
                   <div className="imp-pro-campo">
                     <label>
@@ -459,303 +421,51 @@ export default function Impressora() {
                     ))}
                   </div>
                 </fieldset>
-                <div className="imp-pro-rodape">
-                  <small>
-                    {alterado
-                      ? "Alterações não salvas"
-                      : "Configuração carregada"}
-                  </small>
-                  <button
-                    type="button"
-                    className={btn}
-                    disabled={ocupado || !alterado}
-                    onClick={() => setConfig({ ...salva })}
-                  >
-                    Restaurar
-                  </button>
-                  <button
-                    className="imp-pro-btn primario"
-                    disabled={ocupado || (!alterado && !herdado)}
-                  >
-                    <Save size={16} /> Salvar
-                  </button>
-                </div>
-              </form>
-              <aside className="imp-pro-lateral">
-                <section className="imp-pro-painel">
-                  <h3>Dispositivos do servidor</h3>
-                  <div className="imp-pro-dispositivos">
-                    {dispositivos.length ? (
-                      dispositivos.map((n) => (
-                        <div className="imp-pro-dispositivo" key={n}>
-                          <Printer size={16} />
-                          <span>
-                            {n}
-                            {n === padrao ? " · Padrão" : ""}
-                          </span>
-                          <button
-                            className={btn}
-                            disabled={ocupado}
-                            onClick={() =>
-                              setConfig((c) => ({
-                                ...c,
-                                modo: "USB",
-                                nomeImpressora: n,
-                              }))
-                            }
-                          >
-                            Selecionar
-                          </button>
-                        </div>
-                      ))
-                    ) : (
-                      <p>Nenhum dispositivo localizado.</p>
-                    )}
-                  </div>
-                </section>
-                <section className="imp-pro-painel">
-                  <h3>Teste e visualização</h3>
-                  <div className="imp-pro-testes">
-                    <button
-                      className={btn}
-                      onClick={() =>
-                        setVisual({
-                          conteudo: modelo(),
-                          largura: config.larguraBobina,
-                        })
-                      }
-                    >
-                      <Eye size={16} /> Visualizar modelo
-                    </button>
-                    <button
-                      className={btn}
-                      onClick={() => imprimir(modelo(), config.larguraBobina)}
-                    >
-                      Imprimir pelo navegador
-                    </button>
-                    <button
-                      className="imp-pro-btn primario"
-                      disabled={ocupado || alterado || !config.ativo}
-                      onClick={testar}
-                    >
-                      <Printer size={16} /> Enviar teste
-                    </button>
-                    <small>
-                      Envio não confirma saída física. Modo arquivo gera texto
-                      no servidor.
-                    </small>
-                  </div>
-                </section>
-              </aside>
-            </div>
-          ) : (
-            <p>
-              Configuração não carregada.{" "}
-              <button
-                className={btn}
-                onClick={() => executar(() => carregarConfig(setor))}
-              >
-                Tentar novamente
-              </button>
-            </p>
-          )}
-        </>
-      )}
-      {aba === "fila" && (
-        <section className="imp-pro-painel">
-          <div className="imp-pro-resumo-grade">
-            {STATUS.map((s) => (
-              <button
-                key={s}
-                className={btn}
-                disabled={ocupado}
-                onClick={() => executar(() => carregarFila(0, s))}
-              >
-                {s}: {resumo[s.toLowerCase()] ?? "—"}
-              </button>
-            ))}
-          </div>
-          <div className="imp-pro-linha" style={{ margin: "12px 0" }}>
-            <label>
-              Status{" "}
-              <select
-                value={filtro}
-                disabled={ocupado}
-                onChange={(e) =>
-                  executar(() => carregarFila(0, e.target.value))
-                }
-              >
-                <option value="">Todos</option>
-                {STATUS.map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <div style={{ overflow: "auto", maxHeight: "52vh" }}>
-            <table
-              style={{
-                width: "100%",
-                borderCollapse: "collapse",
-                fontSize: 13,
-                textAlign: "left",
-              }}
-            >
-              <thead>
-                <tr>
-                  {[
-                    "ID / Pedido",
-                    "Documento",
-                    "Setor",
-                    "Status",
-                    "Data",
-                    "Ações",
-                  ].map((t) => (
-                    <th key={t} style={{ padding: 8 }}>
-                      {t}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {lista.content.map((i) => (
-                  <tr key={i.id} style={{ borderTop: "1px solid #8884" }}>
-                    <td style={{ padding: 8 }}>
-                      #{i.id} / {i.pedidoId ?? "—"}
-                    </td>
-                    <td>{rotulo(i.tipoDocumento)}</td>
-                    <td>{i.setor}</td>
-                    <td>
-                      {i.status === "ENVIADO" &&
-                      /\.txt$/i.test(i.impressoraDestino || "")
-                        ? "ARQUIVO GERADO"
-                        : i.status}
-                      {i.reimpressao && (
-                        <small style={{ display: "block" }}>
-                          Via adicional de #{i.impressaoOrigemId}
-                        </small>
-                      )}
-                      {i.ultimoErro && (
-                        <small style={{ display: "block", maxWidth: 180 }}>
-                          {i.ultimoErro}
-                        </small>
-                      )}
-                    </td>
-                    <td>{data(i.criadoEm)}</td>
-                    <td>
-                      <div
-                        style={{ display: "flex", flexWrap: "wrap", gap: 4 }}
-                      >
-                        <button
-                          className={btn}
-                          disabled={ocupado}
-                          onClick={() =>
-                            executar(async () => {
-                              const { data: d } = await api.get(
-                                `${FILA}/${i.id}`,
-                              );
-                              setVisual(d);
-                            })
-                          }
-                        >
-                          Ver
-                        </button>
-                        {i.status === "ENVIADO" && (
-                          <button
-                            className={btn}
-                            disabled={ocupado}
-                            onClick={() => acao(i, "reimprimir")}
-                          >
-                            Reimprimir
-                          </button>
-                        )}
-                        {i.status === "FALHA" && (
-                          <button
-                            className={btn}
-                            disabled={ocupado}
-                            onClick={() => acao(i, "tentar-novamente")}
-                          >
-                            Tentar novamente
-                          </button>
-                        )}
-                        {i.status === "INCERTO" && (
-                          <button
-                            className={btn}
-                            disabled={ocupado}
-                            onClick={() => acao(i, "recuperar")}
-                          >
-                            Recuperar
-                          </button>
-                        )}
-                        {["PENDENTE", "FALHA"].includes(i.status) && (
-                          <button
-                            className={btn}
-                            disabled={ocupado}
-                            onClick={() => acao(i, "cancelar")}
-                          >
-                            Cancelar
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {!lista.content.length && <p>Nenhum documento encontrado.</p>}
-          </div>
-          <div className="imp-pro-rodape">
-            <button
-              className={btn}
-              disabled={ocupado || pagina === 0}
-              onClick={() => executar(() => carregarFila(pagina - 1))}
-            >
-              Anterior
-            </button>
-            <span>
-              Página {pagina + 1} de {Math.max(1, lista.totalPages)}
-            </span>
-            <button
-              className={btn}
-              disabled={ocupado || pagina + 1 >= lista.totalPages}
-              onClick={() => executar(() => carregarFila(pagina + 1))}
-            >
-              Próxima
-            </button>
-          </div>
-        </section>
-      )}
-      {visual && (
-        <div className="imp-pro-modal-fundo">
-          <section
-            className="imp-pro-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Documento de impressão"
-          >
-            <header className="imp-pro-modal-header">
-              <h3>
-                {visual.id ? `Documento #${visual.id}` : "Modelo de teste"}
-              </h3>
-            </header>
-            <div className="imp-pro-modal-corpo">
-              <pre className="imp-pro-cupom">{visual.conteudo}</pre>
-            </div>
-            <footer className="imp-pro-modal-rodape">
-              <button className={btn} onClick={() => setVisual(null)}>
-                Fechar
-              </button>
-              <button
-                className="imp-pro-btn primario"
-                disabled={Boolean(visual.id && visual.status !== "ENVIADO")}
-                onClick={imprimirVisual}
-              >
-                Imprimir / PDF
-              </button>
+            {config.modo==="ARQUIVO"&&<p className="i-alerta">Somente arquivo TXT no servidor. Para imprimir em papel, escolha USB ou Rede e envie um teste após salvar.</p>}
+            {config.modo==="USB"&&config.nomeImpressora&&!dispositivos.includes(config.nomeImpressora)&&<p role="alert">A impressora selecionada não aparece na lista do servidor. Confira a instalação.</p>}
+            <footer><small>{alterado?"Alterações pendentes":herdado?"Vinculada a Geral":"Configuração atual"}</small>
+              <button type="button" disabled={!alterado||ocupado} onClick={()=>setConfig(salva)}>Descartar</button>
+              <button className="i-prim" disabled={ocupado||(!alterado&&!herdado)}><Save size={15}/>{herdado?"Salvar neste setor":"Salvar"}</button>
             </footer>
+          </form>
+          <section>
+            <h2>Impressoras no servidor<button disabled={ocupado} onClick={()=>executar(dispositivosAtualizar)}><RefreshCw size={14}/>Buscar</button></h2>
+            {falhaDispositivo?<p role="alert">Falha ao consultar impressoras instaladas.</p>:!dispositivos.length?<p>Nenhuma impressora instalada foi localizada pelo backend.</p>:dispositivos.map(n=>
+              <div key={n} className="i-dispositivo"><Printer size={16}/><span>{n}{n===padrao?" · Padrão":""}</span>
+                <button disabled={ocupado} onClick={()=>setConfig({...config,modo:"USB",nomeImpressora:n})}>Usar em {setores[setor]}</button>
+              </div>)}
           </section>
         </div>
-      )}
-    </section>
-  );
+        <div className="i-col">
+          <section><h2>Teste do setor <small>{setores[setor]}</small></h2>
+            <div className="i-dispositivo"><span>{destino(salva)} · {salva.larguraBobina} mm · {salva.quantidadeVias} via(s)</span>
+              <button className="i-prim" disabled={ocupado||alterado||!salva.ativo||!!pendente} onClick={testar}>Enviar teste</button>
+            </div>
+            {ultimo&&<div className="i-dispositivo" role="status"><span>Teste #{ultimo.id} · {setores[ultimo.setor]} · <b data-estado={ultimo.status}>{titulo(ultimo)}</b>
+              <small>{ultimo.ultimoErro||ultimo.impressoraDestino}</small></span>
+              <button disabled={ocupado} onClick={()=>{fila.consultar({...vazio,documento:String(ultimo.id)});trocarAba("fila");}}>Ver na fila</button>
+            </div>}
+            <p>{pendente?"Teste em andamento. Use Atualizar para consultar o resultado antes de repetir.":alterado?"Salve as alterações antes do teste.":!salva.ativo?"O setor está inativo.":"O teste usa o destino salvo. Confirme a saída no equipamento."}</p>
+          </section>
+          <section>
+            <h2>Prévia ilustrativa <small>{config.larguraBobina} mm</small></h2>
+            <div className="i-botoes i-modelos">{["COZINHA","CAIXA","DELIVERY"].map((k,j)=>
+              <button key={k} aria-pressed={k===modeloTipo} onClick={()=>tipo(k)}>{["Cozinha","Comprovante","Entrega"][j]}</button>)}</div>
+            <div className="i-papel">{logo&&modeloTipo==="CAIXA"&&<img alt="Logomarca" src={logo} style={{display:"block",maxWidth:110,maxHeight:58,margin:"0 auto 8px"}}/>}<pre>{modelo()}</pre></div>
+            <footer><button onClick={()=>setVisual({conteudo:modelo(),caixa:modeloTipo==="CAIXA",largura:config.larguraBobina})}><Eye size={15}/>Ampliar</button>
+            <button onClick={()=>imprimir(modelo(),config.larguraBobina,modeloTipo==="CAIXA")}>Imprimir pelo navegador</button></footer>
+          </section>
+        </div>
+      </div>:<p>{ocupado?"Consultando configurações…":"Use Atualizar para consultar novamente."}</p>}
+    </>:<Fila179 fila={fila} ocupado={ocupado} acao={acao} ver={ver}/>}
+    {visual&&<dialog ref={modal} aria-labelledby="i-titulo" onCancel={()=>setVisual(null)}>
+      <h2 id="i-titulo">{visual.id?"Documento #"+visual.id:"Prévia do modelo"}<button onClick={()=>setVisual(null)} aria-label="Fechar">×</button></h2>
+      {visual.id&&<><p>{setores[visual.setor]} · {titulo(visual)} · {visual.quantidadeVias} via(s) · {visual.tentativas} tentativa(s)</p>
+        <p>{data(visual.criadoEm)} · {visual.impressoraDestino||"Destino ainda não informado"}</p>
+        {visual.ultimoErro&&<p role="alert">{visual.ultimoErro}</p>}</>}
+      <div className="i-papel">{logo&&marcaVisual&&<img alt="Logomarca" src={logo} style={{display:"block",maxWidth:110,maxHeight:58,margin:"0 auto 8px"}}/>}<pre>{visual.conteudo}</pre></div>
+      <footer><button onClick={()=>setVisual(null)}>Voltar</button>
+        <button className="i-prim" disabled={!!visual.id&&visual.status!=="ENVIADO"} onClick={imprimirVisual}>Imprimir pelo navegador</button></footer>
+    </dialog>}
+  </div>;
 }

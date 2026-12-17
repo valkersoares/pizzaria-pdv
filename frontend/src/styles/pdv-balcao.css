@@ -60,8 +60,8 @@
   justify-content: center;
   width: 48px;
   height: 48px;
-  background: rgba(220, 38, 38, 0.12);
-  border: 1px solid rgba(220, 38, 38, 0.3);
+  background: rgba(66,78,94,0.12);
+  border: 1px solid rgba(66,78,94,0.3);
   border-radius: 12px;
   font-size: 24px;
 }
@@ -138,7 +138,7 @@
 .pdv-balcao-premium .pdv-modo-botao.escolhido {
   background: var(--premium-vermelho);
   color: #ffffff;
-  box-shadow: 0 3px 12px rgba(220, 38, 38, 0.25);
+  box-shadow: 0 3px 12px rgba(66,78,94,0.25);
 }
 
 /* 04 - ABAS DE ATENDIMENTO */
@@ -272,7 +272,7 @@
 .pdv-balcao-premium .pdv-busca-caixa .pdv-busca:focus {
   background: var(--premium-card);
   border-color: var(--premium-vermelho);
-  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+  box-shadow: 0 0 0 3px rgba(66,78,94,0.12);
 }
 
 .pdv-balcao-premium .pdv-busca-caixa .pdv-busca-icone {
@@ -375,7 +375,7 @@
   background: var(--premium-vermelho);
   border-color: var(--premium-vermelho);
   color: #ffffff;
-  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.2);
+  box-shadow: 0 4px 12px rgba(66,78,94,0.2);
 }
 
 .pdv-balcao-premium .pdv-cat-pizza .pdv-cat-icone {
@@ -568,7 +568,7 @@
   width: 38px;
   height: 38px;
   flex-shrink: 0;
-  background: rgba(220, 38, 38, 0.12);
+  background: rgba(66,78,94,0.12);
   border-radius: 8px;
   font-size: 20px;
 }
@@ -589,10 +589,10 @@
 
 .pdv-balcao-premium .premium-carrinho-contador {
   padding: 6px 9px;
-  background: rgba(220, 38, 38, 0.12);
-  border: 1px solid rgba(220, 38, 38, 0.25);
+  background: rgba(66,78,94,0.12);
+  border: 1px solid rgba(66,78,94,0.25);
   border-radius: 6px;
-  color: #f87171;
+  color: #e2e6eb;
   font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
@@ -605,10 +605,10 @@
   width: 34px;
   height: 34px;
   flex-shrink: 0;
-  background: rgba(220, 38, 38, 0.12);
-  border: 1px solid rgba(220, 38, 38, 0.25);
+  background: rgba(66,78,94,0.12);
+  border: 1px solid rgba(66,78,94,0.25);
   border-radius: 7px;
-  color: #f87171;
+  color: #e2e6eb;
   cursor: pointer;
 }
 
@@ -832,10 +832,10 @@
   width: 28px;
   height: 28px;
   padding: 0;
-  background: rgba(220, 38, 38, 0.1);
-  border: 1px solid rgba(220, 38, 38, 0.25);
+  background: rgba(66,78,94,0.1);
+  border: 1px solid rgba(66,78,94,0.25);
   border-radius: 5px;
-  color: #f87171;
+  color: #e2e6eb;
   font-size: 19px;
   cursor: pointer;
 }
@@ -882,7 +882,7 @@
 
 .pdv-balcao-premium .pdv-item-observacao input:focus {
   border-color: var(--premium-vermelho);
-  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.1);
+  box-shadow: 0 0 0 2px rgba(66,78,94,0.1);
 }
 
 .pdv-balcao-premium .pdv-item-observacao input:disabled {
@@ -970,10 +970,10 @@
   width: 28px;
   height: 28px;
   padding: 0;
-  background: rgba(220, 38, 38, 0.08);
-  border: 1px solid rgba(220, 38, 38, 0.2);
+  background: rgba(66,78,94,0.08);
+  border: 1px solid rgba(66,78,94,0.2);
   border-radius: 6px;
-  color: #f87171;
+  color: #e2e6eb;
   cursor: pointer;
 }
 
@@ -1025,7 +1025,7 @@
 .pdv-balcao-premium .pdv-campo input:focus,
 .pdv-balcao-premium .pdv-campo select:focus {
   border-color: var(--premium-vermelho);
-  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
+  box-shadow: 0 0 0 3px rgba(66,78,94,0.1);
 }
 
 .pdv-balcao-premium .pdv-linha-dupla {
@@ -1085,7 +1085,7 @@
 }
 
 .pdv-balcao-premium .premium-resumo-desconto strong {
-  color: #f87171;
+  color: #e2e6eb;
 }
 
 .pdv-balcao-premium .premium-resumo-desconto-itens strong {
@@ -1234,7 +1234,7 @@
 .pdv-balcao-premium .premium-busca-limpar:focus-visible,
 .pdv-balcao-premium .pdv-tabela-pedido button:focus-visible,
 .pdv-balcao-premium .pdv-carrinho-limpar:focus-visible {
-  outline: 2px solid #f87171;
+  outline: 2px solid #e2e6eb;
   outline-offset: 2px;
 }
 
@@ -1513,9 +1513,9 @@
 }
 
 .pdv-desconto-fechar:hover:not(:disabled) {
-  background: rgba(220, 38, 38, 0.15);
+  background: rgba(66,78,94,0.15);
   border-color: var(--desc-vermelho);
-  color: #f87171;
+  color: #e2e6eb;
 }
 
 .pdv-desconto-corpo {
@@ -1816,10 +1816,10 @@ input.pdv-desconto-input::placeholder {
 
 .pdv-desconto-erro {
   padding: 12px 14px;
-  background: rgba(220, 38, 38, 0.1);
-  border: 1px solid rgba(220, 38, 38, 0.3);
+  background: rgba(66,78,94,0.1);
+  border: 1px solid rgba(66,78,94,0.3);
   border-radius: 8px;
-  color: #fca5a5;
+  color: #e2e6eb;
   font-size: 12px;
   font-weight: 500;
   line-height: 1.5;
@@ -1870,13 +1870,13 @@ input.pdv-desconto-input::placeholder {
 }
 
 .pdv-desconto-remover {
-  background: rgba(220, 38, 38, 0.08);
-  border: 1px solid rgba(220, 38, 38, 0.3);
-  color: #f87171;
+  background: rgba(66,78,94,0.08);
+  border: 1px solid rgba(66,78,94,0.3);
+  color: #e2e6eb;
 }
 
 .pdv-desconto-remover:hover:not(:disabled) {
-  background: rgba(220, 38, 38, 0.2);
+  background: rgba(66,78,94,0.2);
   border-color: #dc2626;
 }
 
@@ -2910,7 +2910,7 @@ input.pdv-desconto-input::placeholder {
 }
 .pdv-balcao-premium .pdv-cardapio-moderno .premium-produto:hover,
 .pdv-balcao-premium .pdv-cardapio-moderno .premium-produto:focus-within {
-  border-color: #f87171;
+  border-color: #e2e6eb;
 }
 .pdv-balcao-premium .pdv-cardapio-moderno .premium-produto-visual {
   height: 88px;
@@ -2995,7 +2995,7 @@ input.pdv-desconto-input::placeholder {
   min-height: 44px;
 }
 .pdv-cardapio-moderno .pdv-lista-produtos:focus-visible {
-  outline: 2px solid #f87171;
+  outline: 2px solid #e2e6eb;
   outline-offset: -2px;
 }
 @media (max-width: 600px) {
@@ -3135,7 +3135,7 @@ input.pdv-desconto-input::placeholder {
   border: 1px solid #dc262655;
   border-radius: 7px;
   background: #dc262615;
-  color: #f87171;
+  color: #e2e6eb;
 }
 .pdv-balcao-premium
   .pdv-cardapio-lista
@@ -3213,7 +3213,7 @@ input.pdv-desconto-input::placeholder {
   .pdv-busca:focus {
   background: var(--premium-card);
   border-color: var(--premium-vermelho);
-  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+  box-shadow: 0 0 0 3px rgba(66,78,94,0.12);
 }
 .pdv:not(.pdv-balcao-premium)
   .pdv-cardapio-lista
@@ -3311,7 +3311,7 @@ input.pdv-desconto-input::placeholder {
   background: var(--premium-vermelho);
   border-color: var(--premium-vermelho);
   color: #ffffff;
-  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.2);
+  box-shadow: 0 4px 12px rgba(66,78,94,0.2);
 }
 .pdv:not(.pdv-balcao-premium)
   .pdv-cardapio-lista
@@ -3472,7 +3472,7 @@ input.pdv-desconto-input::placeholder {
 .pdv:not(.pdv-balcao-premium)
   .pdv-cardapio-lista
   .premium-busca-limpar:focus-visible {
-  outline: 2px solid #f87171;
+  outline: 2px solid #e2e6eb;
   outline-offset: 2px;
 }
 .pdv:not(.pdv-balcao-premium)
@@ -3682,7 +3682,7 @@ input.pdv-desconto-input::placeholder {
 .pdv:not(.pdv-balcao-premium)
   .pdv-cardapio-lista
   .premium-produto:focus-within {
-  border-color: #f87171;
+  border-color: #e2e6eb;
 }
 .pdv:not(.pdv-balcao-premium) .pdv-cardapio-lista .premium-produto-visual {
   height: 88px;
@@ -3862,7 +3862,7 @@ input.pdv-desconto-input::placeholder {
   border: 1px solid #dc262655;
   border-radius: 7px;
   background: #dc262615;
-  color: #f87171;
+  color: #e2e6eb;
 }
 @media (max-width: 600px) {
   .pdv:not(.pdv-balcao-premium) .pdv-cardapio-lista .pdv-produto-linha {
@@ -4135,10 +4135,10 @@ input.pdv-desconto-input::placeholder {
   width: 28px;
   height: 28px;
   padding: 0;
-  background: rgba(220, 38, 38, 0.1);
-  border: 1px solid rgba(220, 38, 38, 0.25);
+  background: rgba(66,78,94,0.1);
+  border: 1px solid rgba(66,78,94,0.25);
   border-radius: 5px;
-  color: #f87171;
+  color: #e2e6eb;
   font-size: 19px;
   cursor: pointer;
 }
@@ -4187,7 +4187,7 @@ input.pdv-desconto-input::placeholder {
 .pdv .pdv-comanda-unificada .pdv-campo input:focus,
 .pdv .pdv-comanda-unificada .pdv-campo select:focus {
   border-color: var(--premium-vermelho);
-  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
+  box-shadow: 0 0 0 3px rgba(66,78,94,0.1);
 }
 .pdv .pdv-comanda-unificada .pdv-linha-dupla {
   display: flex;
@@ -4237,7 +4237,7 @@ input.pdv-desconto-input::placeholder {
   white-space: nowrap;
 }
 .pdv .pdv-comanda-unificada .premium-resumo-desconto strong {
-  color: #f87171;
+  color: #e2e6eb;
 }
 .pdv .pdv-comanda-unificada .premium-resumo-desconto-itens strong {
   color: #fbbf24;
@@ -4783,7 +4783,7 @@ input.pdv-desconto-input::placeholder {
 }
 .pdv .pdv-personalizacao :is(button, input, textarea):focus-visible,
 .pdv .pdv-mesa-grande:focus-visible {
-  outline: 2px solid #f87171;
+  outline: 2px solid #e2e6eb;
   outline-offset: 2px;
 }
 @media (max-width: 1100px) {
@@ -5486,7 +5486,7 @@ input.pdv-desconto-input::placeholder {
 }
 .pdv .pdv-salao .pdv-salao-mesa.ocupada {
   border-left-color: #dc2626;
-  background: #fff7f7;
+  background: #f6f7f9;
 }
 .pdv .pdv-salao .pdv-salao-mesa.reservada {
   border-left-color: #d97706;
@@ -5595,9 +5595,9 @@ input.pdv-desconto-input::placeholder {
   color: #166534 !important;
 }
 .pdv .salao-comanda-janela .premium-produto-adicionar {
-  background: #fff1f2 !important;
+  background: #f6f7f9 !important;
   color: #b91c1c !important;
-  border-color: #fca5a5 !important;
+  border-color: #e2e6eb !important;
 }
 .pdv .salao-comanda-janela :is(.pdv-comanda-itens, .salao-consumo-lista) {
   background: #fff;
@@ -5630,7 +5630,7 @@ input.pdv-desconto-input::placeholder {
   background: #f8fafc;
 }
 .pdv .salao-comanda-janela .pdv-tabela-pedido tbody tr:hover {
-  background: #fef2f2;
+  background: #f6f7f9;
 }
 .pdv .salao-comanda-janela .salao-comanda-abas {
   display: flex;
@@ -5862,7 +5862,7 @@ input.pdv-desconto-input::placeholder {
   background: #fff;
 }
 .pdv .salao-comanda-janela .pdv-cardapio-lista .pdv-produto-linha:hover {
-  background: #fef2f2 !important;
+  background: #f6f7f9 !important;
 }
 .pdv .salao-comanda-janela .pdv-comanda-unificada {
   background: #181a1e;
@@ -6204,7 +6204,7 @@ input.pdv-desconto-input::placeholder {
   .pdv-carrinho-limpar {
   background: #351e24;
   border-color: #78404a;
-  color: #fca5a5;
+  color: #e2e6eb;
 }
 .pdv-balcao-premium .pdv-corpo > .pdv-comanda .pdv-tabela-qtd button {
   width: 32px;
@@ -6227,7 +6227,7 @@ input.pdv-desconto-input::placeholder {
   border-radius: 6px;
 }
 .pdv-balcao-premium .pdv-corpo > .pdv-comanda .premium-total-area {
-  background: #142b22;
+  background: #901923;
   border-color: #356b4d;
   padding: 8px 12px;
 }
@@ -6368,7 +6368,7 @@ input.pdv-desconto-input::placeholder {
   outline-offset: 1px;
 }
 .bc-active .bc-danger {
-  color: #fca5a5;
+  color: #e2e6eb;
 }
 .bc-active .bc-menu-wrap {
   position: relative;
@@ -6867,43 +6867,44 @@ input.pdv-desconto-input::placeholder {
 
 /* 22.05.02.11 — Superfícies híbridas, exclusivamente balcão. */
 .bc-active .bc-workspace > .bc-panel {
-  --bc-bg: #f1f5f9;
-  --bc-border: #cbd5e1;
+  --bc-acento: #901923;
+  --bc-bg: #f6f8f9;
+  --bc-border: #d7dfe3;
   --bc-text: #1e293b;
   --bc-muted: #475569;
   color-scheme: light;
 }
 .bc-active .bc-panel .bc-head {
-  background: #e2e8f0;
+  background: #f0f4f6;
   color: #1e293b;
 }
 .bc-active .bc-panel .bc-btn {
-  background: #f8fafc;
+  background: #fff;
   color: #334155;
-  border-color: #cbd5e1;
+  border-color: #d7dfe3;
 }
 .bc-active .bc-panel .bc-btn:hover:not(:disabled) {
-  background: #e2e8f0;
+  background: #f0f4f6;
   border-color: #94a3b8;
 }
 .bc-active .bc-panel .bc-danger {
   color: #b91c1c;
 }
 .bc-active .bc-panel .bc-danger:hover:not(:disabled) {
-  background: #fee2e2;
-  border-color: #fca5a5;
+  background: #e8ecf0;
+  border-color: #e2e6eb;
 }
 .bc-active .bc-panel .bc-menu {
-  background: #f8fafc;
+  background: #fff;
   box-shadow: 0 6px 16px #0f172a26;
 }
 .bc-active .bc-panel :is(.bc-client, .bc-search) {
-  background: #f1f5f9;
+  background: #f6f8f9;
 }
 .bc-active .bc-panel :is(.bc-client, .bc-search) input {
   background: #fff;
   color: #1e293b;
-  border-color: #cbd5e1;
+  border-color: #d7dfe3;
 }
 .bc-active .bc-panel input::placeholder {
   color: #64748b;
@@ -6911,97 +6912,83 @@ input.pdv-desconto-input::placeholder {
 }
 /* Pesquisa de clientes: neutraliza o fundo escuro inline do resultado. */
 .bc-active .bc-order > div:has(> .bc-client) > div:has(> button.bc-btn) {
-  background: #f8fafc !important;
-  border-color: #cbd5e1 !important;
+  background: #fff !important;
+  border-color: #d7dfe3 !important;
   box-shadow: 0 6px 16px #0f172a26 !important;
 }
 .bc-active .bc-panel .bc-table th {
-  background: #e2e8f0;
+  background: #f0f4f6;
   color: #475569;
 }
 .bc-active .bc-panel .bc-table td {
-  background: #f8fafc;
+  background: #fff;
   border-bottom-color: #dbe2ea;
 }
 .bc-active .bc-panel .bc-table tbody tr:hover td {
-  background: #eaf0f7;
+  background: #f6f7f9;
 }
 .bc-active .bc-panel .bc-scroll {
-  scrollbar-color: #94a3b8 #e2e8f0;
+  scrollbar-color: #94a3b8 #f0f4f6;
 }
 .bc-active .bc-panel .bc-product {
-  background: #f8fafc;
+  background: #fff;
   color: #1e293b;
   border-bottom-color: #dbe2ea;
 }
-.bc-active .bc-panel .bc-product:hover:not(:disabled) {
-  background: #e0edff;
+.pdvo-conteudo:has(.bc-active), .pdvo-conteudo .pdv.bc-active {
+  background: #e9eef0;
 }
-.bc-active .bc-panel .bc-product:disabled .bc-add {
-  background: #64748b;
+.bc-active .bc-panel .bc-head {
+  background: white;
+  min-height: 40px;
+  padding-inline: 12px;
 }
-.bc-active .bc-panel .bc-categories [aria-pressed="true"] {
-  background: #2563eb;
-  color: #fff;
-  border-color: #1d4ed8;
-}
-.bc-active .bc-panel .bc-categories [aria-pressed="true"]:hover:not(:disabled) {
-  background: #1d4ed8;
-}
-.bc-active .bc-panel .bc-toolbar {
-  background: #e2e8f0;
-}
-.bc-active .bc-panel .bc-finance {
-  --bc-text: #f8fafc;
-  --bc-muted: #cbd5e1;
-  --bc-border: #475569;
-  background: #181c22;
-  color: #f8fafc;
-  color-scheme: dark;
-}
-.bc-active .bc-panel .bc-finance .bc-pay {
-  background: #15803d;
-  border-color: #22a653;
-  color: #fff;
-}
-.bc-active .bc-panel .bc-finance .bc-pay:hover:not(:disabled) {
-  background: #166534;
-  border-color: #4ade80;
-}
-.bc-active .bc-panel .bc-finance .bc-pay:disabled {
-  background: #334155;
-  border-color: #64748b;
-  color: #e2e8f0;
-  opacity: 1;
-}
-.bc-active .bc-panel :is(button, input):focus-visible {
-  outline-color: #2563eb;
-}
-
-/* 22.14.01 — Identidade vermelha do balcão operacional. */
-.bc-active .bc-panel .bc-categories [aria-pressed="true"] {
-  background: #b91c1c;
-  border-color: #b91c1c;
-  color: #fff;
-}
-.bc-active .bc-panel .bc-categories [aria-pressed="true"]:hover:not(:disabled) {
-  background: #991b1b;
-  border-color: #991b1b;
-}
-.bc-active .bc-panel .bc-product:not(:disabled) .bc-add {
-  background: #b91c1c;
-  color: #fff;
+.bc-active .bc-head > strong {font-size:15px}
+.bc-active .bc-panel .bc-muted {font-size:12px}
+.bc-active .bc-panel .bc-product:hover:not(:disabled) {background:#f6f7f9}
+.bc-active .bc-panel .bc-add {
+  background:#f6f7f9;
+  color:var(--bc-acento);
+  border:1px solid #cdd4dc;
+  border-radius:7px;
 }
 .bc-active .bc-panel .bc-product:hover:not(:disabled) .bc-add {
-  background: #991b1b;
+  background:var(--bc-acento);color:white;
 }
-.bc-active .bc-panel .bc-product:hover:not(:disabled) {
-  background: #fef2f2;
+.bc-active .bc-panel .bc-product:disabled .bc-add {background:#e5eaed;color:#52626a;border-color:transparent}
+.bc-active .bc-panel .bc-categories {padding:7px 9px;gap:5px;background:#fff;scrollbar-width:thin}
+.bc-active .bc-panel .bc-categories .bc-btn {font-size:12px;border-radius:6px}
+.bc-active .bc-panel .bc-categories [aria-pressed="true"] {
+  background:var(--bc-acento);color:#fff;border-color:var(--bc-acento);
 }
-.bc-active .bc-panel :is(button, input):focus-visible {
-  outline-color: #b91c1c;
+.bc-active .bc-panel .bc-categories [aria-pressed="true"]:hover:not(:disabled) {
+  background:#901923;border-color:#901923;
 }
-
+.bc-active .bc-panel .bc-toolbar {background:#f6f8f9;border-top:1px solid var(--bc-border)}
+.bc-active .bc-panel .bc-finance {
+  background:white;
+  padding:10px 14px;
+  font-variant-numeric:tabular-nums;
+  color:var(--bc-text);
+}
+.bc-active .bc-panel .bc-values {gap:5px 18px;justify-content:flex-start}
+.bc-active .bc-panel .bc-values b {margin-left:3px}
+.bc-active .bc-panel .bc-checkout small {font-size:11px;font-weight:600;letter-spacing:.4px}
+.bc-active .bc-panel .bc-checkout strong {font-size:26px;color:var(--bc-acento)}
+.bc-active .bc-panel .bc-finance .bc-pay {
+  background:var(--bc-acento);border-color:var(--bc-acento);color:white;
+  max-width:290px;min-height:44px;border-radius:7px;
+}
+.bc-active .bc-panel .bc-finance .bc-pay:hover:not(:disabled) {background:#901923}
+.bc-active .bc-panel .bc-finance .bc-pay:disabled {
+  background:#e1e8eb;border-color:#d5dfe2;color:#52616a;opacity:1;
+}
+.bc-active .bc-panel :is(button,input):focus-visible {outline:2px solid #ba202b;outline-offset:-2px}
+@media(max-width:560px) {
+  .bc-active .bc-panel .bc-finance .bc-pay {flex-basis:100%;max-width:none}
+  .bc-active .bc-panel .bc-values {gap:3px 10px}
+}
+ 
 /* 22.14.02 — Identidade vermelha exclusiva do atendimento por mesas.
    Preserva as superfícies claras do balcão operacional e as cores de status. */
 .pdv .salao-comanda-janela .pdv-tabela-pedido thead th {
@@ -7160,4 +7147,20 @@ input.pdv-desconto-input::placeholder {
 }
 .pdv .salao-comanda-janela .salao-comanda-total strong {
   color: #86efac !important;
+}
+
+/* Contraste dos lançamentos sobre a comanda clara. */
+.pdv.bc-active .bc-panel .bc-table tbody td,
+.pdv.bc-active .bc-panel .bc-table tbody td strong {
+  color:#20313b;
+  font-variant-numeric:tabular-nums;
+}
+.pdv.bc-active > .pdv-notificacao.aviso-ok {
+  background:#f6f7f9;
+  color:#901923;
+  border:1px solid #cdd4dc;
+  padding:8px 12px;
+  box-shadow:0 3px 12px #12352a17;
+  font-size:13px;
+  max-width:min(420px,90vw) !important;
 }

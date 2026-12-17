@@ -1,0 +1,14 @@
+.consulta-mesa {padding:0;margin:auto;width:min(490px,94vw);max-height:90dvh;border:none;border-radius:10px;background:white;color:#24363d;font:14px/1.45 "Segoe UI",sans-serif;box-shadow:0 14px 50px #10242e33}
+.consulta-mesa[open] {display:flex;flex-direction:column}
+.consulta-mesa::backdrop {background:#11242f80}
+.consulta-mesa header,.consulta-mesa footer,.consulta-mesa section>div {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px}
+.consulta-mesa header,.consulta-mesa footer {background:#f6f7f9;flex-wrap:wrap}
+.consulta-mesa header h2 {margin:0;font-size:19px}
+.consulta-mesa section {padding:12px 16px;overflow:auto}
+.consulta-mesa section>div {padding:10px 0;border-top:1px solid #d9e3e2}
+.consulta-mesa small {display:block;color:#54696f;overflow-wrap:anywhere}
+.consulta-mesa p {margin:5px 0 12px}
+.consulta-mesa b,.consulta-mesa strong {white-space:nowrap}
+.consulta-mesa button {font:600 13px "Segoe UI",sans-serif;cursor:pointer;border-radius:6px;border:1px solid #ccd8dc;background:white;color:#21353a;padding:10px}
+.consulta-mesa button:last-child {color:white;background:#901923}
+.consulta-mesa button:disabled {opacity:.65;cursor:wait}

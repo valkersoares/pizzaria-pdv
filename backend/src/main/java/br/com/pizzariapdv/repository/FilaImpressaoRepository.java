@@ -21,6 +21,19 @@ public interface FilaImpressaoRepository
     // CONSULTAS POR EMPRESA
     // =====================================================
 
+    @Query("""
+        select f from FilaImpressao f where f.empresaId = :empresa
+          and (:status is null or f.status = :status)
+          and (:setor is null or f.setor = :setor)
+          and (:pedido is null or f.pedidoId = :pedido)
+          and (:documento is null or f.id = :documento)
+        order by f.criadoEm desc, f.id desc
+        """)
+    Page<FilaImpressao> consultarFila(@Param("empresa") Long empresa,
+            @Param("status") String status, @Param("setor") String setor,
+            @Param("pedido") Long pedido, @Param("documento") Long documento,
+            Pageable pagina);
+
     Optional<FilaImpressao> findByIdAndEmpresaId(
             Long id,
             Long empresaId);
@@ -37,6 +50,12 @@ public interface FilaImpressaoRepository
     List<FilaImpressao> findByEmpresaIdAndPedidoIdOrderByCriadoEmDesc(
             Long empresaId,
             Long pedidoId);
+
+    @Query("""
+            select f.status, count(f) from FilaImpressao f
+            where f.empresaId = :empresaId group by f.status
+            """)
+    List<Object[]> contarPorStatus(@Param("empresaId") Long empresaId);
 
     long countByEmpresaIdAndStatus(
             Long empresaId,

@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 
 import { useNavigate } from "react-router-dom";
 
-import { ShieldAlert, LogOut } from "lucide-react";
+import { ShieldAlert, LogOut, Mail, LockKeyhole, Eye, EyeOff, ArrowRight } from "lucide-react";
 
 import api, {
   realizarLogin,
@@ -19,13 +19,29 @@ import {
 } from "../components/layout/menuConfig";
 
 import "../styles/app.css";
+import fachada from "../assets/fachada.svg";
+import {ShoppingCart, UtensilsCrossed, Bike, Package} from "lucide-react";
+import Marca from "../components/Marca180";
 
 // ==================================================
 // PIZZARIA PDV PRO
 // AUTENTICACAO E REDIRECIONAMENTO POR PERFIL
 // ==================================================
 
+function RelogioEntrada() {
+  const [hora, definir] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => definir(new Date()), 10000);
+    return () => clearInterval(timer);
+  }, []);
+  return <time dateTime={hora.toISOString()} className="entrada-hora">
+    <span>{hora.toLocaleDateString("pt-BR", {weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span>
+    <b>{hora.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</b>
+  </time>;
+}
+
 export default function Login() {
+  const [mostrar, setMostrar] = useState(false);
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState("");
@@ -33,7 +49,8 @@ export default function Login() {
   const [entrando, setEntrando] = useState(false);
   const [verificando, setVerificando] = useState(true);
 
-  const [nomeEmpresa, setNomeEmpresa] = useState("Pizzaria PDV Pro");
+  const [logo, definirLogo] = useState(null);
+  const [nomeEmpresa, setNomeEmpresa] = useState("PDV PRO");
 
   const [acessoRestrito, setAcessoRestrito] = useState(null);
 
@@ -57,6 +74,7 @@ export default function Login() {
 
           if (ativo && resposta.data?.nome) {
             setNomeEmpresa(resposta.data.nome);
+            definirLogo(resposta.data.logo||null);
           }
         } catch {
           // Mantem o nome padrao do sistema.
@@ -113,6 +131,7 @@ export default function Login() {
 
     bloqueioOperacao.current = true;
 
+    setMostrar(false);
     setEntrando(true);
 
     let sessaoIniciada = false;
@@ -234,197 +253,62 @@ export default function Login() {
   }
 
   // ==================================================
-  // TELA DE CARREGAMENTO
-  // ==================================================
-
-  if (verificando) {
-    return (
-      <div className="login-pagina">
-        <div className="login-caixa" role="status" aria-live="polite">
-          <div className="login-logo">🍕</div>
-
-          <h1 className="login-titulo">Pizzaria PDV Pro</h1>
-
-          <p className="vazio">Verificando o sistema...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // ==================================================
-  // PERFIL SEM MODULO DISPONIVEL
-  // ==================================================
-
-  if (acessoRestrito) {
-    return (
-      <div className="login-pagina">
-        <div
-          className="login-caixa"
-          style={{
-            textAlign: "center",
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "center",
-              marginBottom: "20px",
-              color: "#fbbf24",
-            }}
-          >
-            <ShieldAlert size={52} />
-          </div>
-
-          <h1 className="login-titulo">Acesso indisponível</h1>
-
-          <p
-            style={{
-              color: "#94a3b8",
-              fontSize: "14px",
-              lineHeight: "1.7",
-              marginTop: "15px",
-              marginBottom: "20px",
-            }}
-          >
-            {acessoRestrito.mensagem}
-          </p>
-
-          <div
-            style={{
-              background: "#1e293b",
-              border: "1px solid #334155",
-              borderRadius: "8px",
-              padding: "15px",
-              marginBottom: "20px",
-              color: "#cbd5e1",
-              fontSize: "13px",
-              lineHeight: "1.8",
-            }}
-          >
-            <div>
-              Usuário: <strong>{acessoRestrito.nome}</strong>
-            </div>
-
-            <div>
-              Perfil:{" "}
-              <strong>{acessoRestrito.perfil || "Não identificado"}</strong>
-            </div>
-          </div>
-
-          {erro && (
-            <div className="aviso aviso-erro" role="alert">
-              {erro}
-            </div>
-          )}
-
-          <button
-            type="button"
-            className="botao botao-largo"
-            onClick={sair}
-            disabled={saindo}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: "8px",
-            }}
-          >
-            <LogOut size={18} />
-
-            {saindo ? "Encerrando sessão..." : "Encerrar sessão e voltar"}
-          </button>
-
-          <p
-            style={{
-              color: "#64748b",
-              fontSize: "11px",
-              marginTop: "20px",
-            }}
-          >
-            PIZZARIA PDV PRO
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  // ==================================================
-  // INTERFACE PRINCIPAL DE LOGIN
-  // ==================================================
-
+  const aviso = erro && <div role="alert" className="entrada-erro">{erro}</div>;
   return (
-    <div className="login-pagina">
-      <form className="login-caixa" onSubmit={entrar}>
-        {/* IDENTIDADE VISUAL */}
-
-        <div className="login-logo">🍕</div>
-
-        <h1 className="login-titulo">{nomeEmpresa}</h1>
-
-        <p className="login-sub">Entre para acessar o sistema</p>
-
-        <p className="login-assinatura">Sistema PDV</p>
-
-        {/* MENSAGENS DE ERRO */}
-
-        {erro && (
-          <div className="aviso aviso-erro" role="alert">
-            {erro}
-          </div>
-        )}
-
-        {/* CAMPO DE EMAIL */}
-
-        <div className="campo">
-          <label htmlFor="login-email">E-mail</label>
-
-          <input
-            id="login-email"
-            type="email"
-            name="email"
-            value={email}
-            onChange={(evento) => setEmail(evento.target.value)}
-            autoComplete="username"
-            autoCapitalize="none"
-            spellCheck={false}
-            required
-            autoFocus
-            disabled={entrando}
-          />
+    <main className="entrada180">
+      <div className="entrada-topo"><Marca nome={nomeEmpresa} logo={logo}/><RelogioEntrada/></div>
+      <div className="entrada-quadro">
+        <div className="entrada-corpo">
+          {verificando ? <p role="status">Verificando o sistema…</p> :
+          acessoRestrito ? <div>
+            <ShieldAlert size={30} color="#dec299"/>
+            <h1>Acesso indisponível</h1>
+            <p>{acessoRestrito.mensagem}</p>
+            <p>{acessoRestrito.nome} · {acessoRestrito.perfil || "Perfil não identificado"}</p>
+            {aviso}
+            <button className="entrada-acao" type="button" onClick={sair} disabled={saindo}>
+              <LogOut size={18}/>{saindo ? "Encerrando sessão…" : "Encerrar sessão e voltar"}
+            </button>
+          </div> :
+          <form onSubmit={entrar}>
+            <div className="entrada-movel">{nomeEmpresa}</div>
+            <h1>Acessar o sistema</h1>
+            <p>Entre com seu e-mail e senha.</p>
+            {aviso}
+            <label htmlFor="login-email">E-mail</label>
+            <div className="entrada-campo">
+              <Mail size={19} aria-hidden="true"/>
+              <input id="login-email" type="email" name="email" value={email}
+                onChange={e=>setEmail(e.target.value)} placeholder="seu@email.com"
+                autoComplete="username" autoCapitalize="none" spellCheck={false}
+                required autoFocus disabled={entrando}/>
+            </div>
+            <label htmlFor="login-senha">Senha</label>
+            <div className="entrada-campo">
+              <LockKeyhole size={19} aria-hidden="true"/>
+              <input id="login-senha" type={mostrar?"text":"password"} name="senha" value={senha}
+                onChange={e=>setSenha(e.target.value)} placeholder="Digite sua senha"
+                autoComplete="current-password" required disabled={entrando}/>
+              <button type="button" disabled={entrando} onClick={()=>setMostrar(v=>!v)}
+                aria-label={mostrar?"Ocultar senha":"Mostrar senha"}>
+                {mostrar?<EyeOff size={19}/>:<Eye size={19}/>}
+              </button>
+            </div>
+            <button className="entrada-acao" type="submit" disabled={entrando} aria-busy={entrando}>
+              {entrando?"Entrando…":"Entrar"}<ArrowRight size={19} aria-hidden="true"/>
+            </button>
+          </form>}
         </div>
-
-        {/* CAMPO DE SENHA */}
-
-        <div className="campo">
-          <label htmlFor="login-senha">Senha</label>
-
-          <input
-            id="login-senha"
-            type="password"
-            name="senha"
-            value={senha}
-            onChange={(evento) => setSenha(evento.target.value)}
-            autoComplete="current-password"
-            required
-            disabled={entrando}
-          />
+      </div>
+      <div className="entrada-ident">
+        <div className="entrada-legenda">Ponto de venda</div>
+        <div className="entrada-nome">{nomeEmpresa}</div>
+        <img src={fachada} alt=""/>
+        <div className="entrada-canais">
+          <span><ShoppingCart/>Balcão</span><span><UtensilsCrossed/>Mesas</span>
+          <span><Bike/>Delivery</span><span><Package/>Retirada</span>
         </div>
-
-        {/* BOTAO DE AUTENTICACAO */}
-
-        <button
-          className="botao botao-largo"
-          type="submit"
-          disabled={entrando}
-          aria-busy={entrando}
-        >
-          {entrando ? "Entrando..." : "Entrar"}
-        </button>
-      </form>
-    </div>
+      </div>
+    </main>
   );
 }
-
-// ==================================================
-// FIM - AUTENTICACAO PROFISSIONAL
-// ==================================================

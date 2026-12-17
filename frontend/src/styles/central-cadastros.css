@@ -1,0 +1,39 @@
+.gestao-pro .cc-nav{display:flex;align-items:stretch;overflow:auto;gap:6px;background:white;border:1px solid #d8dde4;border-radius:7px;padding:0 8px;margin-bottom:10px;flex:none}
+.gestao-pro .cc-nav a{display:flex;align-items:center;gap:7px;padding:12px 11px;color:#364250;font:600 14px "Segoe UI",sans-serif;text-decoration:none;white-space:nowrap}
+.gestao-pro .cc-nav a:hover{background:#f5f6f8}
+.gestao-pro .cc-nav [aria-current]{color:#a71823;box-shadow:inset 0 -3px #b91c29}
+.cc-cat{display:grid;gap:4px}
+.cc-cat a{color:#971622;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.cc-area .cc-preview{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:0 0 12px}
+.cc-preview span,.cc-info{font-size:13px;color:#485769}
+.cc-preview label{font-weight:600}
+.cc-area .cc-preview input{padding:7px 9px;width:132px;border:1px solid #ccd4dc;border-radius:5px;margin-left:6px}
+.cc-info{background:#f4f6f8;border-left:3px solid #ae2029;padding:10px;margin:0 0 12px}
+.gestao-pro .cc-area .produtos-premium .cad-busca.cc-extras{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,210px) minmax(130px,180px);gap:8px}
+.cc-area .cc-form .cad-linha{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px;margin-bottom:12px}
+.cc-area .cc-form .campo{display:grid;gap:5px;min-width:0}
+.cc-area .cc-form .campo :is(input,select,textarea){width:100%;min-width:0;padding:8px;border:1px solid #cbd3dc;border-radius:5px}
+.cc-form .rodape-form{display:flex;justify-content:flex-end;gap:10px}
+.cc-area .prod-indicador{cursor:pointer}
+.gestao-pro .cc-area .prod-header-acoes .botao.botao-claro{color:#293440!important;background:#fff!important;border-color:#ccd3db!important}
+.gestao-pro .cc-area .prod-header-acoes .botao:not(.botao-claro){background:#b91c28;color:white}
+.gestao-pro .cc-area .prod-tabela-scroll td{padding:8px 10px}
+.gestao-pro .cc-area .prod-tabela-scroll td button{font-size:13px;min-height:30px;padding:5px 9px}
+@media(max-width:760px){.gestao-pro .cc-area .produtos-premium .cad-busca.cc-extras{grid-template-columns:1fr 1fr}.cc-extras .prod-busca{grid-column:1/-1}.gestao-pro .cc-nav a{padding-inline:7px}}
+.gestao-pro .categorias-gestao .cc-cat{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between}
+.gestao-pro .cc-cat a{white-space:nowrap;font-size:12px;color:#961927;text-decoration:none}
+.gestao-pro .cc-cat a:hover{text-decoration:underline}
+.gestao-pro .categorias-gestao .ui-data-table-tabela td{padding:5px 10px}
+.gestao-pro .cc-area .cc-form .prod-fieldset{display:flex;flex-direction:column;gap:13px;padding:0;margin:0}
+.gestao-pro .cc-area .cc-form .prod-fieldset :is(.campo,.cad-linha,.cad-dica,.rodape-form){margin:0;min-width:0}
+.gestao-pro .cc-area .cc-form .prod-fieldset .campo{gap:4px}
+.gestao-pro .cc-area .cc-form .prod-fieldset .cad-linha{grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));width:100%}
+.gestao-pro .cc-form .prod-fieldset .campo :is(input:not([type=checkbox]),select){height:36px;min-height:36px;padding:6px 8px}
+.gestao-pro .cc-area .cc-vinculos{margin:0;display:grid;gap:10px;background:white;color:#263445;border:none;min-width:0}
+.cc-vinculos .cc-pesquisa{display:grid;gap:5px;font-weight:600;margin-bottom:10px}
+.cc-vinculos .cc-pesquisa input{border:1px solid #cad2dc;padding:8px;border-radius:5px;width:100%}
+.gestao-pro .cc-area .cc-vinculos .grupo-vincular-form{background:#f4f6f8;color:#293441;border:1px solid #d9dfe5;padding:10px;border-radius:6px}
+.gestao-pro .cc-area .cc-vinculos .grupo-vincular-form .cad-linha{display:grid;grid-template-columns:minmax(0,1fr) 85px auto;margin:0;gap:9px}
+.gestao-pro .cc-vinculos .campo{min-width:0;margin:0}
+.gestao-pro .cc-vinculos .campo :is(select,input){width:100%;min-width:0}
+@media(max-width:640px){.gestao-pro .cc-area .cc-vinculos .grupo-vincular-form .cad-linha{grid-template-columns:1fr}.gestao-pro .cc-area .cc-form .prod-fieldset .cad-linha{grid-template-columns:1fr}}

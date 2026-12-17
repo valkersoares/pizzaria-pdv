@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Printer, X, RefreshCw, FileText, AlertCircle } from "lucide-react";
 
-import api, { mensagemErro } from "../../services/api";
+import api, { mensagemErro, usuarioLogado } from "../../services/api";
 import "../../styles/pdv-delivery-impressao.css";
 
 const TIPOS_DOCUMENTO = {
@@ -40,6 +40,8 @@ function documentoPreferencial(lista, tipo) {
     COZINHA: ["COMANDA_COZINHA"],
     ENTREGA: ["VIA_ENTREGA"],
     VIA_ENTREGA: ["VIA_ENTREGA"],
+    PARCIAL: ["COMPROVANTE_PARCIAL"],
+    QUITACAO: ["COMPROVANTE_PAGAMENTO"],
     PAGAMENTO: ["COMPROVANTE_PAGAMENTO", "COMPROVANTE_PARCIAL"],
     ESTORNO: ["COMPROVANTE_ESTORNO"],
     CUPOM: [
@@ -83,6 +85,7 @@ export default function DeliveryImpressao({
   const [erro, setErro] = useState("");
   const [resultado, setResultado] = useState("");
   const [erroEnvio, setErroEnvio] = useState("");
+  const [confirmacao, setConfirmacao] = useState(null);
 
   const documento = documentos.find(
     (item) => String(item.id) === String(selecionadoId),
@@ -98,7 +101,7 @@ export default function DeliveryImpressao({
       ["PENDENTE", "PROCESSANDO", "FALHA", "INCERTO"].includes(item.status),
   );
   const podeReimprimir =
-    !somenteConsulta &&
+    !somenteConsulta && !copiaEmAberto && !erro &&
     documento?.status === "ENVIADO" &&
     !enviando &&
     !carregando;
@@ -156,6 +159,13 @@ export default function DeliveryImpressao({
         throw new Error("Resposta inválida da fila de impressão.");
       }
 
+      const empresa=usuarioLogado()?.empresaId;
+      if(!empresa||lista.some(item=>!item?.id||Number(item.pedidoId)!==Number(pedidoId)||Number(item.empresaId)!==Number(empresa))){
+        setDocumentos([]);
+        setSelecionadoId(null);
+        setConfirmacao(null);
+        throw new Error("A fila retornou documentos incompatíveis com o pedido. Atualize a consulta.");
+      }
       const ordenados = [...lista].sort((a, b) => Number(b.id) - Number(a.id));
 
       setDocumentos(ordenados);
@@ -226,13 +236,6 @@ export default function DeliveryImpressao({
       return;
     }
 
-    const confirmado = window.confirm(
-      "Este documento já foi enviado anteriormente. " +
-        "Deseja gerar uma nova via?",
-    );
-
-    if (!confirmado) return;
-
     imprimindo.current = true;
 
     setEnviando(true);
@@ -257,7 +260,7 @@ export default function DeliveryImpressao({
     } catch (e) {
       setErroEnvio(
         mensagemErro(e) +
-          " Confira o histórico. Se necessário, repita a solicitação do mesmo documento para recuperar a operação com a mesma chave.",
+          " Confira a fila e a saída na impressora antes de tentar novamente.",
       );
       await consultar({ silencioso: true });
     } finally {
@@ -272,13 +275,6 @@ export default function DeliveryImpressao({
     }
 
     setErro("");
-
-    const confirmado = window.confirm(
-      "A impressão pelo navegador gera uma via adicional " +
-        "fora da fila automática. Deseja continuar?",
-    );
-
-    if (!confirmado) return;
 
     const aba = window.open("", "_blank", "width=520,height=720");
 
@@ -354,6 +350,10 @@ export default function DeliveryImpressao({
   }
 
   function fechar() {
+    if (confirmacao) {
+      setConfirmacao(null);
+      return;
+    }
     if (!imprimindo.current) aoFechar?.();
   }
 
@@ -390,7 +390,7 @@ export default function DeliveryImpressao({
           <select
             id="dl-documento"
             value={selecionadoId ?? ""}
-            disabled={carregando || enviando}
+            disabled={carregando || enviando || Boolean(confirmacao)}
             onChange={(e) => {
               setSelecionadoId(e.target.value);
               setResultado("");
@@ -403,6 +403,7 @@ export default function DeliveryImpressao({
                 #{item.id} —{" "}
                 {TIPOS_DOCUMENTO[item.tipoDocumento] || item.tipoDocumento}
                 {item.reimpressao ? " (Reimpressão)" : ""}
+                {item.criadoEm ? " · "+formatarData(item.criadoEm) : ""}
               </option>
             ))}
           </select>
@@ -412,7 +413,7 @@ export default function DeliveryImpressao({
           type="button"
           title="Atualizar documentos"
           aria-label="Atualizar documentos"
-          disabled={carregando || enviando}
+          disabled={carregando || enviando || Boolean(confirmacao)}
           onClick={() => consultar()}
         >
           <RefreshCw size={16} />
@@ -533,35 +534,82 @@ export default function DeliveryImpressao({
         </div>
       )}
 
-      <footer>
-        <button type="button" disabled={enviando} onClick={fechar}>
-          Fechar
-        </button>
+      {confirmacao && (
+        <div role="alert" className="dl-impressao-orientacao">
+          <strong>
+            {confirmacao.acao === "fila"
+              ? "Confirmar nova via"
+              : "Imprimir ou salvar PDF"}
+          </strong>
+          <p>
+            {confirmacao.acao === "fila"
+              ? "Uma nova via será enviada ao destino configurado. No modo arquivo, será gerado outro arquivo."
+              : "Uma via adicional será aberta na janela de impressão. Para salvar em PDF, selecione essa opção no navegador."}
+          </p>
+        </div>
+      )}
+      {confirmacao ? (
+        <footer>
+          <button type="button" onClick={() => setConfirmacao(null)}>
+            Cancelar
+          </button>
+          <button
+            type="button"
+            className="dl-impressao-direta"
+            disabled={
+              String(documento?.id) !== confirmacao.id ||
+              !(confirmacao.acao === "fila"
+                ? podeReimprimir
+                : podeImprimirNavegador)
+            }
+            onClick={() => {
+              const acao = confirmacao.acao;
+              setConfirmacao(null);
+              if (acao === "fila") reimprimir();
+              else imprimirNoNavegador();
+            }}
+          >
+            Confirmar
+          </button>
+        </footer>
+      ) : (
+        <footer>
+          <button type="button" disabled={enviando} onClick={fechar}>
+            Fechar
+          </button>
 
-        {!somenteConsulta && (
-          <>
-            <button
-              type="button"
-              disabled={!podeImprimirNavegador}
-              onClick={imprimirNoNavegador}
-            >
-              <FileText size={15} />
-              Navegador / PDF
-            </button>
+          {!somenteConsulta && (
+            <>
+              <button
+                type="button"
+                disabled={!podeImprimirNavegador}
+                onClick={() =>
+                  setConfirmacao({
+                    acao: "navegador",
+                    id: String(documento.id),
+                  })
+                }
+              >
+                <FileText size={15} />
+                Imprimir / PDF
+              </button>
 
-            <button
-              type="button"
-              className="dl-impressao-direta"
-              disabled={!podeReimprimir}
-              onClick={reimprimir}
-            >
-              <Printer size={16} />
+              <button
+                type="button"
+                className="dl-impressao-direta"
+                disabled={!podeReimprimir}
+                onClick={() =>
+                  setConfirmacao({ acao: "fila", id: String(documento.id) })
+                }
+              >
+                <Printer size={16} />
 
-              {enviando ? "Enviando…" : "Reimprimir"}
-            </button>
-          </>
-        )}
-      </footer>
+                {enviando ? "Enviando…" : "Reimprimir"}
+              </button>
+            </>
+          )}
+        </footer>
+      )}
     </dialog>
   );
 }

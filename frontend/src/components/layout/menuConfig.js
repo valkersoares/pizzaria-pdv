@@ -9,6 +9,9 @@ import {
   Warehouse,
   ChartNoAxesCombined,
   Printer,
+  Users,
+  ShieldCheck,
+  History,
 } from "lucide-react";
 
 // ==================================================
@@ -139,6 +142,27 @@ export const MENU_SECOES = [
     titulo: "Gestão",
 
     itens: [
+      {
+        para: "/usuarios",
+        rotulo: "Usuários",
+        icone: Users,
+        descricao: "Contas e perfis de acesso",
+        perfis: ACESSO_ADMINISTRATIVO,
+      },
+      {
+        para: "/auditoria",
+        rotulo: "Auditoria",
+        icone: History,
+        descricao: "Histórico de operações",
+        perfis: ACESSO_ADMINISTRATIVO,
+      },
+      {
+        para: "/permissoes",
+        rotulo: "Permissões",
+        icone: ShieldCheck,
+        descricao: "Controle de acesso operacional",
+        perfis: ACESSO_ADMINISTRATIVO,
+      },
       {
         para: "/estoque",
         rotulo: "Estoque",
@@ -274,7 +298,7 @@ export function obterPaginaInicial(perfil) {
     case PERFIS_MENU.ATENDENTE:
       return "/pdv";
 
-    case PERFIS_MENU.CINHA:
+    case PERFIS_MENU.COZINHA:
     default:
       return null;
   }

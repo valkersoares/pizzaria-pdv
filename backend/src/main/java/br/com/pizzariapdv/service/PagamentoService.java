@@ -1,10 +1,23 @@
 package br.com.pizzariapdv.service;
 
+import br.com.pizzariapdv.model.Usuario;
+import br.com.pizzariapdv.model.Produto;
+import br.com.pizzariapdv.model.Sabor;
+import br.com.pizzariapdv.model.Adicional;
+import br.com.pizzariapdv.model.ItemPedido;
+import br.com.pizzariapdv.model.ItemSabor;
+import br.com.pizzariapdv.model.ItemAdicional;
 import br.com.pizzariapdv.model.Pagamento;
 import br.com.pizzariapdv.model.Pedido;
 import br.com.pizzariapdv.model.MovimentacaoCaixa;
 import br.com.pizzariapdv.security.EmpresaAtual;
 
+import br.com.pizzariapdv.repository.EmpresaRepository;
+import br.com.pizzariapdv.repository.UsuarioRepository;
+import br.com.pizzariapdv.repository.ProdutoRepository;
+import br.com.pizzariapdv.repository.TamanhoRepository;
+import br.com.pizzariapdv.repository.SaborRepository;
+import br.com.pizzariapdv.repository.AdicionalRepository;
 import br.com.pizzariapdv.repository.PagamentoRepository;
 import br.com.pizzariapdv.repository.PedidoRepository;
 import br.com.pizzariapdv.repository.MesaRepository;
@@ -26,6 +39,8 @@ import java.util.Set;
 
 @Service
 public class PagamentoService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private br.com.pizzariapdv.service.PermissaoPerfilService permissoes;
 
     private static final Set<String> FORMAS = Set.of(
             "DINHEIRO",
@@ -60,6 +75,24 @@ public class PagamentoService {
 
     @jakarta.annotation.Resource
     private ImpressaoAutomaticaService impressaoAutomaticaService;
+
+    @jakarta.annotation.Resource
+    private AdicionalRepository adicionalRepository;
+
+    @jakarta.annotation.Resource
+    private SaborRepository saborRepository;
+
+    @jakarta.annotation.Resource
+    private TamanhoRepository tamanhoRepository;
+
+    @jakarta.annotation.Resource
+    private ProdutoRepository produtoRepository;
+
+    @jakarta.annotation.Resource
+    private UsuarioRepository usuarioRepository;
+
+    @jakarta.annotation.Resource
+    private EmpresaRepository empresaRepository;
 
     public PagamentoService(
             PagamentoRepository pagamentoRepository,
@@ -166,6 +199,7 @@ public class PagamentoService {
     private Map<String, Object> processarPagamento(
             Long empresaId, Long pedidoId, List<DadosPagamento> pagamentos,
             boolean permiteParcial, String chave) {
+        permissoes.exigir(br.com.pizzariapdv.model.OperacaoPermissao.RECEBER_PAGAMENTO);
         if (empresaId == null || empresaId <= 0 || pedidoId == null || pedidoId <= 0) {
             throw erro("Empresa ou pedido invalido.");
         }
@@ -302,15 +336,23 @@ public class PagamentoService {
             boolean quitado, LocalDateTime agora, Long usuarioId) {
 
         StringBuilder texto = new StringBuilder();
+        empresaRepository.findById(pedido.getEmpresaId()).ifPresent(empresa -> {
+            linhaComprovante(texto, "", empresa.getNome());
+            linhaComprovante(texto, "CNPJ: ", empresa.getCnpj());
+            linhaComprovante(texto, "Endereco: ", empresa.getEndereco());
+            linhaComprovante(texto, "Telefone: ", empresa.getTelefone());
+        });
+        texto.append("================================\n");
         texto.append(quitado ? "COMPROVANTE DE PAGAMENTO\n" : "COMPROVANTE DE PAGAMENTO PARCIAL\n");
         texto.append("DOCUMENTO NAO FISCAL\n");
         texto.append("================================\n");
         texto.append("Pedido N. ").append(pedido.getId()).append('\n');
-        texto.append("Empresa: ").append(pedido.getEmpresaId()).append('\n');
         texto.append("Tipo: ").append(pedido.getTipo()).append('\n');
         texto.append("Data: ").append(agora.format(java.time.format.DateTimeFormatter
                 .ofPattern("dd/MM/yyyy HH:mm:ss"))).append('\n');
-        texto.append("Operador: ").append(usuarioId).append('\n');
+        linhaComprovante(texto, "Operador: ", usuarioRepository.findById(usuarioId)
+                .filter(u -> pedido.getEmpresaId().equals(u.getEmpresaId()))
+                .map(Usuario::getNome).orElse("ID " + usuarioId));
         if (pedido.getMesaId() != null) {
             mesaRepository.findById(pedido.getMesaId())
                     .filter(m -> pedido.getEmpresaId().equals(m.getEmpresaId()))
@@ -320,6 +362,35 @@ public class PagamentoService {
             texto.append("Cliente: ").append(pedido.getClienteNome()).append('\n');
         }
         texto.append("--------------------------------\n");
+        texto.append("ITENS DO PEDIDO\n");
+        for (ItemPedido item : pedido.getItens()) {
+            Long empresaId = pedido.getEmpresaId();
+            String produto = item.getProdutoId() == null ? "Produto" : produtoRepository.findById(item.getProdutoId())
+                    .filter(p -> empresaId.equals(p.getEmpresaId())).map(Produto::getNome)
+                    .orElse("Produto #" + item.getProdutoId());
+            linhaComprovante(texto, item.getQuantidade() + " x ", produto);
+            if (item.getTamanhoId() != null) {
+                tamanhoRepository.findById(item.getTamanhoId()).filter(t -> empresaId.equals(t.getEmpresaId()))
+                        .ifPresent(t -> linhaComprovante(texto, "  Tamanho: ", t.getNome()));
+            }
+            for (ItemSabor sabor : item.getSabores()) {
+                String nome = saborRepository.findById(sabor.getSaborId()).filter(v -> empresaId.equals(v.getEmpresaId()))
+                        .map(Sabor::getNome).orElse("Sabor #" + sabor.getSaborId());
+                linhaComprovante(texto, "  Sabor: ", nome + (sabor.getFracao() == null ? "" :
+                        " (" + sabor.getFracao().multiply(BigDecimal.valueOf(100)).stripTrailingZeros().toPlainString() + "%)"));
+            }
+            for (ItemAdicional adicional : item.getAdicionais()) {
+                String nome = adicionalRepository.findById(adicional.getAdicionalId()).filter(a -> empresaId.equals(a.getEmpresaId()))
+                        .map(Adicional::getNome).orElse("Adicional #" + adicional.getAdicionalId());
+                linhaComprovante(texto, "  Adicional: " + adicional.getQuantidade() + " x ", nome);
+            }
+            texto.append("  Total item: ").append(formatarComprovante(item.getTotal())).append('\n');
+        }
+        texto.append("--------------------------------\n");
+        texto.append("Subtotal: ").append(formatarComprovante(pedido.getSubtotal())).append('\n');
+        texto.append("Desconto do pedido: ").append(formatarComprovante(pedido.getDesconto())).append('\n');
+        texto.append("Taxa de entrega: ").append(formatarComprovante(pedido.getTaxaEntrega())).append('\n');
+        texto.append("--------------------------------\nPAGAMENTOS DESTA OPERACAO\n");
         BigDecimal troco = ZERO;
         for (Pagamento registro : registros) {
             texto.append(registro.getForma()).append(": ")
@@ -335,6 +406,7 @@ public class PagamentoService {
         texto.append("Saldo pendente: ").append(formatarComprovante(pedido.getTotal().subtract(saldoConfirmado))).append('\n');
         texto.append(quitado ? "PEDIDO QUITADO\n" : "PAGAMENTO PARCIAL - SALDO EM ABERTO\n");
         texto.append("================================\n");
+        texto.append("Obrigado pela preferencia!\n");
         Long primeiroPagamentoId = registros.get(0).getId();
         if (primeiroPagamentoId == null) {
             throw new IllegalStateException("Pagamento sem identificador apos persistencia.");
@@ -345,8 +417,14 @@ public class PagamentoService {
                 texto.toString(), 2);
     }
 
+    private void linhaComprovante(StringBuilder texto, String prefixo, String valor) {
+        if (valor != null && !valor.isBlank()) {
+            texto.append(prefixo).append(valor.replaceAll("[\\p{Cntrl}]", " ").strip()).append('\n');
+        }
+    }
+
     private String formatarComprovante(BigDecimal valor) {
-        return "R$ " + valor.setScale(2, RoundingMode.HALF_UP).toPlainString().replace('.', ',');
+        return "R$ " + (valor == null ? ZERO : valor).setScale(2, RoundingMode.HALF_UP).toPlainString().replace('.', ',');
     }
 
     private Map<String, Object> resposta(Pedido pedido, List<Pagamento> registros,

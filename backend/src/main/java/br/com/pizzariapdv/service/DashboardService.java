@@ -1,6 +1,11 @@
 package br.com.pizzariapdv.service;
 
 import br.com.pizzariapdv.model.Pagamento;
+import br.com.pizzariapdv.model.Pedido;
+import br.com.pizzariapdv.dto.DashboardResponse;
+import br.com.pizzariapdv.mapper.DashboardMapper;
+import br.com.pizzariapdv.repository.PedidoRepository;
+import org.springframework.transaction.annotation.Isolation;
 import br.com.pizzariapdv.repository.PagamentoRepository;
 import br.com.pizzariapdv.repository.MesaRepository;
 import br.com.pizzariapdv.repository.ProdutoRepository;
@@ -24,12 +29,13 @@ import java.util.Map;
 import java.util.Set;
 
 @Service
-@Transactional(readOnly = true)
+@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 public class DashboardService {
 
     private final PagamentoRepository pagamentoRepository;
     private final MesaRepository mesaRepository;
     private final ProdutoRepository produtoRepository;
+    private final PedidoRepository pedidoRepository;
     private final CaixaService caixaService;
 
     private static final long LIMITE_DIAS = 366;
@@ -38,11 +44,13 @@ public class DashboardService {
             PagamentoRepository pagamentoRepository,
             MesaRepository mesaRepository,
             ProdutoRepository produtoRepository,
+            PedidoRepository pedidoRepository,
             CaixaService caixaService) {
 
         this.pagamentoRepository = pagamentoRepository;
         this.mesaRepository = mesaRepository;
         this.produtoRepository = produtoRepository;
+        this.pedidoRepository = pedidoRepository;
         this.caixaService = caixaService;
     }
 
@@ -50,7 +58,7 @@ public class DashboardService {
     // DASHBOARD PADRAO
     // =====================================================
 
-    public Map<String, Object> dashboard(Long empresaId) {
+    public DashboardResponse dashboard(Long empresaId) {
 
         LocalDate hoje = LocalDate.now();
 
@@ -61,7 +69,7 @@ public class DashboardService {
     // DASHBOARD POR PERIODO
     // =====================================================
 
-    public Map<String, Object> dashboard(
+    public DashboardResponse dashboard(
             Long empresaId,
             LocalDate dataInicial,
             LocalDate dataFinal) {
@@ -90,13 +98,26 @@ public class DashboardService {
         LocalDateTime inicioMes =
                 hoje.withDayOfMonth(1).atStartOfDay();
 
-        List<Pagamento> pagamentosPeriodo = pagamentoRepository.buscarPorPeriodo(
-                empresaId, inicioPeriodo, fimPeriodo);
         List<Pagamento> pagamentosMes = pagamentoRepository.buscarPorPeriodo(
                 empresaId, inicioMes, fimDia);
         List<Pagamento> pagamentosHoje = pagamentosMes.stream()
                 .filter(p -> p.getPagoEm() != null && !p.getPagoEm().isBefore(inicioDia))
                 .toList();
+        List<Pagamento> pagamentosPeriodo;
+        if (inicioPeriodo.equals(inicioDia)) {
+            pagamentosPeriodo = pagamentosHoje;
+        } else if (!inicioPeriodo.isBefore(inicioMes)) {
+            pagamentosPeriodo = pagamentosMes.stream()
+                    .filter(p -> p.getPagoEm() != null && !p.getPagoEm().isBefore(inicioPeriodo)
+                            && p.getPagoEm().isBefore(fimPeriodo))
+                    .toList();
+        } else {
+            pagamentosPeriodo = pagamentoRepository.buscarPorPeriodo(empresaId, inicioPeriodo, fimPeriodo);
+        }
+        List<Pedido> finalizados = pedidoRepository.buscarVendasFinalizadasPorPeriodo(
+                empresaId, inicioPeriodo, fimPeriodo);
+        BigDecimal valorFinalizado = finalizados.stream().map(p -> nz(p.getTotal()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         Totais hojeTotais = totalizar(pagamentosHoje);
         Totais mesTotais = totalizar(pagamentosMes);
@@ -112,125 +133,44 @@ public class DashboardService {
                 ChronoUnit.DAYS.between(
                         dataInicial, dataFinal) + 1;
 
-        Map<String, Object> resultado =
-                new LinkedHashMap<>();
+        return new DashboardResponse(
+                hojeTotais.bruto(),
+                hojeTotais.liquido(),
+                hojeTotais.estornos(),
+                hojeTotais.pedidosEstornados(),
+                mesTotais.bruto(),
+                mesTotais.liquido(),
+                mesTotais.estornos(),
+                mesTotais.pedidosEstornados(),
+                periodoTotais.bruto(),
+                periodoTotais.liquido(),
+                periodoTotais.estornos(),
+                periodoTotais.pedidosEstornados(),
+                hoje.toString(),
+                dataInicial.toString(),
+                dataFinal.toString(),
+                quantidadeDias,
+                faturamentoHoje,
+                faturamentoMes,
+                vendasHoje,
+                vendasMes,
+                calcularTicket(hojeTotais.bruto(), vendasHoje),
+                calcularTicket(mesTotais.bruto(), vendasMes),
+                faturamentoPeriodo,
+                vendasPeriodo,
+                calcularTicket(periodoTotais.bruto(), vendasPeriodo),
+                faturamentoPeriodo.divide(BigDecimal.valueOf(quantidadeDias), 2, RoundingMode.HALF_UP),
+                caixaService.turnoAberto(empresaId) != null,
+                ocupacaoMesas(empresaId),
+                evolucaoVendas(pagamentosPeriodo, dataInicial, dataFinal),
+                agrupar(pagamentosPeriodo, true),
+                agrupar(pagamentosPeriodo, false),
+                pedidosRecentes(pagamentosPeriodo),
+                produtosMaisVendidos(empresaId, finalizados),
+                finalizados.size(),
+                valorFinalizado,
+                calcularTicket(valorFinalizado, finalizados.size()));
 
-        // =================================================
-        // INFORMACOES DO PERIODO
-        // =================================================
-
-        resultado.put("faturamentoBrutoHoje", hojeTotais.bruto());
-        resultado.put("faturamentoLiquidoHoje", hojeTotais.liquido());
-        resultado.put("totalEstornosHoje", hojeTotais.estornos());
-        resultado.put("quantidadePedidosEstornadosHoje", hojeTotais.pedidosEstornados());
-        resultado.put("faturamentoBrutoMes", mesTotais.bruto());
-        resultado.put("faturamentoLiquidoMes", mesTotais.liquido());
-        resultado.put("totalEstornosMes", mesTotais.estornos());
-        resultado.put("quantidadePedidosEstornadosMes", mesTotais.pedidosEstornados());
-        resultado.put("faturamentoBrutoPeriodo", periodoTotais.bruto());
-        resultado.put("faturamentoLiquidoPeriodo", periodoTotais.liquido());
-        resultado.put("totalEstornosPeriodo", periodoTotais.estornos());
-        resultado.put("quantidadePedidosEstornadosPeriodo", periodoTotais.pedidosEstornados());
-        resultado.put("data", hoje.toString());
-
-        resultado.put("dataInicial",
-                dataInicial.toString());
-
-        resultado.put("dataFinal",
-                dataFinal.toString());
-
-        resultado.put("quantidadeDias",
-                quantidadeDias);
-
-        // =================================================
-        // INDICADORES ORIGINAIS
-        // =================================================
-
-        resultado.put("faturamentoHoje",
-                faturamentoHoje);
-
-        resultado.put("faturamentoMes",
-                faturamentoMes);
-
-        resultado.put("vendasHoje",
-                vendasHoje);
-
-        resultado.put("vendasMes",
-                vendasMes);
-
-        resultado.put("ticketMedioHoje",
-                calcularTicket(
-                        hojeTotais.bruto(),
-                        vendasHoje));
-
-        resultado.put("ticketMedioMes",
-                calcularTicket(
-                        mesTotais.bruto(),
-                        vendasMes));
-
-        // =================================================
-        // INDICADORES PERSONALIZADOS
-        // =================================================
-
-        resultado.put("faturamentoPeriodo",
-                faturamentoPeriodo);
-
-        resultado.put("vendasPeriodo",
-                vendasPeriodo);
-
-        resultado.put("ticketMedioPeriodo",
-                calcularTicket(
-                        periodoTotais.bruto(),
-                        vendasPeriodo));
-
-        resultado.put("mediaDiaria",
-                faturamentoPeriodo.divide(
-                        BigDecimal.valueOf(quantidadeDias),
-                        2,
-                        RoundingMode.HALF_UP));
-
-        // =================================================
-        // SITUACAO OPERACIONAL ATUAL
-        // =================================================
-
-        resultado.put("caixaAberto",
-                caixaService.turnoAberto(empresaId) != null);
-
-        resultado.put("mesas",
-                ocupacaoMesas(empresaId));
-
-        // =================================================
-        // EVOLUCAO FINANCEIRA
-        // =================================================
-
-        resultado.put("evolucaoVendas",
-                evolucaoVendas(
-                        pagamentosPeriodo,
-                        dataInicial,
-                        dataFinal));
-
-        // =================================================
-        // FORMAS DE PAGAMENTO
-        // =================================================
-
-        resultado.put("porFormaPagamento",
-                agrupar(pagamentosPeriodo, true));
-
-        resultado.put("porModalidade", agrupar(pagamentosPeriodo, false));
-
-        // =================================================
-        // PEDIDOS E PRODUTOS
-        // =================================================
-
-        resultado.put("pedidosRecentes",
-                pedidosRecentes(pagamentosPeriodo));
-
-        resultado.put("maisVendidos",
-                produtosMaisVendidos(
-                        empresaId,
-                        pagamentosPeriodo));
-
-        return resultado;
     }
 
     // =====================================================
@@ -469,45 +409,11 @@ public class DashboardService {
 
     private List<Map<String, Object>> produtosMaisVendidos(
             Long empresaId,
-            List<Pagamento> pagamentos) {
-
-        Map<Long, String> nomes = new HashMap<>();
-
-        produtoRepository.findByEmpresaId(empresaId)
-                .forEach(produto -> nomes.put(
-                        produto.getId(),
-                        produto.getNome()));
-
-        Map<Long, Long> quantidades =
-                new HashMap<>();
-
-        Map<Long, BigDecimal> valores =
-                new HashMap<>();
-
-        Set<Long> pedidosProcessados =
-                new HashSet<>();
-
-        for (Pagamento pagamento : pagamentos) {
-            if (nz(pagamento.getValor()).signum() <= 0) continue;
-
-            var pedido = pagamento.getPedido();
-
-            if (pedido == null || pedido.getId() == null) {
-                continue;
-            }
-
-            if (!empresaId.equals(pedido.getEmpresaId())) {
-                continue;
-            }
-
-            if (!"FINALIZADO".equals(pedido.getStatus())) {
-                continue;
-            }
-
-            if (!pedidosProcessados.add(pedido.getId())) {
-                continue;
-            }
-
+            List<Pedido> finalizados) {
+        Map<Long, Long> quantidades = new HashMap<>();
+        Map<Long, BigDecimal> valores = new HashMap<>();
+        for (Pedido pedido : finalizados) {
+            if (!empresaId.equals(pedido.getEmpresaId()) || !"FINALIZADO".equals(pedido.getStatus())) continue;
             if (pedido.getItens() == null) {
                 continue;
             }
@@ -539,58 +445,17 @@ public class DashboardService {
             }
         }
 
-        List<Map<String, Object>> resultado =
-                new ArrayList<>();
-
-        for (Long produtoId : quantidades.keySet()) {
-
-            Map<String, Object> produto =
-                    new LinkedHashMap<>();
-
-            produto.put("produtoId", produtoId);
-
-            produto.put("produtoNome",
-                    nomes.getOrDefault(
-                            produtoId,
-                            "Produto " + produtoId));
-
-            produto.put("quantidadeVendida",
-                    quantidades.get(produtoId));
-
-            produto.put("valorTotal",
-                    valores.getOrDefault(
-                            produtoId,
-                            BigDecimal.ZERO)
-                            .setScale(
-                                    2,
-                                    RoundingMode.HALF_UP));
-
-            resultado.add(produto);
-        }
-
-        resultado.sort((a, b) -> {
-
-            int comparacao = Long.compare(
-                    (Long) b.get("quantidadeVendida"),
-                    (Long) a.get("quantidadeVendida"));
-
-            if (comparacao != 0) {
-                return comparacao;
-            }
-
-            return Long.compare(
-                    (Long) a.get("produtoId"),
-                    (Long) b.get("produtoId"));
-        });
-
-        return resultado.stream()
+        if (quantidades.isEmpty()) return List.of();
+        Map<Long, String> nomes = new HashMap<>();
+        produtoRepository.findByEmpresaId(empresaId).forEach(p -> nomes.put(p.getId(), p.getNome()));
+        return quantidades.keySet().stream()
+                .sorted(java.util.Comparator.<Long>comparingLong(quantidades::get).reversed()
+                        .thenComparingLong(Long::longValue))
                 .limit(10)
+                .map(id -> DashboardMapper.produto(id, nomes.getOrDefault(id, "Produto " + id),
+                        quantidades.get(id), valores.get(id)))
                 .toList();
     }
-
-    // =====================================================
-    // PEDIDOS RECENTES
-    // =====================================================
 
     private List<Map<String, Object>> pedidosRecentes(
             List<Pagamento> pagamentos) {

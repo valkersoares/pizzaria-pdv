@@ -143,9 +143,9 @@
   overflow-wrap: anywhere;
 }
 .empresa-pro-msg.erro {
-  background: #fef2f2;
+  background: #f6f7f9;
   color: #991b1b;
-  border-color: #fecaca;
+  border-color: #cdd4dc;
 }
 .empresa-pro-msg.sucesso {
   background: #f0fdf4;

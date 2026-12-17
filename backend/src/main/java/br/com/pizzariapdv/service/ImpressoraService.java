@@ -222,33 +222,7 @@ public class ImpressoraService {
         t.append(repetir('-', largura)).append("\n");
         if (pedido.getItens() != null) {
             for (ItemPedido item : pedido.getItens()) {
-                String nome = "Item";
-                if (item.getProdutoId() != null) {
-                    Produto p = produtoRepository.findById(item.getProdutoId())
-                            .filter(registro -> pedido.getEmpresaId().equals(registro.getEmpresaId())).orElse(null);
-                    if (p != null && p.getNome() != null) nome = p.getNome();
-                }
-                String tamanho = "";
-                if (item.getTamanhoId() != null) {
-                    Tamanho tam = tamanhoRepository.findById(item.getTamanhoId())
-                            .filter(registro -> pedido.getEmpresaId().equals(registro.getEmpresaId())).orElse(null);
-                    if (tam != null && tam.getNome() != null) tamanho = " (" + tam.getNome() + ")";
-                }
-                int qtd = item.getQuantidade() == null ? 1 : item.getQuantidade();
-                t.append(qtd).append("x ").append(nome).append(tamanho).append("\n");
-                acrescentarSabores(t, pedido, item);
-                if (item.getAdicionais() != null) {
-                    for (ItemAdicional ia : item.getAdicionais()) {
-                        Adicional ad = adicionalRepository.findById(ia.getAdicionalId())
-                            .filter(registro -> pedido.getEmpresaId().equals(registro.getEmpresaId())).orElse(null);
-                        t.append("   + ").append(ia.getQuantidade()).append("x ")
-                                .append(ad == null ? "Adicional #" + ia.getAdicionalId() : ad.getNome()).append("\n");
-                    }
-                }
-                if (item.getObservacao() != null && !item.getObservacao().isBlank()) {
-                    t.append("   OBS: ").append(item.getObservacao()).append("\n");
-                }
-                t.append("\n");
+                acrescentarItemCozinha(t, pedido, item);
             }
         }
         t.append(repetir('-', largura)).append("\n");
@@ -410,6 +384,52 @@ public class ImpressoraService {
                 .filter(m -> pedido.getEmpresaId().equals(m.getEmpresaId()))
                 .map(m -> String.valueOf(m.getNumero()))
                 .orElse("ID " + pedido.getMesaId());
+    }
+
+    private void acrescentarItemCozinha(StringBuilder t, Pedido pedido, ItemPedido item) {
+        String nome = item.getProdutoId() == null ? "Item" : "Produto #" + item.getProdutoId();
+        if (item.getProdutoId() != null) {
+            Produto p = produtoRepository.findById(item.getProdutoId())
+                    .filter(registro -> pedido.getEmpresaId().equals(registro.getEmpresaId())).orElse(null);
+            if (p != null && p.getNome() != null) nome = p.getNome();
+        }
+        String tamanho = "";
+        if (item.getTamanhoId() != null) {
+            Tamanho tam = tamanhoRepository.findById(item.getTamanhoId())
+                    .filter(registro -> pedido.getEmpresaId().equals(registro.getEmpresaId())).orElse(null);
+            if (tam != null && tam.getNome() != null) tamanho = " (" + tam.getNome() + ")";
+        }
+        int qtd = item.getQuantidade() == null ? 1 : item.getQuantidade();
+        t.append(qtd).append("x ").append(nome).append(tamanho).append("\n");
+        acrescentarSabores(t, pedido, item);
+        if (item.getAdicionais() != null) {
+            for (ItemAdicional ia : item.getAdicionais()) {
+                Adicional ad = adicionalRepository.findById(ia.getAdicionalId())
+                    .filter(registro -> pedido.getEmpresaId().equals(registro.getEmpresaId())).orElse(null);
+                t.append("   + ").append(ia.getQuantidade()).append("x ")
+                        .append(ad == null ? "Adicional #" + ia.getAdicionalId() : ad.getNome()).append("\n");
+            }
+        }
+        if (item.getObservacao() != null && !item.getObservacao().isBlank()) {
+            t.append("   OBS: ").append(item.getObservacao()).append("\n");
+        }
+        t.append("\n");
+    }
+
+    String montarAlteracaoCozinha(Pedido pedido, ItemPedido item, String motivo) {
+        boolean cancelado = motivo != null;
+        StringBuilder t = new StringBuilder();
+        t.append(cancelado ? "COZINHA - CANCELAMENTO DE ITEM" : "COZINHA - NOVO ITEM").append("\n");
+        t.append("================================\n");
+        t.append("PEDIDO N. ").append(pedido.getId()).append(" / ITEM ").append(item.getId()).append("\n");
+        t.append("TIPO: ").append(pedido.getTipo()).append("\n");
+        if (pedido.getMesaId() != null) t.append("MESA: ").append(numeroMesa(pedido)).append("\n");
+        t.append(LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM HH:mm"))).append("\n");
+        if (cancelado) t.append("NAO PREPARAR ESTE ITEM\nMOTIVO: ").append(motivo).append("\n");
+        t.append("--------------------------------\n");
+        acrescentarItemCozinha(t, pedido, item);
+        t.append(cancelado ? "ITEM CANCELADO" : "PREPARAR SOMENTE ESTE LANCAMENTO").append("\n");
+        return t.append("================================\n").toString();
     }
 
     private void acrescentarSabores(StringBuilder t, Pedido pedido, ItemPedido item) {

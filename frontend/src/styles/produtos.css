@@ -53,7 +53,7 @@
   gap: 20px;
   padding: 24px;
 
-  background: linear-gradient(125deg, #202d39, #19232e 65%, #182b27);
+  background: linear-gradient(125deg, #202d39, #19232e 65%, #901923);
 
   border: 1px solid var(--prod-borda);
   border-radius: 15px;
@@ -177,7 +177,7 @@
 }
 
 .prod-indicador:nth-child(5) {
-  --prod-indicador-cor: #f87171;
+  --prod-indicador-cor: #e2e6eb;
 }
 
 .prod-indicador > span {
@@ -470,10 +470,10 @@
 }
 
 .produtos-premium .botao-perigo {
-  color: #fca5a5;
-  background: rgba(239, 68, 68, 0.09);
+  color: #e2e6eb;
+  background: rgba(66,78,94,0.09);
 
-  border-color: rgba(239, 68, 68, 0.23);
+  border-color: rgba(66,78,94,0.23);
 }
 
 .produtos-premium .botao-perigo:hover:not(:disabled) {
@@ -742,10 +742,10 @@
 }
 
 .produtos-premium .aviso-erro {
-  color: #fca5a5;
-  background: rgba(239, 68, 68, 0.08);
+  color: #e2e6eb;
+  background: rgba(66,78,94,0.08);
 
-  border-color: rgba(239, 68, 68, 0.25);
+  border-color: rgba(66,78,94,0.25);
 }
 
 .produtos-premium .aviso-ok {
@@ -1306,9 +1306,9 @@ nav[aria-label="Central de cardápio"] > .botao {
 .app-shell-administrativo[data-tema="gestao-claro"]
   .produtos-premium
   .botao-perigo {
-  background: #fef2f2;
+  background: #f6f7f9;
   color: #b91c1c;
-  border-color: #fecaca;
+  border-color: #cdd4dc;
 }
 .app-shell-administrativo[data-tema="gestao-claro"]
   .produtos-premium
@@ -1386,8 +1386,8 @@ nav[aria-label="Central de cardápio"] > .botao {
   .produtos-premium
   .aviso-erro {
   color: #991b1b;
-  background: #fef2f2;
-  border-color: #fecaca;
+  background: #f6f7f9;
+  border-color: #cdd4dc;
 }
 .app-shell-administrativo[data-tema="gestao-claro"]
   .produtos-premium

@@ -105,8 +105,10 @@ export default function useEmpresaAtual({
     }
 
     atualizarEmpresa();
+    window.addEventListener("pdv:empresa-salva",atualizarEmpresa);
 
     return () => {
+      window.removeEventListener("pdv:empresa-salva",atualizarEmpresa);
       ativo = false;
     };
   }, [caminho, habilitado, autenticado, usuarioId, empresaId]);

@@ -19,13 +19,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+
 import java.util.Set;
 import java.util.UUID;
 
 @Service
 public class GerenciamentoImpressaoService {
 
-    private static final Set<String> STATUS_VALIDOS = Set.of(
+    private static final List<String> STATUS_VALIDOS = List.of(
             "PENDENTE",
             "PROCESSANDO",
             "ENVIADO",
@@ -48,6 +49,21 @@ public class GerenciamentoImpressaoService {
     // =====================================================
     // HISTORICO DE IMPRESSOES
     // =====================================================
+
+    @Transactional(readOnly = true)
+    public Page<FilaImpressao> consultar(Long empresa, String status, String setor,
+            Long pedido, Long documento, int pagina, int tamanho) {
+        validarEmpresa(empresa);
+        if (status != null && !STATUS_VALIDOS.contains(status))
+            throw erro("Situação inválida.");
+        if (setor != null && !Set.of("GERAL","CAIXA","COZINHA","DELIVERY").contains(setor))
+            throw erro("Setor inválido.");
+        if (pedido != null) validarId(pedido);
+        if (documento != null) validarId(documento);
+        if (pagina < 0 || tamanho < 1 || tamanho > 100 || (long)pagina*tamanho > Integer.MAX_VALUE)
+            throw erro("Paginação inválida.");
+        return repository.consultarFila(empresa,status,setor,pedido,documento,PageRequest.of(pagina,tamanho));
+    }
 
     @Transactional(readOnly = true)
     public Page<FilaImpressao> listar(
@@ -137,19 +153,12 @@ public class GerenciamentoImpressaoService {
 
         long total = 0;
 
-        for (String status : List.of(
-                "PENDENTE",
-                "PROCESSANDO",
-                "ENVIADO",
-                "FALHA",
-                "INCERTO",
-                "CANCELADO")) {
-
-            long quantidade =
-                    repository.countByEmpresaIdAndStatus(
-                            empresaId,
-                            status);
-
+        Map<String, Long> contagens = new LinkedHashMap<>();
+        for (Object[] linha : repository.contarPorStatus(empresaId)) {
+            contagens.put((String) linha[0], ((Number) linha[1]).longValue());
+        }
+        for (String status : STATUS_VALIDOS) {
+            long quantidade = contagens.getOrDefault(status, 0L);
             resultado.put(
                     status.toLowerCase(Locale.ROOT),
                     quantidade);

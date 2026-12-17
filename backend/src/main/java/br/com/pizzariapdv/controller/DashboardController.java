@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
-import java.util.Map;
+import br.com.pizzariapdv.dto.DashboardResponse;
 
 // =====================================================
 // PIZZARIA PDV PRO - DASHBOARD GERENCIAL
@@ -36,34 +36,18 @@ public class DashboardController {
     // =====================================================
 
     @GetMapping
-    public Map<String, Object> dashboard(
+    public DashboardResponse dashboard(
 
-            @RequestParam(required = false)
+            @RequestParam(name = "dataInicial", required = false)
             @DateTimeFormat(
                     iso = DateTimeFormat.ISO.DATE)
             LocalDate dataInicial,
 
-            @RequestParam(required = false)
+            @RequestParam(name = "dataFinal", required = false)
             @DateTimeFormat(
                     iso = DateTimeFormat.ISO.DATE)
             LocalDate dataFinal) {
 
-        // Identifica a empresa do usuario autenticado.
-
-        Long empresaId = empresaAtual.idObrigatorio();
-
-        // Consulta padrao quando nenhuma data for informada.
-
-        if (dataInicial == null && dataFinal == null) {
-
-            return dashboardService.dashboard(empresaId);
-        }
-
-        // Consulta personalizada por intervalo de datas.
-
-        return dashboardService.dashboard(
-                empresaId,
-                dataInicial,
-                dataFinal);
+        return dashboardService.dashboard(empresaAtual.idObrigatorio(), dataInicial, dataFinal);
     }
 }

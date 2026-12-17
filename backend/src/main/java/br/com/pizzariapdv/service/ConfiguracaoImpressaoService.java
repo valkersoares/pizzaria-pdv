@@ -1,5 +1,6 @@
 package br.com.pizzariapdv.service;
 
+import br.com.pizzariapdv.dto.ImpressoraEntrada;
 import br.com.pizzariapdv.model.ConfiguracaoImpressao;
 import br.com.pizzariapdv.repository.ConfiguracaoImpressaoRepository;
 
@@ -79,28 +80,15 @@ public class ConfiguracaoImpressaoService {
 
         String setorFinal = validarSetor(setor);
 
-        Optional<ConfiguracaoImpressao> especifica =
-                repository.findByEmpresaIdAndSetor(
-                        empresaId,
-                        setorFinal);
-
-        if (especifica.isPresent()) {
-            return especifica.get();
+        List<String> setores = "GERAL".equals(setorFinal)
+                ? List.of("GERAL") : List.of(setorFinal, "GERAL");
+        ConfiguracaoImpressao geral = null;
+        for (ConfiguracaoImpressao item : repository.findByEmpresaIdAndSetorIn(empresaId, setores)) {
+            // Uma configuracao especifica desativada deve impedir o envio ao destino geral.
+            if (setorFinal.equals(item.getSetor())) return item;
+            if ("GERAL".equals(item.getSetor())) geral = item;
         }
-
-        if (!"GERAL".equals(setorFinal)) {
-
-            Optional<ConfiguracaoImpressao> geral =
-                    repository.findByEmpresaIdAndSetor(
-                            empresaId,
-                            "GERAL");
-
-            if (geral.isPresent()) {
-                return geral.get();
-            }
-        }
-
-        return criarPadrao(empresaId);
+        return geral != null ? geral : criarPadrao(empresaId);
     }
 
     // =====================================================
@@ -111,7 +99,7 @@ public class ConfiguracaoImpressaoService {
     public ConfiguracaoImpressao salvar(
             Long empresaId,
             String setor,
-            ConfiguracaoImpressao dados) {
+            ImpressoraEntrada dados) {
 
         validarEmpresa(empresaId);
 
@@ -122,34 +110,34 @@ public class ConfiguracaoImpressaoService {
                     "Configuracao nao informada.");
         }
 
-        String modo = normalizar(dados.getModo());
+        String modo = dados.modo() == null ? "ARQUIVO" : normalizar(dados.modo());
 
         if (!MODOS.contains(modo)) {
             throw new IllegalArgumentException(
                     "Modo de impressao invalido.");
         }
 
-        String descricao = limpar(dados.getDescricao());
+        String descricao = limpar(dados.descricao());
 
         if (descricao == null || descricao.length() > 100) {
             throw new IllegalArgumentException(
                     "Descricao da impressora invalida.");
         }
 
-        String nome = limpar(dados.getNomeImpressora());
-        String ip = limpar(dados.getIp());
+        String nome = limpar(dados.nomeImpressora());
+        String ip = limpar(dados.ip());
 
-        Integer porta = dados.getPorta() == null
+        Integer porta = dados.porta() == null
                 ? 9100
-                : dados.getPorta();
+                : dados.porta();
 
-        Integer largura = dados.getLarguraBobina() == null
+        Integer largura = dados.larguraBobina() == null
                 ? 80
-                : dados.getLarguraBobina();
+                : dados.larguraBobina();
 
-        Integer vias = dados.getQuantidadeVias() == null
+        Integer vias = dados.quantidadeVias() == null
                 ? 1
-                : dados.getQuantidadeVias();
+                : dados.quantidadeVias();
 
         if (porta < 1 || porta > 65535) {
             throw new IllegalArgumentException(
@@ -213,16 +201,16 @@ public class ConfiguracaoImpressaoService {
         configuracao.setQuantidadeVias(vias);
 
         configuracao.setImpressaoAutomatica(
-                dados.getImpressaoAutomatica() == null
-                        || dados.getImpressaoAutomatica());
+                dados.impressaoAutomatica() == null
+                        || dados.impressaoAutomatica());
 
         configuracao.setCorteAutomatico(
-                dados.getCorteAutomatico() == null
-                        || dados.getCorteAutomatico());
+                dados.corteAutomatico() == null
+                        || dados.corteAutomatico());
 
         configuracao.setAtivo(
-                dados.getAtivo() == null
-                        || dados.getAtivo());
+                dados.ativo() == null
+                        || dados.ativo());
 
         return repository.saveAndFlush(configuracao);
     }

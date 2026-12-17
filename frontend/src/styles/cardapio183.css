@@ -1,0 +1,44 @@
+.pdv .mv32 .c183{display:flex;flex-direction:column;container-type:inline-size;min-height:0;color:#25313a;background:white}
+.pdv .c183 header label{display:flex;align-items:center;gap:4px;font-size:12px;margin-left:auto;white-space:nowrap}
+.pdv .c183 header input[type=checkbox]{width:15px;height:15px;min-height:0;accent-color:#ad1e27}
+.pdv .c183 .mv-find{grid-template-columns:minmax(0,1fr) minmax(105px,34%)}
+.pdv .c183 :is(.c183-filtros,.c183-cats){display:flex;align-items:center;flex:none;padding:0 8px;gap:5px;overflow-x:auto;scrollbar-width:thin;border-bottom:1px solid #dde2e4}
+.pdv .c183 :is(.c183-item,.c183-filtros,.c183-cats,.c183-vazio) button{display:inline-flex;align-items:center;justify-content:center;gap:5px;color:#34424c;background:transparent;border:0;box-shadow:none;padding:5px 7px;border-radius:5px;min-height:32px;font-size:13px;cursor:pointer;line-height:1.25}
+.pdv .c183 .c183-filtros button{flex:1;white-space:nowrap;min-height:38px;font-weight:600;border-radius:0;border-bottom:3px solid transparent}
+.pdv .c183 .c183-filtros button[aria-pressed=true]{color:#a31823;border-bottom-color:currentColor}
+.pdv .c183 .c183-cats{padding-block:7px}
+.pdv .c183 .c183-cats button,.pdv .c183 .c183-vazio button{background:#f3f5f6;flex:none;min-height:29px;border:1px solid #dee2e5}
+.pdv .c183 .c183-cats button[aria-pressed=true]{background:#3b454b;color:white}
+.pdv .c183 .c183-info{font-size:12px;color:#48545d;padding:9px;border-bottom:1px solid #e1e5e7}
+.pdv .c183 .c183-lista{flex:1;min-height:0;overflow:auto;scrollbar-width:thin}
+.pdv .c183 .c183-item{display:flex;align-items:center;gap:3px;padding:4px 7px 4px 3px;border-bottom:1px solid #e2e6e7}
+.pdv .c183 .c183-item:hover{background:#f4f6f7}
+.pdv .c183 .c183-item button{flex:none;min-width:30px}
+.pdv .c183 .c183-item .c183-prod{flex:1;min-width:0;text-align:left;justify-content:space-between;min-height:47px;padding:3px 4px;color:#1d2b32;font-size:15px}
+.pdv .c183 .c183-prod span:first-child{overflow-wrap:anywhere;min-width:0}
+.pdv .c183 .c183-prod span:last-child{text-align:right;white-space:nowrap}
+.pdv .c183 .c183-prod small{display:block;color:#55636c;font-size:12px;font-weight:400}
+.pdv .c183 .c183-item .c183-mais,.pdv .c183 .c183-item button[aria-label^=Diminuir]{border:1px solid #dbe0e2;color:#a71121}
+.pdv .c183 .c183-qt{min-width:20px;text-align:center;font-size:14px}
+.pdv .c183 .c183-item .c183-star{color:#758088}
+.pdv .c183 .c183-item .c183-star[aria-pressed=true]{color:#ad6811}
+.pdv .c183 .c183-item[data-falta=true]{background:#f5f6f6}
+.pdv .c183 .c183-item[data-falta=true] .c183-prod{opacity:1;color:#687178}
+.pdv .c183 .c183-item[data-falta=true] span:first-child small{color:#a32129;font-weight:600}
+.pdv .c183 button:disabled{cursor:default;opacity:.45}
+.pdv .c183 button:not(:disabled):hover{color:#a01823;background:#edf0f1}
+.pdv .c183 .c183-vazio{display:grid;text-align:center;gap:10px;padding:20px;font-size:14px}
+.pdv .mv32 .mv-empty:has(.c183-rapido){height:auto;min-height:0;max-height:none;padding:15px}
+.pdv .mv32 .c183-rapido{width:100%;max-width:690px}
+.pdv .mv32 .c183-rapido strong{display:flex;gap:8px;align-items:center;justify-content:center;color:#35414a;font-size:16px}
+.pdv .mv32 .c183-rapido>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));gap:8px;margin:10px 0}
+.pdv .mv32 .c183-rapido button{display:grid;text-align:left;justify-content:start;gap:4px;height:auto;white-space:normal;overflow-wrap:anywhere;padding:11px;color:#28343c;background:#f8f9f9;border:1px solid #d9dfe2}
+.pdv .mv32 .c183-rapido button small{font-weight:400;color:#59666d}
+@container (max-width:380px){
+ .pdv .c183 .c183-item .c183-prod{display:grid;gap:2px;font-size:14px}
+ .pdv .c183 .c183-prod span:last-child{text-align:left;font-size:13px}
+ .pdv .c183 .c183-prod span:last-child small{display:inline;margin-right:4px}
+ .pdv .c183 .c183-filtros button{font-size:12px;padding-inline:3px}
+ .pdv .c183 .c183-filtros svg{display:none}
+}
+@media(max-width:900px){.pdv .mv32 .c183 .c183-lista{flex:auto;max-height:58vh}}

@@ -1,4 +1,5 @@
 package br.com.pizzariapdv.service;
+import br.com.pizzariapdv.mapper.EstoqueMapper;
 
 import br.com.pizzariapdv.model.ItemPedido;
 
@@ -809,45 +810,13 @@ public class EstoqueService {
     // =====================================================
 
     private Map<String, Object> resumirMovimentacao(
-
             Produto produto,
-
             String tipo,
-
             BigDecimal quantidade,
-
             BigDecimal saldoAntes,
-
             BigDecimal saldoDepois) {
-
-        Map<String, Object> resultado =
-
-                new LinkedHashMap<>();
-
-        resultado.put("produtoId", produto.getId());
-
-        resultado.put("produtoNome", produto.getNome());
-
-        resultado.put("tipo", tipo);
-
-        resultado.put("quantidade", quantidade);
-
-        resultado.put("saldoAntes", saldoAntes);
-
-        resultado.put("saldoDepois", saldoDepois);
-
-        resultado.put(
-
-                "estoqueBaixo",
-
-                saldoDepois.compareTo(
-
-                        normalizar(
-
-                                produto.getEstoqueMinimo())) <= 0);
-
-        return resultado;
-
+        return EstoqueMapper.movimentacao(produto, tipo, quantidade, saldoAntes,
+                saldoDepois, normalizar(produto.getEstoqueMinimo()));
     }
 
     // =====================================================

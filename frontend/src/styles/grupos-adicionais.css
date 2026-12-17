@@ -210,8 +210,8 @@
   .grupos-adicionais-premium
   .grupo-alerta[role="alert"] {
   color: #991b1b;
-  background: #fef2f2;
-  border-color: #fecaca;
+  background: #f6f7f9;
+  border-color: #cdd4dc;
 }
 [data-tema="gestao-claro"] .grupos-adicionais-premium .grupo-informacao {
   color: #334155;

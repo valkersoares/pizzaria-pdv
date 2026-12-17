@@ -35,7 +35,7 @@
 .pdv-modo-botao.escolhido {
   background: var(--vermelho);
   color: #fff;
-  box-shadow: 0 3px 12px rgba(229, 57, 53, 0.4);
+  box-shadow: 0 3px 12px rgba(66,78,94,0.4);
 }
 
 /* ---------- GRADE DE MESAS ---------- */
@@ -87,10 +87,10 @@
   background: var(--vermelho);
   border-color: var(--vermelho);
   color: #fff;
-  box-shadow: 0 4px 16px rgba(229, 57, 53, 0.45);
+  box-shadow: 0 4px 16px rgba(66,78,94,0.45);
 }
 .pdv-mesa.escolhida span {
-  color: #ffdede;
+  color: #e8ecf0;
 }
 
 .pdv-mesa:hover {
@@ -310,13 +310,13 @@
 .pdv-remover {
   border: none;
   background: transparent;
-  color: #ff8a80;
+  color: #e2e6eb;
   font-size: 15px;
   padding: 2px 6px;
 }
 
 .pdv-remover:hover {
-  background: rgba(229, 57, 53, 0.15);
+  background: rgba(66,78,94,0.15);
   border-radius: 6px;
 }
 
@@ -560,8 +560,8 @@
 }
 
 .pdv-mesa-grande.ocupada {
-  border-color: rgba(229, 57, 53, 0.5);
-  background: rgba(229, 57, 53, 0.14);
+  border-color: rgba(66,78,94,0.5);
+  background: rgba(66,78,94,0.14);
 }
 
 .pdv-mesa-titulo {
@@ -578,7 +578,7 @@
 }
 
 .pdv-mesa-grande.ocupada .pdv-mesa-linha {
-  color: #ff9a95;
+  color: #e2e6eb;
 }
 
 .pdv-mesa-valor {
@@ -598,7 +598,7 @@
   border: 1px solid rgba(255, 255, 255, 0.18);
   font-size: 12px;
   font-weight: 600;
-  color: #ffd6d3;
+  color: #cdd4dc;
 }
 
 /* ---------- JANELA CENTRAL DA MESA ---------- */
@@ -807,8 +807,8 @@
 }
 
 .pdv-fila-item.atrasado {
-  border-color: rgba(229, 57, 53, 0.6);
-  background: rgba(229, 57, 53, 0.08);
+  border-color: rgba(66,78,94,0.6);
+  background: rgba(66,78,94,0.08);
 }
 
 .pdv-fila-senha {
@@ -850,7 +850,7 @@
 }
 
 .pdv-fila-tempo.atrasado {
-  color: #ff8a80;
+  color: #e2e6eb;
 }
 /* ==========================================================
    BALCAO — CARDAPIO EM GRADE + CARRINHO VERMELHO
@@ -1030,7 +1030,7 @@
   background: var(--vermelho);
   border-color: var(--vermelho);
   color: #fff;
-  box-shadow: 0 6px 18px rgba(229, 57, 53, 0.35);
+  box-shadow: 0 6px 18px rgba(66,78,94,0.35);
 }
 
 /* Cores por categoria (aplicadas no icone) */
@@ -1115,7 +1115,7 @@
   background: var(--vermelho);
   border-color: var(--vermelho);
   color: #fff;
-  box-shadow: 0 6px 18px rgba(229, 57, 53, 0.35);
+  box-shadow: 0 6px 18px rgba(66,78,94,0.35);
 }
 
 .pdv-cat-pizza .pdv-cat-icone {

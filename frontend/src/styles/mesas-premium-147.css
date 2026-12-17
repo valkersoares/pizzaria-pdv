@@ -1,0 +1,47 @@
+/* Etapa 147.3 — mapa operacional, isolado do balcão e delivery */
+.pdv .pdv-salao.mapa-mesas-147 { background:#eef2f6; border:1px solid #d5dde7; border-radius:10px; padding:12px; gap:12px; flex:1; min-height:0; overflow:auto; }
+.pdv .mapa-mesas-147 .pdv-salao-barra {background:#fff;border-color:#d5dde7;padding:8px;}
+.pdv .mapa-mesas-147 .pdv-salao-barra .botao {background:#f8fafc;color:#243247;border:1px solid #cbd5e1;min-height:34px;}
+.pdv .mapa-mesas-147 .pdv-salao-barra .pdv-salao-filtro-ativo {background:#b91c1c;color:white;border-color:#b91c1c;}
+.pdv .mapa-mesas-147 .pdv-salao-resumo {background:#fff;border-color:#d5dde7;color:#475569;gap:12px 28px;}
+.pdv .mapa-mesas-147 .pdv-salao-resumo strong {color:#142238;font-size:16px;}
+.pdv .mapa-mesas-147 .pdv-salao-grade {grid-template-columns:repeat(auto-fill,minmax(min(100%,155px),1fr));gap:10px;align-content:start;align-items:start;flex:1;}
+.pdv .mapa-mesas-147 .pdv-salao-mesa {display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto;gap:8px 4px;height:auto;min-height:116px;padding:12px;background:#fff;color:#142238;border:1px solid #cdd4dc;border-top:4px solid #ba202b;border-radius:8px;box-shadow:0 2px 4px #1422380a;}
+.pdv .mapa-mesas-147 .pdv-salao-mesa.ocupada {background:#f6f7f9;border-color:#cdd4dc;border-top-color:#b91c1c;}
+.pdv .mapa-mesas-147 .pdv-salao-mesa.reservada {background:#fffbeb;border-color:#e6ce9a;border-top-color:#b7791f;}
+.pdv .mapa-mesas-147 .pdv-salao-mesa:hover {box-shadow:0 0 0 2px #94a3b8;transform:none;}
+.pdv .mapa-mesas-147 .pdv-mesa-titulo {font-size:19px;color:#142238;grid-column:1/-1;}
+.pdv .mapa-mesas-147 .pdv-mesa-linha {grid-column:1;grid-row:2;color:#166534;font-weight:700;text-transform:uppercase;font-size:11px;}
+.pdv .mapa-mesas-147 .ocupada .pdv-mesa-linha {color:#991b1b;}
+.pdv .mapa-mesas-147 .reservada .pdv-mesa-linha {color:#92400e;}
+.pdv .mapa-mesas-147 .pdv-mesa-tempo {grid-column:2;grid-row:2;color:#475569;background:transparent;padding:0;font-size:10px;white-space:normal;}
+.pdv .mapa-mesas-147 .pdv-salao-itens {color:#475569;font-size:12px;}
+.pdv .mapa-mesas-147 .pdv-mesa-valor {color:#142238;font-size:14px;font-weight:700;}
+.pdv .mapa-mesas-147 .vazio {color:#475569;grid-column:1/-1;}
+.pdv .mapa-mesas-147 .mesa-financeiro {position:relative;}
+.pdv .mapa-mesas-147 .mesa-financeiro summary {cursor:pointer;list-style:none;display:flex;align-items:center;}
+.pdv .mapa-mesas-147 .mesa-financeiro summary::-webkit-details-marker {display:none;}
+.pdv .mapa-mesas-147 .mesa-financeiro-opcoes {position:absolute;right:0;top:calc(100% + 5px);z-index:20;display:grid;gap:5px;padding:6px;background:white;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 6px 20px #14223826;min-width:170px;}
+@media(max-width:600px){.pdv .mapa-mesas-147 {padding:8px;gap:8px;}.pdv .mapa-mesas-147 .pdv-salao-grade {grid-template-columns:repeat(2,minmax(0,1fr));}.pdv .mapa-mesas-147 .pdv-salao-mesa {padding:9px;}.pdv .mapa-mesas-147 .pdv-mesa-valor {font-size:12px;}}
+
+/* Superfície operacional plana, inspirada na referência comercial. */
+.pdvo-shell:has(.mapa-mesas-147, .comanda-1474) { --pdvo-fundo:#e4e5e7; --pdvo-superficie:#f1f1f2; --pdvo-borda:#c5c7ca; --pdvo-texto:#242424; --pdvo-texto-secundario:#555; }
+.pdvo-shell:has(.mapa-mesas-147, .comanda-1474) :is(.pdvo-principal,.pdvo-conteudo,.pdvo-header,.pdvo-footer) {background:#e4e5e7;color:#242424;border-color:#c5c7ca;}
+.pdvo-shell:has(.mapa-mesas-147, .comanda-1474) .pdvo-sidebar {background:#000;--pdvo-texto:#fff;--pdvo-texto-secundario:#ccc;--pdvo-borda:#333;--pdvo-superficie:#000;}
+.pdvo-shell:has(.mapa-mesas-147, .comanda-1474) .pdvo-header :is(h1,strong,small,button) {color:#242424;}
+.pdvo-shell:has(.mapa-mesas-147, .comanda-1474) .pdvo-header .pdvo-header-caixa {color:#166534;}
+.pdv:has(.mapa-mesas-147, .comanda-1474) {background:#e4e5e7;color:#242424;}
+.pdv .pdv-salao.mapa-mesas-147 {background:#e4e5e7;border:0;border-radius:0;padding:4px;gap:4px;}
+.pdv .mapa-mesas-147 .pdv-salao-barra {background:#d7d8da;border:0;border-radius:0;padding:4px;gap:4px;}
+.pdv .mapa-mesas-147 .pdv-salao-barra .botao {border-radius:2px;min-height:28px;padding:4px 9px;font-size:12px;}
+.pdv .mapa-mesas-147 .pdv-salao-grade {display:grid;grid-template-columns:repeat(auto-fill, minmax(105px, 1fr));gap:3px;align-content:start;flex:1;}
+.pdv .mapa-mesas-147 .pdv-salao-mesa {position:relative;display:grid;grid-template-columns:1fr auto;grid-template-rows:1fr auto;gap:2px;height:66px;min-height:66px;padding:5px 7px;background:#a52b32;color:#fff;border:1px solid #8b252b;border-radius:1px;box-shadow:none;text-align:left;}
+.pdv .mapa-mesas-147 .pdv-salao-mesa.ocupada {background:#ba202b;border-color:#901923;}
+.pdv .mapa-mesas-147 .pdv-salao-mesa.reservada {background:#94620e;border-color:#79500c;}
+.pdv .mapa-mesas-147 .pdv-salao-mesa .pdv-mesa-titulo {grid-column:1;grid-row:1;color:#fff;font-size:21px;font-weight:500;line-height:1;}
+.pdv .mapa-mesas-147 .pdv-salao-mesa .pdv-mesa-linha {grid-column:2;grid-row:1;color:#fff;font-size:10px;text-transform:none;align-self:start;}
+.pdv .mapa-mesas-147 .pdv-salao-mesa .pdv-mesa-valor {grid-column:1/-1;grid-row:2;color:#fff;font-size:12px;font-weight:500;text-align:left;}
+.pdv .mapa-mesas-147 .pdv-salao-mesa :is(.pdv-mesa-tempo,.pdv-salao-itens) {display:none;}
+.pdv .mapa-mesas-147 .pdv-salao-resumo {order:3;background:#d7d8da;border:0;border-radius:0;color:#333;padding:6px 8px;}
+.pdv .mapa-mesas-147 .pdv-salao-resumo strong {color:#222;font-size:13px;}
+@media(max-width:600px){.pdv .mapa-mesas-147 .pdv-salao-grade {grid-template-columns:repeat(auto-fill,minmax(95px,1fr));}}

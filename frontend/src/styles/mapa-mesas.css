@@ -1,0 +1,53 @@
+.pdvo-conteudo:has(.sala03),.pdvo-conteudo .pdv:has(>.sala03) {
+  background:#eef1f3!important;color:#213139;min-height:0!important;padding:0!important;
+  display:flex!important;flex-direction:column;flex:1;overflow:auto!important;
+}
+.sala03 {padding:6px 9px;display:flex;flex-direction:column;gap:6px;color:#26363e;font:14px/1.35 "Segoe UI",sans-serif;min-width:0}
+.sala03-barra,.sala03-barra [role=group],.sala03-resumo,.sala03-busca,.sala03-vazio {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sala03-barra {background:white;border:1px solid #dce3e6;border-radius:4px;padding:5px}
+.sala03 button,.sala03 .mesa-financeiro summary,.sala03-busca {
+  display:inline-flex;align-items:center;gap:6px;min-height:34px;
+  background:#fff;border:1px solid #d6dfe2;color:#34474e;cursor:pointer;
+  font:600 13px/1.25 "Segoe UI",sans-serif;padding:6px 10px;border-radius:6px;
+}
+.sala03 button:hover:not(:disabled),.sala03 summary:hover {border-color:#ba202b;background:#f6f7f9}
+.sala03 button[aria-pressed=true],.sala03 button[aria-pressed=true]:hover {background:#901923;color:white}
+.sala03-barra b {font-size:12px;opacity:.9}
+.sala03-busca {margin-left:auto;cursor:text;flex-wrap:nowrap;padding:0 8px;width:180px}
+.sala03-busca:focus-within {outline:2px solid #ba202b}
+.sala03 .sala03-busca input {min-width:0;flex:1;border:0;background:transparent;outline:none;color:#20343c;padding:0;height:30px;font:400 14px "Segoe UI";box-shadow:none}
+.sala03-busca button {padding:2px;border:none;min-height:28px}
+.sala03 .mesa-financeiro {position:relative}
+.sala03 .mesa-financeiro-opcoes {position:absolute;right:0;top:100%;background:white;padding:6px;z-index:5;border-radius:6px;box-shadow:0 4px 20px #1a283c24}
+.sala03 .mesa-financeiro-opcoes button {width:100%;white-space:nowrap}
+.sala03-resumo {gap:6px 20px;padding:0 3px;color:#52646c;font-size:13px}
+.sala03-resumo span:first-child {margin-right:auto}
+.sala03-resumo b {color:#24373c;margin-left:3px}
+.sala03-grid {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+.sala03 .sala03-mesa {
+  display:grid;grid-template-columns:1fr auto;justify-items:start;align-content:space-between;
+  border:1px solid #c7d4d6;border-radius:3px;background:#fff;color:#334b50;
+  padding:9px 13px;gap:6px;min-height:clamp(78px,6.4vw,102px);
+  font-variant-numeric:tabular-nums;text-align:left;
+}
+.sala03-mesa strong {font-size:clamp(23px,1.9vw,32px);line-height:1.1;font-weight:500;overflow-wrap:anywhere;min-width:0}
+.sala03-mesa svg,.sala03-mesa small {justify-self:end;opacity:.89}
+.sala03-mesa span {font-size:14px;overflow-wrap:anywhere}
+.sala03-mesa small {font-size:12px;font-weight:400}
+.sala03 .sala03-mesa[data-status=OCUPADA] {background:#ba202b;color:white;border-color:#ba202b}
+.sala03 .sala03-mesa[data-status=RESERVADA] {background:#ffebbc;border-color:#efce88;color:#704608}
+.sala03 .sala03-mesa:is(:hover,:focus-visible):not(:disabled) {background:#ba202b;color:white;outline:2px solid #901923;outline-offset:-2px}
+.sala03-resumo {padding:7px 4px}
+.sala03-vazio {justify-content:center;padding:20px}
+@media(max-width:1150px){.sala03-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}}
+@media(max-width:720px) {
+  .sala03 {padding:6px}
+  .sala03-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+  .sala03 .sala03-mesa {padding:8px}
+  .sala03-barra [role=group] {width:100%;display:grid;grid-template-columns:1fr 1fr}
+  .sala03-barra [role=group] button {justify-content:space-between}
+  .sala03-busca {margin-left:0;flex:1;min-width:135px}
+  .sala03 .mesa-financeiro {margin-left:auto}
+  .sala03-resumo span:first-child {width:100%}
+}
+.sala03-mesa .fase-mesa{justify-self:end;padding:3px 6px;background:#f6f7f9;color:#901923;font-size:12px;border-radius:4px}

@@ -10,12 +10,10 @@ import javax.print.PrintServiceLookup;
 import javax.print.SimpleDoc;
 import javax.print.attribute.HashPrintRequestAttributeSet;
 
-import java.io.ByteArrayOutputStream;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
-import java.nio.charset.Charset;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
@@ -26,25 +24,6 @@ public class TransporteImpressaoService {
 
     private static final int TIMEOUT_CONEXAO = 3000;
     // ESC/POS Epson: tabela 2 (PC850). Validar no modelo instalado.
-    private static final Charset CODIFICACAO = Charset.forName("IBM850");
-    private static final byte[] TABELA_CARACTERES = {0x1B, 0x74, 0x02};
-
-    private static final byte[] ESC_INIT = {
-            0x1B, 0x40
-    };
-
-    private static final byte[] ALINHAR_ESQUERDA = {
-            0x1B, 0x61, 0x00
-    };
-
-    private static final byte[] AVANCAR = {
-            0x0A, 0x0A, 0x0A, 0x0A
-    };
-
-    private static final byte[] CORTAR = {
-            0x1D, 0x56, 0x42, 0x00
-    };
-
     // =====================================================
     // RESULTADO DO ENVIO
     // =====================================================
@@ -173,7 +152,7 @@ public class TransporteImpressaoService {
                         "Formato de impressao nao suportado.");
             }
 
-            byte[] dados = montarBytes(conteudo, vias, corteAutomatico);
+            byte[] dados = CupomEscPos.montarBytes(conteudo, vias, corteAutomatico);
 
             DocPrintJob trabalho =
                     impressora.createPrintJob();
@@ -229,7 +208,7 @@ public class TransporteImpressaoService {
 
         try (Socket socket = new Socket()) {
 
-            byte[] dados = montarBytes(conteudo, vias, corteAutomatico);
+            byte[] dados = CupomEscPos.montarBytes(conteudo, vias, corteAutomatico);
 
             socket.connect(
                     new InetSocketAddress(ip, portaFinal),
@@ -341,49 +320,6 @@ public class TransporteImpressaoService {
                     ? incerto(local, mensagemErro(e))
                     : falha(local, mensagemErro(e));
         }
-    }
-
-    // =====================================================
-    // COMANDOS ESC/POS
-    // =====================================================
-
-    private byte[] montarBytes(
-            String conteudo,
-            int vias, boolean corteAutomatico) {
-
-        ByteArrayOutputStream saida =
-                new ByteArrayOutputStream();
-
-        for (int via = 1; via <= vias; via++) {
-
-            saida.writeBytes(ESC_INIT);
-
-            saida.writeBytes(ALINHAR_ESQUERDA);
-            saida.writeBytes(TABELA_CARACTERES);
-
-            if (vias > 1) {
-
-                String identificacao =
-                        "VIA " + via + " DE " + vias + "\n\n";
-
-                saida.writeBytes(
-                        identificacao.getBytes(CODIFICACAO));
-            }
-
-            saida.writeBytes(
-                    conteudo.replace("\r\n", "\n").replace('\r', '\n')
-                            .replace('\t', ' ')
-                            .replaceAll("[\\p{Cc}&&[^\n]]", "")
-                            .getBytes(CODIFICACAO));
-
-            saida.writeBytes(AVANCAR);
-
-            if (corteAutomatico) {
-                saida.writeBytes(CORTAR);
-            }
-        }
-
-        return saida.toByteArray();
     }
 
     // =====================================================

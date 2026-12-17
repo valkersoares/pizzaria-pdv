@@ -254,9 +254,9 @@
   padding: 18px;
 
   color: #b91c1c;
-  background: rgba(239, 68, 68, 0.08);
+  background: rgba(66,78,94,0.08);
 
-  border: 1px solid rgba(239, 68, 68, 0.3);
+  border: 1px solid rgba(66,78,94,0.3);
   border-radius: 12px;
 }
 
@@ -454,7 +454,7 @@
 
 .dashboard-indicador-variacao.negativa {
   color: #b91c1c;
-  background: rgba(239, 68, 68, 0.12);
+  background: rgba(66,78,94,0.12);
 }
 
 .dashboard-indicador-variacao.neutra {
@@ -587,7 +587,7 @@
 
 .dashboard .vermelho {
   color: #b91c1c;
-  background: rgba(239, 68, 68, 0.12);
+  background: rgba(66,78,94,0.12);
 }
 
 .dashboard .neutra {
@@ -2017,8 +2017,8 @@
   font-size: 12px;
   line-height: 1.6;
   color: #b91c1c;
-  background: rgba(239, 68, 68, 0.08);
-  border: 1px solid rgba(239, 68, 68, 0.25);
+  background: rgba(66,78,94,0.08);
+  border: 1px solid rgba(66,78,94,0.25);
 }
 .dashboard-filtro-erro svg,
 .dashboard-modalidades-aviso svg {
@@ -2064,8 +2064,8 @@
   flex-direction: column;
   gap: 14px;
   padding: 14px;
-  border: 1px solid rgba(239, 68, 68, 0.25);
-  background: rgba(239, 68, 68, 0.05);
+  border: 1px solid rgba(66,78,94,0.25);
+  background: rgba(66,78,94,0.05);
   border-radius: 10px;
 }
 .dashboard-pagamentos-negativos-titulo {
@@ -2307,9 +2307,9 @@
   padding: 17px;
 
   color: #b91c1c;
-  background: rgba(239, 68, 68, 0.07);
+  background: rgba(66,78,94,0.07);
 
-  border: 1px solid rgba(239, 68, 68, 0.28);
+  border: 1px solid rgba(66,78,94,0.28);
   border-radius: 12px;
 }
 
@@ -2473,7 +2473,7 @@
 /* Estornos e valores negativos */
 
 .dashboard-indicador-vermelho {
-  background: linear-gradient(145deg, #fff7f7, #ffffff);
+  background: linear-gradient(145deg, #f6f7f9, #ffffff);
 }
 
 .dashboard-indicador-vermelho .dashboard-indicador-valor {
@@ -2481,9 +2481,9 @@
 }
 
 .dashboard-indicadores > .dashboard-indicador-vermelho:nth-child(2) {
-  background: linear-gradient(145deg, #fef2f2, #ffffff);
+  background: linear-gradient(145deg, #f6f7f9, #ffffff);
 
-  border-color: rgba(239, 68, 68, 0.3);
+  border-color: rgba(66,78,94,0.3);
 }
 
 /* Indicadores comerciais */

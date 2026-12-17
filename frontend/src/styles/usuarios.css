@@ -1,0 +1,261 @@
+.usr-page {
+  color: #172033;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  min-height: 0;
+  height: 100%;
+  box-sizing: border-box;
+  background: #f4f6f9;
+  overflow: auto;
+}
+.usr-page * {
+  box-sizing: border-box;
+}
+.usr-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.usr-header h1 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 22px;
+  margin: 0;
+  color: #172033;
+}
+.usr-header h1 svg {
+  color: #dc2626;
+}
+.usr-header p {
+  font-size: 13px;
+  color: #64748b;
+  margin: 5px 0 0;
+}
+.usr-page button,
+.usr-page input,
+.usr-page select {
+  font: inherit;
+  font-size: 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #fff;
+  color: #172033;
+  min-height: 36px;
+  padding: 7px 11px;
+}
+.usr-page button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.usr-page button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.usr-page .usr-primary {
+  background: #dc2626;
+  color: white;
+  border-color: #dc2626;
+}
+.usr-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.usr-stats > div,
+.usr-panel {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+.usr-stats > div {
+  padding: 12px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.usr-stats span,
+.usr-count {
+  font-size: 12px;
+  color: #64748b;
+}
+.usr-stats strong {
+  font-size: 24px;
+}
+.usr-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 180px;
+  flex: 1;
+  overflow: hidden;
+}
+.usr-filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.usr-search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 180px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  padding-left: 10px;
+  color: #64748b;
+}
+.usr-search input {
+  border: 0;
+  width: 100%;
+  min-width: 0;
+}
+.usr-table {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+}
+.usr-table table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+  min-width: 600px;
+}
+.usr-table th {
+  position: sticky;
+  top: 0;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 12px;
+  z-index: 1;
+}
+.usr-table td,
+.usr-table th {
+  padding: 11px 14px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.usr-table td small {
+  display: block;
+  color: #64748b;
+  margin-top: 4px;
+}
+.usr-actions {
+  display: flex;
+  gap: 6px;
+}
+.usr-actions button {
+  min-height: 30px;
+  padding: 4px 9px;
+}
+.usr-on,
+.usr-off {
+  padding: 4px 9px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.usr-on {
+  background: #dcfce7;
+  color: #166534;
+}
+.usr-off {
+  background: #f1f5f9;
+  color: #475569;
+}
+.usr-count {
+  padding: 9px 14px;
+  border-top: 1px solid #e2e8f0;
+}
+.usr-error,
+.usr-aviso {
+  margin: 8px 12px;
+  font-size: 13px;
+  color: #b91c1c;
+}
+.usr-aviso {
+  color: #166534;
+}
+.usr-overlay {
+  position: fixed;
+  inset: 0;
+  background: #0f172a88;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.usr-dialog {
+  width: min(100%, 460px);
+  max-height: 95vh;
+  overflow: auto;
+  background: #fff;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 15px 50px #0003;
+}
+.usr-dialog h2 {
+  margin: 0 0 16px;
+  font-size: 19px;
+}
+.usr-dialog form {
+  display: grid;
+  gap: 12px;
+}
+.usr-dialog label {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.usr-dialog small {
+  color: #64748b;
+  font-size: 12px;
+}
+.usr-dialog .usr-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.usr-check input {
+  min-height: 0;
+  accent-color: #dc2626;
+}
+.usr-dialog footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+.usr-page :focus-visible {
+  outline: 2px solid #dc2626;
+  outline-offset: 2px;
+}
+@media (max-width: 700px) {
+  .usr-page {
+    height: auto;
+    padding: 10px;
+  }
+  .usr-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .usr-header {
+    flex-wrap: wrap;
+  }
+  .usr-table {
+    max-height: 55vh;
+  }
+  .usr-filters select {
+    flex: 1;
+  }
+}

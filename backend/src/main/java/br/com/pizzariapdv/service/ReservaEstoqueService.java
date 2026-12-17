@@ -1,4 +1,5 @@
 package br.com.pizzariapdv.service;
+import br.com.pizzariapdv.mapper.EstoqueMapper;
 
 import br.com.pizzariapdv.model.ItemPedido;
 import br.com.pizzariapdv.model.Pedido;
@@ -455,24 +456,23 @@ public class ReservaEstoqueService {
                 )
         );
 
-        BigDecimal disponivel =
-                estoqueFisico.subtract(reservado);
+        return EstoqueMapper.disponibilidade(produto, estoqueFisico, reservado);
+    }
 
-        Map<String, Object> resultado =
-                new LinkedHashMap<>();
+    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+    public List<Map<String, Object>> listarDisponibilidade(Long empresaId) {
+        validarIdentificador(empresaId);
+        List<Produto> produtos = produtoRepository.findByEmpresaId(empresaId);
+        if (produtos.isEmpty()) return List.of();
 
-        resultado.put("produtoId", produto.getId());
-        resultado.put("produtoNome", produto.getNome());
-        resultado.put(
-                "controlaEstoque",
-                Boolean.TRUE.equals(produto.getControlaEstoque())
-        );
-        resultado.put("estoqueFisico", estoqueFisico);
-        resultado.put("estoqueReservado", reservado);
-        resultado.put("estoqueDisponivel", disponivel);
-        resultado.put("saldoInconsistente", disponivel.signum() < 0);
-
-        return resultado;
+        Map<Long, BigDecimal> reservas = new java.util.HashMap<>();
+        for (Object[] linha : reservaRepository.totalizarReservasPorProduto(empresaId)) {
+            reservas.put((Long) linha[0], normalizar((BigDecimal) linha[1]));
+        }
+        return produtos.stream()
+                .map(produto -> EstoqueMapper.disponibilidade(produto,
+                        normalizar(produto.getEstoque()), reservas.getOrDefault(produto.getId(), ZERO)))
+                .toList();
     }
 
 
