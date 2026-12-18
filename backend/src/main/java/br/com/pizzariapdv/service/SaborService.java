@@ -1,6 +1,7 @@
 package br.com.pizzariapdv.service;
 
 import br.com.pizzariapdv.model.Sabor;
+import br.com.pizzariapdv.dto.SaborRequest;
 import br.com.pizzariapdv.repository.SaborRepository;
 import br.com.pizzariapdv.security.EmpresaAtual;
 import org.springframework.stereotype.Service;
@@ -20,18 +21,22 @@ public class SaborService {
     public List<Sabor> listar() { return repository.findByEmpresaId(empresa.idObrigatorio()); }
     public Optional<Sabor> buscar(Long id) { return repository.findByIdAndEmpresaId(id, empresa.idObrigatorio()); }
     @Transactional
-    public Optional<Sabor> criar(Sabor sabor) {
+    public Optional<Sabor> criar(SaborRequest dados) {
+        Sabor sabor = new Sabor();
+        sabor.setNome(dados.nome());
+        sabor.setDescricao(dados.descricao());
+        if (dados.ativo() != null) sabor.setAtivo(dados.ativo());
         sabor.setEmpresaId(empresa.idObrigatorio());
         if (repository.existsByEmpresaIdAndNome(sabor.getEmpresaId(), sabor.getNome())) return Optional.empty();
         sabor.setId(null);
         return Optional.of(repository.save(sabor));
     }
     @Transactional
-    public Optional<Sabor> atualizar(Long id, Sabor dados) {
+    public Optional<Sabor> atualizar(Long id, SaborRequest dados) {
         return buscar(id).map(sabor -> {
-            sabor.setNome(dados.getNome());
-            sabor.setDescricao(dados.getDescricao());
-            if (dados.getAtivo() != null) sabor.setAtivo(dados.getAtivo());
+            sabor.setNome(dados.nome());
+            sabor.setDescricao(dados.descricao());
+            if (dados.ativo() != null) sabor.setAtivo(dados.ativo());
             return repository.save(sabor);
         });
     }

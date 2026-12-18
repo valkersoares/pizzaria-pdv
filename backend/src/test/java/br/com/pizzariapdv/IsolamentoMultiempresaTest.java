@@ -5,6 +5,8 @@ import br.com.pizzariapdv.controller.SenhaController;
 import br.com.pizzariapdv.service.SaborService;
 import br.com.pizzariapdv.service.SenhaService;
 import br.com.pizzariapdv.model.Sabor;
+import br.com.pizzariapdv.dto.SaborRequest;
+import br.com.pizzariapdv.dto.SaborResponse;
 import br.com.pizzariapdv.model.Usuario;
 import br.com.pizzariapdv.repository.SaborRepository;
 import br.com.pizzariapdv.repository.UsuarioRepository;
@@ -38,7 +40,7 @@ class IsolamentoMultiempresaTest {
     @Test void listagemIgnoraEmpresaInformada() {
         var registro = new Sabor(); registro.setEmpresaId(1L);
         when(sabores.findByEmpresaId(1L)).thenReturn(List.of(registro));
-        assertEquals(List.of(registro), sabor.listar(2L));
+        assertEquals(List.of(SaborResponse.de(registro)), sabor.listar(2L));
         verify(sabores).findByEmpresaId(1L);
         verifyNoMoreInteractions(sabores);
     }
@@ -47,21 +49,22 @@ class IsolamentoMultiempresaTest {
         when(sabores.findByIdAndEmpresaId(99L, 2L)).thenReturn(Optional.of(registro));
         assertEquals(404, sabor.buscar(99L).getStatusCode().value());
         autenticar(2L);
-        assertSame(registro, sabor.buscar(99L).getBody());
+        assertEquals(SaborResponse.de(registro), sabor.buscar(99L).getBody());
         verify(sabores).findByIdAndEmpresaId(99L, 1L);
         verify(sabores).findByIdAndEmpresaId(99L, 2L);
         verifyNoMoreInteractions(sabores);
     }
     @Test void criacaoIgnoraEmpresaEIdDoCorpo() {
-        var registro = new Sabor(); registro.setEmpresaId(2L); registro.setId(99L); registro.setNome("Teste");
-        when(sabores.save(registro)).thenReturn(registro);
-        assertEquals(200, sabor.criar(registro).getStatusCode().value());
-        assertEquals(1L, registro.getEmpresaId()); assertNull(registro.getId());
+        when(sabores.save(any(Sabor.class))).thenAnswer(i -> i.getArgument(0));
+        assertEquals(200, sabor.criar(new SaborRequest("Teste", null, null)).getStatusCode().value());
+        var captor = org.mockito.ArgumentCaptor.forClass(Sabor.class);
+        verify(sabores).save(captor.capture());
+        assertEquals(1L, captor.getValue().getEmpresaId());
+        assertNull(captor.getValue().getId());
         verify(sabores).existsByEmpresaIdAndNome(1L, "Teste");
-        verify(sabores).save(registro);
     }
     @Test void atualizacaoAlheiaBloqueada() {
-        assertEquals(404, sabor.atualizar(99L, new Sabor()).getStatusCode().value());
+        assertEquals(404, sabor.atualizar(99L, new SaborRequest("Teste", null, null)).getStatusCode().value());
         verify(sabores).findByIdAndEmpresaId(99L, 1L);
         verifyNoMoreInteractions(sabores);
     }
@@ -72,7 +75,7 @@ class IsolamentoMultiempresaTest {
     }
     @Test void atualizacaoPropriaNaoTransfereEmpresa() {
         var original = new Sabor(); original.setEmpresaId(1L); original.setId(99L);
-        var dados = new Sabor(); dados.setEmpresaId(2L); dados.setId(100L); dados.setNome("Novo");
+        var dados = new SaborRequest("Novo", null, null);
         when(sabores.findByIdAndEmpresaId(99L, 1L)).thenReturn(Optional.of(original));
         when(sabores.save(original)).thenReturn(original);
         assertEquals(200, sabor.atualizar(99L, dados).getStatusCode().value());

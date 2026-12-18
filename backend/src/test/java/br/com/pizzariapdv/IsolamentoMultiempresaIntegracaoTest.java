@@ -77,6 +77,19 @@ class IsolamentoMultiempresaIntegracaoTest {
         mvc.perform(csrf(post("/api/sabores").servletPath("/api/sabores"),sessao).contentType("application/json").content(json.writeValueAsString(Map.of("nome",nome,"empresaId",b.getId())))).andExpect(status().isOk());
         em.flush(); em.clear(); assertTrue(sabores.existsByEmpresaIdAndNome(a.getId(),nome)); assertFalse(sabores.existsByEmpresaIdAndNome(b.getId(),nome));
     }
+    @Test void cadastroSemNomeRejeitado() throws Exception {
+        String p="/api/sabores";
+        mvc.perform(csrf(post(p).servletPath(p),sessao).contentType("application/json").content("{\"nome\":\"   \"}"))
+            .andExpect(status().isBadRequest());
+    }
+    @Test void contratoSaborPreservaCampos() throws Exception {
+        String p="/api/sabores/"+sa.getId();
+        mvc.perform(get(p).servletPath(p).session(sessao)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.id").value(sa.getId().intValue()))
+            .andExpect(jsonPath("$.empresaId").value(a.getId().intValue()))
+            .andExpect(jsonPath("$.nome").value(sa.getNome()))
+            .andExpect(jsonPath("$.ativo").value(true));
+    }
     @Test void alteracaoEExclusaoExternasBloqueadas() throws Exception {
         String p="/api/sabores/"+sb.getId(); String nome=sb.getNome();
         mvc.perform(csrf(put(p).servletPath(p),sessao).contentType("application/json").content("{\"nome\":\"indevido\"}")).andExpect(status().isNotFound());
