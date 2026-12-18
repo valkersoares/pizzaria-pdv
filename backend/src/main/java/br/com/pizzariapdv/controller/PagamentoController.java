@@ -82,37 +82,6 @@ public class PagamentoController {
         return service.estornarParcial(dados, authentication);
     }
 
-    @ExceptionHandler(ResponseStatusException.class)
-    public ResponseEntity<Map<String, Object>> tratarErro(
-            ResponseStatusException exception) {
-
-        boolean erroInterno =
-                exception.getStatusCode().is5xxServerError();
-
-        if (erroInterno) {
-
-            log.error(
-                    "Falha interna no modulo de pagamentos.",
-                    exception);
-        }
-
-        String mensagem = erroInterno
-                ? "Nao foi possivel concluir a operacao financeira."
-                : exception.getReason();
-
-        if (mensagem == null || mensagem.isBlank()) {
-
-            mensagem =
-                    "Nao foi possivel concluir a operacao.";
-        }
-
-        return ResponseEntity
-                .status(exception.getStatusCode())
-                .body(Map.of(
-                        "erro", mensagem,
-                        "status", exception.getStatusCode().value()));
-    }
-
     // =====================================================
     // TRATAMENTO DE JSON INVALIDO
     // =====================================================

@@ -63,40 +63,6 @@ public class RelatorioController {
         return service.resumo(data);
     }
 
-    @ExceptionHandler(ResponseStatusException.class)
-    public ResponseEntity<Map<String, Object>> tratarErro(
-            ResponseStatusException exception) {
-
-        Map<String, Object> resposta =
-                new LinkedHashMap<>();
-
-        boolean erroInterno =
-                exception.getStatusCode().is5xxServerError();
-
-        if (erroInterno) {
-
-            log.error(
-                    "Falha interna no modulo de relatorios.",
-                    exception);
-        }
-
-        String mensagem = erroInterno
-                ? "Nao foi possivel gerar o relatorio."
-                : exception.getReason() == null
-                        ? "Operacao nao permitida."
-                        : exception.getReason();
-
-        resposta.put("erro", mensagem);
-
-        resposta.put(
-                "status",
-                exception.getStatusCode().value());
-
-        return ResponseEntity
-                .status(exception.getStatusCode())
-                .body(resposta);
-    }
-
     // =====================================================
     // TRATAMENTO DE DATAS INVALIDAS
     // =====================================================

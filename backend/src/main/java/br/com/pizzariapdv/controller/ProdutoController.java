@@ -88,22 +88,4 @@ public class ProdutoController {
         return service.estoqueBaixo();
     }
 
-    @ExceptionHandler(ResponseStatusException.class)
-    public ResponseEntity<Map<String, Object>> tratarErro(
-            ResponseStatusException exception) {
-
-        String mensagem = exception.getReason();
-
-        if (mensagem == null || mensagem.isBlank()) {
-
-            mensagem =
-                    "Nao foi possivel concluir a operacao.";
-        }
-
-        return ResponseEntity
-                .status(exception.getStatusCode())
-                .body(Map.of(
-                        "erro", mensagem,
-                        "status", exception.getStatusCode().value()));
-    }
 }

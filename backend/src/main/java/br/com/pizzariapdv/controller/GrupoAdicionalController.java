@@ -207,20 +207,6 @@ public class GrupoAdicionalController {
     // TRATAMENTO DE ERROS
     // =====================================================
 
-    @ExceptionHandler(ResponseStatusException.class)
-    public ResponseEntity<Map<String, String>> tratarErro(
-            ResponseStatusException erro
-    ) {
-
-        String mensagem = erro.getReason() == null
-                ? "Não foi possível concluir a operação."
-                : erro.getReason();
-
-        return ResponseEntity
-                .status(erro.getStatusCode())
-                .body(Map.of("erro", mensagem));
-    }
-
     // =====================================================
     // DTOs
     // =====================================================

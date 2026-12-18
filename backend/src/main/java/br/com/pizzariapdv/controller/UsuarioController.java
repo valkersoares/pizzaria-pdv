@@ -23,8 +23,4 @@ public class UsuarioController {
     @DeleteMapping("/{id}") public ResponseEntity<Void> desativar(@PathVariable("id") Long id) {
         service.desativar(id); return ResponseEntity.noContent().build();
     }
-    @ExceptionHandler(ResponseStatusException.class)
-    public ResponseEntity<Map<String,String>> erro(ResponseStatusException e) {
-        return ResponseEntity.status(e.getStatusCode()).body(Map.of("erro", e.getReason() == null ? "Falha na operação." : e.getReason()));
-    }
 }
