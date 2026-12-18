@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @SpringBootTest(properties = {
     "spring.datasource.url=jdbc:postgresql://localhost:5432/pizzaria_pdv_teste_v4",
     "spring.jpa.hibernate.ddl-auto=validate",
-    "spring.flyway.enabled=false",
+    "spring.flyway.enabled=true",
     "impressao.fila.habilitada=false"
 })
 @AutoConfigureMockMvc
@@ -42,6 +42,7 @@ class ConsultasOperacionaisTest {
     @Autowired PagamentoRepository pagamentos;
     @Autowired DashboardService dashboard;
     @Autowired ResumoService resumo;
+    @Autowired br.com.pizzariapdv.service.PedidoService pedidoService;
     @Autowired EntityManager em;
 
     private Long a, b;
@@ -179,5 +180,42 @@ class ConsultasOperacionaisTest {
         var r = resumoEmpresa(a);
         moeda("0", r.get("totalEmAberto")); assertEquals(0, r.get("pedidosEmAberto"));
         assertEquals(0, r.get("pedidosComSaldoPendente")); assertEquals(0, r.get("mesasOcupadas"));
+    }
+    @Test void filtrosPedidosRespeitamEmpresaStatusTipoEMesa() {
+        Mesa m = mesa(a, 12, "OCUPADA");
+        Pedido alvo = pedido(a, "MESA", "ABERTO", dia.atTime(12, 0), 100, m.getId());
+        pedido(a, "BALCAO", "ABERTO", dia.atTime(12, 0), 30, null);
+        pedido(a, "MESA", "FINALIZADO", dia.atTime(12, 0), 30, null);
+        pedido(b, "MESA", "ABERTO", dia.atTime(12, 0), 30, null);
+        limpar();
+        assertEquals(List.of(alvo.getId()), pedidos.buscarPorFiltros(a,"ABERTO","MESA",m.getId()).stream().map(Pedido::getId).toList());
+        assertEquals(3, pedidos.buscarPorFiltros(a,null,null,null).size());
+        assertEquals(2, pedidos.buscarPorFiltros(a,"ABERTO",null,null).size());
+    }
+
+    @Test void pendenciasDiferenciamAusenciaDeRegistroDeSaldoZerado() {
+        Pedido sem = pedido(a,"BALCAO","ABERTO",dia.atTime(12,0),100,null);
+        Pedido estornado = pedido(a,"BALCAO","ABERTO",dia.atTime(12,0),100,null);
+        Pagamento original = pagamento(estornado,20,null); pagamento(estornado,-20,original);
+        Pedido parcial = pedido(a,"DELIVERY","PRONTO",dia.atTime(12,0),80,null);
+        pagamento(parcial,30,null);
+        pedido(a,"BALCAO","FINALIZADO",dia.atTime(12,0),20,null);
+        pedido(b,"BALCAO","ABERTO",dia.atTime(12,0),100,null);
+        limpar();
+        var anterior=SecurityContextHolder.getContext();
+        var contexto=SecurityContextHolder.createEmptyContext();
+        var principal=new UsuarioPrincipal("teste@example.invalid","teste",List.of(),1L,a,"Teste");
+        contexto.setAuthentication(new UsernamePasswordAuthenticationToken(principal,null,principal.getAuthorities()));
+        try {
+            SecurityContextHolder.setContext(contexto);
+            var linhas=pedidoService.listarPendencias();
+            assertEquals(List.of(parcial.getId(),estornado.getId(),sem.getId()),linhas.stream().map(m->m.get("id")).toList());
+            moeda("50",linhas.get(0).get("saldoPendente"));
+            moeda("0",linhas.get(1).get("valorPago"));
+            assertEquals(true,linhas.get(1).get("possuiRegistrosFinanceiros"));
+            assertEquals(false,linhas.get(1).get("cancelamentoDireto"));
+            assertEquals(false,linhas.get(2).get("possuiRegistrosFinanceiros"));
+            assertEquals(true,linhas.get(2).get("cancelamentoDireto"));
+        } finally { SecurityContextHolder.setContext(anterior); }
     }
 }

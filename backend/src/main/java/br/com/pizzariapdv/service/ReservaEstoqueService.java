@@ -430,7 +430,7 @@ public class ReservaEstoqueService {
     // CONSULTA DE DISPONIBILIDADE
     // =====================================================
 
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public Map<String, Object> consultarDisponibilidade(
             Long empresaId,
             Long produtoId) {

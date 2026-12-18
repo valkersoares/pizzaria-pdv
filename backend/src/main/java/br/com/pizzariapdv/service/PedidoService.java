@@ -14,6 +14,7 @@ import jakarta.persistence.EntityManager;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -111,7 +112,7 @@ public class PedidoService {
     // LISTAGEM DE PEDIDOS
     // =====================================================
 
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public List<PedidoResponse> listar(
             String status,
             String tipo,
@@ -119,19 +120,10 @@ public class PedidoService {
 
         Long empresa = empresaAtual.idObrigatorio();
 
-        List<Pedido> pedidos = tipo == null
-                ? pedidoRepository.findByEmpresaId(empresa)
-                : pedidoRepository.findByEmpresaIdAndTipo(empresa, normalizar(tipo));
-
-        return pedidos.stream()
-                .filter(p -> status == null
-                        || normalizar(status).equals(p.getStatus()))
-                .filter(p -> tipo == null
-                        || normalizar(tipo).equals(p.getTipo()))
-                .filter(p -> mesaId == null
-                        || mesaId.equals(p.getMesaId()))
-                .map(PedidoMapper::resposta)
-                .toList();
+        return pedidoRepository.buscarPorFiltros(empresa,
+                status == null ? null : normalizar(status),
+                tipo == null ? null : normalizar(tipo), mesaId)
+                .stream().map(PedidoMapper::resposta).toList();
     }
 
     // =====================================================
@@ -139,28 +131,25 @@ public class PedidoService {
     // =====================================================
 
     // Central de pendencias: consulta por empresa, sem alterar pedidos.
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public List<Map<String, Object>> listarPendencias() {
         Long empresa = empresaAtual.idObrigatorio();
-        return pedidoRepository.findByEmpresaId(empresa).stream()
-                .filter(p -> STATUS_ATIVOS.contains(p.getStatus()))
-                .sorted(java.util.Comparator.comparing(Pedido::getId).reversed())
+        return pedidoRepository.buscarPendenciasOperacionais(empresa).stream()
                 .map(p -> {
-                    BigDecimal pago = pagamentoRepository.somarSaldoDoPedido(p.getId(), empresa);
-                    boolean possuiRegistros = pagamentoRepository
-                            .existsByPedidoIdAndEmpresaId(p.getId(), empresa);
+                    BigDecimal pago = p.pago();
+                    boolean possuiRegistros = p.registrosFinanceiros() > 0;
                     Map<String, Object> linha = new java.util.LinkedHashMap<>();
-                    linha.put("id", p.getId());
-                    linha.put("tipo", p.getTipo());
-                    linha.put("status", p.getStatus());
-                    linha.put("clienteNome", p.getClienteNome());
-                    linha.put("mesaId", p.getMesaId());
-                    linha.put("criadoEm", p.getCriadoEm());
-                    linha.put("total", p.getTotal());
+                    linha.put("id", p.id());
+                    linha.put("tipo", p.tipo());
+                    linha.put("status", p.status());
+                    linha.put("clienteNome", p.clienteNome());
+                    linha.put("mesaId", p.mesaId());
+                    linha.put("criadoEm", p.criadoEm());
+                    linha.put("total", p.total());
                     linha.put("valorPago", pago);
-                    linha.put("saldoPendente", pago == null ? null : p.getTotal().subtract(pago));
+                    linha.put("saldoPendente", p.total().subtract(pago));
                     linha.put("possuiRegistrosFinanceiros", possuiRegistros);
-                    linha.put("cancelamentoDireto", !possuiRegistros && pago != null && pago.signum() == 0);
+                    linha.put("cancelamentoDireto", !possuiRegistros && pago.signum() == 0);
                     return linha;
                 }).toList();
     }
@@ -196,7 +185,7 @@ public class PedidoService {
         }).toList();
     }
 
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public java.util.Optional<PedidoResponse> buscar(
             Long id) {
 

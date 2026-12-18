@@ -17,7 +17,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-@SpringBootTest(properties={"spring.datasource.url=jdbc:postgresql://localhost:5432/pizzaria_pdv_teste_v4", "spring.jpa.hibernate.ddl-auto=validate", "spring.flyway.enabled=false", "impressao.fila.habilitada=false"})
+@SpringBootTest(properties={"spring.datasource.url=jdbc:postgresql://localhost:5432/pizzaria_pdv_teste_v4", "spring.jpa.hibernate.ddl-auto=validate", "spring.flyway.enabled=true", "impressao.fila.habilitada=false"})
 @Transactional
 class AutorizacaoFinanceiraIntegracaoTest {
     @Autowired JdbcTemplate jdbc;
@@ -65,7 +65,12 @@ class AutorizacaoFinanceiraIntegracaoTest {
     @Test void naoReutiliza(){UUID id=emitir(); consumir(id); negado(()->consumir(id));}
     @Test void rejeitaContextoDiferente(){UUID id=emitir(); negado(()->service.consumir(id,OP,"b".repeat(64))); assertFalse(usado(id));}
     @Test void rejeitaOperacaoDiferente(){UUID id=emitir(); negado(()->service.consumir(id,OperacaoPermissao.SANGRIA,HASH)); assertFalse(usado(id));}
-    @Test void rejeitaExpirada(){UUID id=emitir(); jdbc.update("update autorizacoes_gerenciais set expira_em=clock_timestamp()-interval '1 second' where id=?",id); negado(()->consumir(id));}
+    @Test void rejeitaExpirada(){UUID modelo=emitir(), id=UUID.randomUUID(); jdbc.update("""
+            INSERT INTO autorizacoes_gerenciais(id,empresa_id,solicitante_id,autorizador_id,operacao,contexto_hash,motivo,criado_em,expira_em)
+            SELECT ?,empresa_id,solicitante_id,autorizador_id,operacao,contexto_hash,motivo,
+                   clock_timestamp()-interval '3 minutes',clock_timestamp()-interval '1 second'
+            FROM autorizacoes_gerenciais WHERE id=?
+            """,id,modelo); negado(()->consumir(id));}
     @Test void rejeitaOutroOperador(){UUID id=emitir(); when(atual.usuarioId()).thenReturn(usuario(empresa,"ATENDENTE").getId()); negado(()->consumir(id));}
     @Test void rejeitaOutraEmpresa(){UUID id=emitir(); Long outra=novaEmpresa(); when(atual.idObrigatorio()).thenReturn(outra); when(atual.usuarioId()).thenReturn(usuario(outra,"ATENDENTE").getId()); negado(()->consumir(id));}
     @Test void rejeitaSenhaIncorreta(){negado(()->emitir(OP,gerente.getEmail(),"incorreta"));}

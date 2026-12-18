@@ -43,6 +43,7 @@ public class RecebimentoService {
         this.bloqueioFinanceiroService = bloqueioFinanceiroService;
     }
 
+    @Transactional(readOnly = true)
     public List<PagamentoResponse> listar(
             Long pedidoId) {
 

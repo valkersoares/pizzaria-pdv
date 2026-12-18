@@ -2,12 +2,16 @@ package br.com.pizzariapdv.repository;
 
 import br.com.pizzariapdv.model.Pedido;
 import br.com.pizzariapdv.dto.PedidoSaldoConsulta;
+import br.com.pizzariapdv.dto.PedidoPendenciaConsulta;
 import br.com.pizzariapdv.dto.ProdutoVendidoConsulta;
 import org.springframework.data.domain.Pageable;
 
 import jakarta.persistence.LockModeType;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import jakarta.persistence.criteria.Predicate;
+import java.util.ArrayList;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -17,7 +21,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-public interface PedidoRepository extends JpaRepository<Pedido, Long> {
+public interface PedidoRepository extends JpaRepository<Pedido, Long>, JpaSpecificationExecutor<Pedido> {
 
     // =====================================================
     // CONSULTAS POR EMPRESA
@@ -106,6 +110,30 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
         """)
     List<Pedido> buscarPedidosAtivos(
             @Param("empresaId") Long empresaId);
+
+    /** Filtros aplicados antes de carregar entidades e suas colecoes. */
+    default List<Pedido> buscarPorFiltros(Long empresaId, String status, String tipo, Long mesaId) {
+        return findAll((root, query, cb) -> {
+            List<Predicate> filtros = new ArrayList<>();
+            filtros.add(cb.equal(root.get("empresaId"), empresaId));
+            if (status != null) filtros.add(cb.equal(root.get("status"), status));
+            if (tipo != null) filtros.add(cb.equal(root.get("tipo"), tipo));
+            if (mesaId != null) filtros.add(cb.equal(root.get("mesaId"), mesaId));
+            return cb.and(filtros.toArray(Predicate[]::new));
+        });
+    }
+
+    @Query("""
+        SELECT new br.com.pizzariapdv.dto.PedidoPendenciaConsulta(
+            p.id, p.tipo, p.status, p.clienteNome, p.mesaId, p.criadoEm, p.total,
+            COALESCE(SUM(pg.valor), 0), COUNT(pg.id))
+        FROM Pedido p LEFT JOIN p.pagamentos pg ON pg.empresaId = :empresaId
+        WHERE p.empresaId = :empresaId
+          AND p.status IN ('ABERTO', 'EM_PREPARO', 'PRONTO', 'EM_ENTREGA')
+        GROUP BY p.id, p.tipo, p.status, p.clienteNome, p.mesaId, p.criadoEm, p.total
+        ORDER BY p.id DESC
+        """)
+    List<PedidoPendenciaConsulta> buscarPendenciasOperacionais(@Param("empresaId") Long empresaId);
 
     /** Uma linha por pedido ativo, inclusive quando nao possui pagamentos. */
     @Query("""

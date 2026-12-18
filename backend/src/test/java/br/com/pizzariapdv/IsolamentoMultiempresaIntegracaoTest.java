@@ -24,7 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = {
     "spring.datasource.url=jdbc:postgresql://localhost:5432/pizzaria_pdv_teste_v4",
     "spring.jpa.hibernate.ddl-auto=validate",
-    "spring.flyway.enabled=false",
+    "spring.flyway.enabled=true",
     "impressao.fila.habilitada=false"
 })
 @AutoConfigureMockMvc
