@@ -34,9 +34,9 @@ public class FilaImpressaoController {
 
     @GetMapping
     public Page<ImpressaoResposta> listar(
-            @RequestParam(required = false) String status,
-            @RequestParam(defaultValue = "0") int pagina,
-            @RequestParam(defaultValue = "30") int tamanho) {
+            @RequestParam(name = "status", required = false) String status,
+            @RequestParam(name = "pagina", defaultValue = "0") int pagina,
+            @RequestParam(name = "tamanho", defaultValue = "30") int tamanho) {
 
         return service.listar(
                 empresaAtual.idObrigatorio(),
@@ -55,12 +55,12 @@ public class FilaImpressaoController {
     @GetMapping("/consulta")
     @PreAuthorize("hasAnyRole('ADMIN','GERENTE')")
     public Map<String,Object> consultar(
-            @RequestParam(required=false) String status,
-            @RequestParam(required=false) String setor,
-            @RequestParam(required=false) Long pedido,
-            @RequestParam(required=false) Long documento,
-            @RequestParam(defaultValue="0") int pagina,
-            @RequestParam(defaultValue="20") int tamanho) {
+            @RequestParam(name = "status", required=false) String status,
+            @RequestParam(name = "setor", required=false) String setor,
+            @RequestParam(name = "pedido", required=false) Long pedido,
+            @RequestParam(name = "documento", required=false) Long documento,
+            @RequestParam(name = "pagina", defaultValue="0") int pagina,
+            @RequestParam(name = "tamanho", defaultValue="20") int tamanho) {
         Long empresa = empresaAtual.idObrigatorio();
         var resultado = service.consultar(empresa,status,setor,pedido,documento,pagina,tamanho);
         return Map.of("content", resultado.getContent().stream()
@@ -82,7 +82,7 @@ public class FilaImpressaoController {
 
     @GetMapping("/{id}")
     public ImpressaoResposta buscar(
-            @PathVariable Long id) {
+            @PathVariable("id") Long id) {
 
         return FilaImpressaoMapper.resposta(service.buscar(
                 empresaAtual.idObrigatorio(),
@@ -95,7 +95,7 @@ public class FilaImpressaoController {
 
     @GetMapping("/pedido/{pedidoId}")
     public List<ImpressaoResposta> listarPorPedido(
-            @PathVariable Long pedidoId) {
+            @PathVariable("pedidoId") Long pedidoId) {
 
         return service.listarPorPedido(
                 empresaAtual.idObrigatorio(),
@@ -108,7 +108,7 @@ public class FilaImpressaoController {
 
     @GetMapping("/{id}/reimpressoes")
     public List<ImpressaoResposta> listarReimpressoes(
-            @PathVariable Long id) {
+            @PathVariable("id") Long id) {
 
         return service.listarReimpressoes(
                 empresaAtual.idObrigatorio(),
@@ -121,7 +121,7 @@ public class FilaImpressaoController {
 
     @PostMapping("/{id}/reimprimir")
     public ImpressaoResposta reimprimir(
-            @PathVariable Long id,
+            @PathVariable("id") Long id,
             @RequestHeader("Idempotency-Key") String chaveOperacao) {
 
         return FilaImpressaoMapper.resposta(service.reimprimir(
@@ -137,7 +137,7 @@ public class FilaImpressaoController {
     @PostMapping("/{id}/tentar-novamente")
     @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE')")
     public ImpressaoResposta tentarNovamente(
-            @PathVariable Long id) {
+            @PathVariable("id") Long id) {
 
         return FilaImpressaoMapper.resposta(service.tentarNovamente(
                 empresaAtual.idObrigatorio(),
@@ -155,7 +155,7 @@ public class FilaImpressaoController {
     @PostMapping("/{id}/recuperar")
     @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE')")
     public ImpressaoResposta recuperar(
-            @PathVariable Long id,
+            @PathVariable("id") Long id,
             @RequestBody DadosRecuperacao dados) {
 
         return FilaImpressaoMapper.resposta(service.recuperarIncerta(
@@ -171,7 +171,7 @@ public class FilaImpressaoController {
     @PostMapping("/{id}/cancelar")
     @PreAuthorize("hasAnyRole('ADMIN', 'GERENTE')")
     public ImpressaoResposta cancelar(
-            @PathVariable Long id) {
+            @PathVariable("id") Long id) {
 
         return FilaImpressaoMapper.resposta(service.cancelar(
                 empresaAtual.idObrigatorio(),

@@ -13,9 +13,9 @@ public class SaborController {
     private final SaborService service;
     public SaborController(SaborService service) { this.service = service; }
     @GetMapping
-    public List<Sabor> listar(@RequestParam(required = false) Long empresaId) { return service.listar(); }
+    public List<Sabor> listar(@RequestParam(name = "empresaId", required = false) Long empresaId) { return service.listar(); }
     @GetMapping("/{id}")
-    public ResponseEntity<Sabor> buscar(@PathVariable Long id) { return ResponseEntity.of(service.buscar(id)); }
+    public ResponseEntity<Sabor> buscar(@PathVariable("id") Long id) { return ResponseEntity.of(service.buscar(id)); }
     @PostMapping
     public ResponseEntity<?> criar(@RequestBody Sabor sabor) {
         var criado = service.criar(sabor);
@@ -23,9 +23,9 @@ public class SaborController {
         return ResponseEntity.ok(criado.get());
     }
     @PutMapping("/{id}")
-    public ResponseEntity<Sabor> atualizar(@PathVariable Long id, @RequestBody Sabor dados) { return ResponseEntity.of(service.atualizar(id, dados)); }
+    public ResponseEntity<Sabor> atualizar(@PathVariable("id") Long id, @RequestBody Sabor dados) { return ResponseEntity.of(service.atualizar(id, dados)); }
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> desativar(@PathVariable Long id) {
+    public ResponseEntity<Void> desativar(@PathVariable("id") Long id) {
         if (!service.desativar(id)) return ResponseEntity.notFound().build();
         return ResponseEntity.noContent().build();
     }

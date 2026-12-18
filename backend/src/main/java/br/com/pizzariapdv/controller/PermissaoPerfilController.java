@@ -17,5 +17,5 @@ public class PermissaoPerfilController {
  public List<PermissaoPerfilResponse> atualizar(@RequestBody AlteracaoPermissoes dados) {
      return service.atualizar(dados);
  }
- @PutMapping("/{perfil}/{operacao}") @PreAuthorize("hasRole('ADMIN')") public PermissaoPerfilResponse alterar(@PathVariable String perfil,@PathVariable OperacaoPermissao operacao,@RequestBody PermissaoPerfilRequest dados){return service.alterar(perfil,operacao,dados.nivel());}
+ @PutMapping("/{perfil}/{operacao}") @PreAuthorize("hasRole('ADMIN')") public PermissaoPerfilResponse alterar(@PathVariable("perfil") String perfil,@PathVariable("operacao") OperacaoPermissao operacao,@RequestBody PermissaoPerfilRequest dados){return service.alterar(perfil,operacao,dados.nivel());}
 }

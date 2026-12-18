@@ -59,7 +59,7 @@ public class GrupoAdicionalController {
 
     @GetMapping("/pesquisa")
     public List<GrupoAdicional> pesquisar(
-            @RequestParam(required = false) String nome
+            @RequestParam(name = "nome", required = false) String nome
     ) {
 
         return service.pesquisar(nome);
@@ -83,7 +83,7 @@ public class GrupoAdicionalController {
 
     @GetMapping("/{id}")
     public ResponseEntity<GrupoAdicional> buscar(
-            @PathVariable Long id
+            @PathVariable("id") Long id
     ) {
 
         return ResponseEntity.ok(
@@ -115,7 +115,7 @@ public class GrupoAdicionalController {
 
     @PutMapping("/{id}")
     public ResponseEntity<GrupoAdicional> atualizar(
-            @PathVariable Long id,
+            @PathVariable("id") Long id,
             @RequestBody DadosGrupo dados
     ) {
 
@@ -132,7 +132,7 @@ public class GrupoAdicionalController {
 
     @PatchMapping("/{id}/status")
     public ResponseEntity<GrupoAdicional> alterarStatus(
-            @PathVariable Long id,
+            @PathVariable("id") Long id,
             @RequestBody DadosStatus dados
     ) {
 
@@ -150,7 +150,7 @@ public class GrupoAdicionalController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> desativar(
-            @PathVariable Long id
+            @PathVariable("id") Long id
     ) {
 
         service.desativar(id);

@@ -13,7 +13,7 @@ public class ConferenciaTurnoController {
     public ConferenciaTurnoController(ConferenciaTurnoService service) { this.service = service; }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ConferenciaTurno> consultar(@PathVariable Long id) {
+    public ResponseEntity<ConferenciaTurno> consultar(@PathVariable("id") Long id) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.consultar(id));
     }
 }

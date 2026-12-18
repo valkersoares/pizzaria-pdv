@@ -39,7 +39,7 @@ public class AdicionalTamanhoController {
 
     @GetMapping("/{id}")
     public ResponseEntity<AdicionalTamanho> buscar(
-            @PathVariable Long id
+            @PathVariable("id") Long id
     ) {
 
         return ResponseEntity.ok(
@@ -53,7 +53,7 @@ public class AdicionalTamanhoController {
 
     @GetMapping("/adicional/{adicionalId}")
     public List<AdicionalTamanho> listarPorAdicional(
-            @PathVariable Long adicionalId
+            @PathVariable("adicionalId") Long adicionalId
     ) {
 
         return service.listarPorAdicional(adicionalId);
@@ -65,7 +65,7 @@ public class AdicionalTamanhoController {
 
     @GetMapping("/tamanho/{tamanhoId}")
     public List<AdicionalTamanho> listarPorTamanho(
-            @PathVariable Long tamanhoId
+            @PathVariable("tamanhoId") Long tamanhoId
     ) {
 
         return service.listarPorTamanho(tamanhoId);
@@ -77,8 +77,8 @@ public class AdicionalTamanhoController {
 
     @GetMapping("/preco")
     public ResponseEntity<PrecoEfetivo> consultarPreco(
-            @RequestParam Long adicionalId,
-            @RequestParam(required = false) Long tamanhoId
+            @RequestParam(name = "adicionalId") Long adicionalId,
+            @RequestParam(name = "tamanhoId", required = false) Long tamanhoId
     ) {
 
         BigDecimal preco = service.obterPreco(
@@ -120,7 +120,7 @@ public class AdicionalTamanhoController {
 
     @PutMapping("/{id}")
     public ResponseEntity<AdicionalTamanho> atualizar(
-            @PathVariable Long id,
+            @PathVariable("id") Long id,
             @RequestBody DadosAtualizacao dados
     ) {
 
@@ -142,7 +142,7 @@ public class AdicionalTamanhoController {
 
     @PatchMapping("/{id}/status")
     public ResponseEntity<AdicionalTamanho> alterarStatus(
-            @PathVariable Long id,
+            @PathVariable("id") Long id,
             @RequestBody DadosStatus dados
     ) {
 
@@ -160,7 +160,7 @@ public class AdicionalTamanhoController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> desativar(
-            @PathVariable Long id
+            @PathVariable("id") Long id
     ) {
 
         service.desativar(id);

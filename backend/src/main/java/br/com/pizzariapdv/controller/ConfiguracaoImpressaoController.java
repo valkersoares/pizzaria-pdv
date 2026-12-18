@@ -47,7 +47,7 @@ public class ConfiguracaoImpressaoController {
 
     @GetMapping("/{setor}")
     public ImpressoraResposta buscar(
-            @PathVariable String setor) {
+            @PathVariable("setor") String setor) {
 
         return ImpressoraMapper.resposta(service.resolver(
                 empresaAtual.idObrigatorio(),
@@ -60,7 +60,7 @@ public class ConfiguracaoImpressaoController {
 
     @PutMapping("/{setor}")
     public ImpressoraResposta salvar(
-            @PathVariable String setor,
+            @PathVariable("setor") String setor,
             @RequestBody ImpressoraEntrada dados) {
 
         if (dados == null) {
@@ -85,7 +85,7 @@ public class ConfiguracaoImpressaoController {
 
     @PatchMapping("/{setor}/ativo")
     public ImpressoraResposta alterarAtivo(
-            @PathVariable String setor,
+            @PathVariable("setor") String setor,
             @RequestBody DadosAtivacao dados) {
 
         if (dados == null || dados.ativo() == null) {

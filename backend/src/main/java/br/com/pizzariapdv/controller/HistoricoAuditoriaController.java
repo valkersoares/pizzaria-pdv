@@ -17,9 +17,9 @@ public class HistoricoAuditoriaController {
     }
 
     @GetMapping("/{tipo}")
-    public ResponseEntity<HistoricoAuditoria<?>> consultar(@PathVariable String tipo, @ModelAttribute FiltroAuditoria filtro,
-            @RequestParam(defaultValue = "0") int pagina,
-            @RequestParam(defaultValue = "30") int tamanho) {
+    public ResponseEntity<HistoricoAuditoria<?>> consultar(@PathVariable("tipo") String tipo, @ModelAttribute FiltroAuditoria filtro,
+            @RequestParam(name = "pagina", defaultValue = "0") int pagina,
+            @RequestParam(name = "tamanho", defaultValue = "30") int tamanho) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(service.consultar(tipo, pagina, tamanho, filtro));
     }

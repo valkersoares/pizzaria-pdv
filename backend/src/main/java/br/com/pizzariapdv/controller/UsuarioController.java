@@ -15,12 +15,12 @@ public class UsuarioController {
     private final UsuarioService service;
     public UsuarioController(UsuarioService service) { this.service = service; }
     @GetMapping public List<UsuarioResponse> listar() { return service.listar(); }
-    @GetMapping("/{id}") public UsuarioResponse buscar(@PathVariable Long id) { return service.buscar(id); }
+    @GetMapping("/{id}") public UsuarioResponse buscar(@PathVariable("id") Long id) { return service.buscar(id); }
     @PostMapping public ResponseEntity<UsuarioResponse> criar(@RequestBody UsuarioRequest dados) {
         return ResponseEntity.status(201).body(service.criar(dados));
     }
-    @PutMapping("/{id}") public UsuarioResponse atualizar(@PathVariable Long id, @RequestBody UsuarioRequest dados) { return service.atualizar(id, dados); }
-    @DeleteMapping("/{id}") public ResponseEntity<Void> desativar(@PathVariable Long id) {
+    @PutMapping("/{id}") public UsuarioResponse atualizar(@PathVariable("id") Long id, @RequestBody UsuarioRequest dados) { return service.atualizar(id, dados); }
+    @DeleteMapping("/{id}") public ResponseEntity<Void> desativar(@PathVariable("id") Long id) {
         service.desativar(id); return ResponseEntity.noContent().build();
     }
     @ExceptionHandler(ResponseStatusException.class)

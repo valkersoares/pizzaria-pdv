@@ -13,7 +13,7 @@ public class SenhaController {
     public SenhaController(SenhaService service) { this.service = service; }
     @PostMapping("/{id}/senha")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> definirSenha(@PathVariable Long id, @RequestBody Map<String, String> corpo) {
+    public ResponseEntity<?> definirSenha(@PathVariable("id") Long id, @RequestBody Map<String, String> corpo) {
         try {
             return ResponseEntity.of(service.definirSenha(id, corpo.get("senha")));
         } catch (SenhaService.SenhaInvalida e) {

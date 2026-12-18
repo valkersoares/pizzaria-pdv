@@ -39,7 +39,7 @@ public class GrupoAdicionalItemController {
 
     @GetMapping("/{id}")
     public ResponseEntity<GrupoAdicionalItem> buscar(
-            @PathVariable Long id
+            @PathVariable("id") Long id
     ) {
 
         return ResponseEntity.ok(
@@ -53,7 +53,7 @@ public class GrupoAdicionalItemController {
 
     @GetMapping("/grupo/{grupoId}")
     public List<GrupoAdicionalItem> listarPorGrupo(
-            @PathVariable Long grupoId
+            @PathVariable("grupoId") Long grupoId
     ) {
 
         return service.listarPorGrupo(grupoId);
@@ -65,7 +65,7 @@ public class GrupoAdicionalItemController {
 
     @GetMapping("/grupo/{grupoId}/ativos")
     public List<GrupoAdicionalItem> listarAtivosPorGrupo(
-            @PathVariable Long grupoId
+            @PathVariable("grupoId") Long grupoId
     ) {
 
         return service.listarAtivosPorGrupo(grupoId);
@@ -77,7 +77,7 @@ public class GrupoAdicionalItemController {
 
     @GetMapping("/adicional/{adicionalId}")
     public List<GrupoAdicionalItem> listarPorAdicional(
-            @PathVariable Long adicionalId
+            @PathVariable("adicionalId") Long adicionalId
     ) {
 
         return service.listarPorAdicional(adicionalId);
@@ -115,7 +115,7 @@ public class GrupoAdicionalItemController {
 
     @PutMapping("/{id}")
     public ResponseEntity<GrupoAdicionalItem> atualizar(
-            @PathVariable Long id,
+            @PathVariable("id") Long id,
             @RequestBody DadosAtualizacao dados
     ) {
 
@@ -141,7 +141,7 @@ public class GrupoAdicionalItemController {
 
     @PatchMapping("/{id}/status")
     public ResponseEntity<GrupoAdicionalItem> alterarStatus(
-            @PathVariable Long id,
+            @PathVariable("id") Long id,
             @RequestBody DadosStatus dados
     ) {
 
@@ -167,7 +167,7 @@ public class GrupoAdicionalItemController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> desvincular(
-            @PathVariable Long id
+            @PathVariable("id") Long id
     ) {
 
         service.desvincular(id);

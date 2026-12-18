@@ -17,12 +17,12 @@ public class EntregadorController {
     }
 
     @GetMapping
-    public List<EntregadorResposta> listar(@RequestParam(defaultValue = "false") boolean somenteAtivos) {
+    public List<EntregadorResposta> listar(@RequestParam(name = "somenteAtivos", defaultValue = "false") boolean somenteAtivos) {
         return service.listar(somenteAtivos);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<EntregadorResposta> buscar(@PathVariable Long id) {
+    public ResponseEntity<EntregadorResposta> buscar(@PathVariable("id") Long id) {
         return ResponseEntity.ok(service.buscar(id));
     }
 
@@ -32,12 +32,12 @@ public class EntregadorController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<EntregadorResposta> atualizar(@PathVariable Long id, @RequestBody EntregadorEntrada dados) {
+    public ResponseEntity<EntregadorResposta> atualizar(@PathVariable("id") Long id, @RequestBody EntregadorEntrada dados) {
         return ResponseEntity.ok(service.atualizar(id, dados));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> desativar(@PathVariable Long id) {
+    public ResponseEntity<Void> desativar(@PathVariable("id") Long id) {
         service.desativar(id);
         return ResponseEntity.noContent().build();
     }
