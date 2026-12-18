@@ -386,7 +386,7 @@ public class CaixaService {
     // CONSULTAR SALDO DA GAVETA
     // =====================================================
 
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public BigDecimal saldoGaveta(Long empresaId) {
 
         MovimentacaoCaixa abertura =
