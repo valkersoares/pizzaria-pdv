@@ -478,7 +478,7 @@ public class CaixaService {
     // RELATORIO FINANCEIRO DIARIO
     // =====================================================
 
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public Map<String, Object> relatorioDoDia(
             Long empresaId,
             LocalDate data) {
