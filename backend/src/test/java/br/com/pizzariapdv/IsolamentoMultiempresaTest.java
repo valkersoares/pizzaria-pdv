@@ -2,6 +2,8 @@ package br.com.pizzariapdv;
 
 import br.com.pizzariapdv.controller.SaborController;
 import br.com.pizzariapdv.controller.SenhaController;
+import br.com.pizzariapdv.service.SaborService;
+import br.com.pizzariapdv.service.SenhaService;
 import br.com.pizzariapdv.model.Sabor;
 import br.com.pizzariapdv.model.Usuario;
 import br.com.pizzariapdv.repository.SaborRepository;
@@ -22,8 +24,8 @@ class IsolamentoMultiempresaTest {
     private final UsuarioRepository usuarios = mock(UsuarioRepository.class);
     private final PasswordEncoder encoder = mock(PasswordEncoder.class);
     private final EmpresaAtual empresa = new EmpresaAtual();
-    private final SaborController sabor = new SaborController(sabores, empresa);
-    private final SenhaController senha = new SenhaController(usuarios, encoder, empresa);
+    private final SaborController sabor = new SaborController(new SaborService(sabores, empresa));
+    private final SenhaController senha = new SenhaController(new SenhaService(usuarios, encoder, empresa));
 
     private void autenticar(long empresaId) {
         var roles = List.of(new SimpleGrantedAuthority("ROLE_ADMIN"));
