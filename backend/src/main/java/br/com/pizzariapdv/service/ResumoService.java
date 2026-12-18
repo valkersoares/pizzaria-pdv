@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import br.com.pizzariapdv.dto.ResumoPedidoResponse;
+import br.com.pizzariapdv.dto.PedidoSaldoConsulta;
 import br.com.pizzariapdv.model.Pagamento;
 import br.com.pizzariapdv.model.Pedido;
 import br.com.pizzariapdv.repository.PagamentoRepository;
@@ -90,7 +91,7 @@ public class ResumoService {
             porModalidade.merge(tipo, valor, BigDecimal::add);
         }
 
-        List<Pedido> abertos = pedidoRepository.buscarPedidosAtivos(empresa);
+        List<PedidoSaldoConsulta> abertos = pedidoRepository.buscarSaldosPedidosAtivos(empresa);
         BigDecimal totalAberto = BigDecimal.ZERO;
         Map<String, BigDecimal> pendenciasPorModalidade = new LinkedHashMap<>();
         for (String tipo : List.of("MESA", "BALCAO", "DELIVERY")) {
@@ -98,16 +99,13 @@ public class ResumoService {
         }
         int pedidosComSaldoPendente = 0;
         Set<Long> mesas = new HashSet<>();
-        for (Pedido p : abertos) {
-            BigDecimal pago = p.getPagamentos() == null ? BigDecimal.ZERO
-                    : p.getPagamentos().stream().map(pg -> nz(pg.getValor()))
-                            .reduce(BigDecimal.ZERO, BigDecimal::add);
-            BigDecimal pendente = nz(p.getTotal()).subtract(pago).max(BigDecimal.ZERO);
+        for (PedidoSaldoConsulta p : abertos) {
+            BigDecimal pendente = nz(p.total()).subtract(nz(p.pago())).max(BigDecimal.ZERO);
             totalAberto = totalAberto.add(pendente);
-            pendenciasPorModalidade.merge(normalizar(p.getTipo()), pendente, BigDecimal::add);
+            pendenciasPorModalidade.merge(normalizar(p.tipo()), pendente, BigDecimal::add);
             if (pendente.signum() > 0) pedidosComSaldoPendente++;
-            if (p.getMesaId() != null && "MESA".equals(p.getTipo())) {
-                mesas.add(p.getMesaId());
+            if (p.mesaId() != null && "MESA".equals(p.tipo())) {
+                mesas.add(p.mesaId());
             }
         }
 

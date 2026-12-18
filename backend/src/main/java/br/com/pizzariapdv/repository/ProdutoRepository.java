@@ -20,6 +20,8 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long> {
 
     List<Produto> findByEmpresaId(Long empresaId);
 
+    List<Produto> findByEmpresaIdAndIdIn(Long empresaId, List<Long> ids);
+
     Optional<Produto> findByIdAndEmpresaId(
             Long id,
             Long empresaId);

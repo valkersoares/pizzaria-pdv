@@ -1,7 +1,8 @@
 package br.com.pizzariapdv.service;
 
 import br.com.pizzariapdv.model.Pagamento;
-import br.com.pizzariapdv.model.Pedido;
+import br.com.pizzariapdv.dto.ProdutoVendidoConsulta;
+import org.springframework.data.domain.PageRequest;
 import br.com.pizzariapdv.dto.DashboardResponse;
 import br.com.pizzariapdv.mapper.DashboardMapper;
 import br.com.pizzariapdv.repository.PedidoRepository;
@@ -114,10 +115,10 @@ public class DashboardService {
         } else {
             pagamentosPeriodo = pagamentoRepository.buscarPorPeriodo(empresaId, inicioPeriodo, fimPeriodo);
         }
-        List<Pedido> finalizados = pedidoRepository.buscarVendasFinalizadasPorPeriodo(
+        long quantidadeFinalizados = pedidoRepository.contarVendasFinalizadas(
                 empresaId, inicioPeriodo, fimPeriodo);
-        BigDecimal valorFinalizado = finalizados.stream().map(p -> nz(p.getTotal()))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal valorFinalizado = nz(pedidoRepository.somarVendasFinalizadas(
+                empresaId, inicioPeriodo, fimPeriodo));
 
         Totais hojeTotais = totalizar(pagamentosHoje);
         Totais mesTotais = totalizar(pagamentosMes);
@@ -166,10 +167,10 @@ public class DashboardService {
                 agrupar(pagamentosPeriodo, true),
                 agrupar(pagamentosPeriodo, false),
                 pedidosRecentes(pagamentosPeriodo),
-                produtosMaisVendidos(empresaId, finalizados),
-                finalizados.size(),
+                produtosMaisVendidos(empresaId, inicioPeriodo, fimPeriodo),
+                quantidadeFinalizados,
                 valorFinalizado,
-                calcularTicket(valorFinalizado, finalizados.size()));
+                calcularTicket(valorFinalizado, quantidadeFinalizados));
 
     }
 
@@ -363,22 +364,12 @@ public class DashboardService {
     private Map<String, Object> ocupacaoMesas(
             Long empresaId) {
 
-        var mesas =
-                mesaRepository.findByEmpresaId(empresaId);
-
-        long total = mesas.size();
-
-        long livres = mesas.stream()
-                .filter(m ->
-                        "LIVRE".equalsIgnoreCase(
-                                m.getStatus()))
-                .count();
-
-        long ocupadas = mesas.stream()
-                .filter(m ->
-                        "OCUPADA".equalsIgnoreCase(
-                                m.getStatus()))
-                .count();
+        var mesas = mesaRepository.contarPorStatus(empresaId);
+        long total = mesas.stream().mapToLong(m -> m.quantidade()).sum();
+        long livres = mesas.stream().filter(m -> "LIVRE".equals(m.status()))
+                .mapToLong(m -> m.quantidade()).sum();
+        long ocupadas = mesas.stream().filter(m -> "OCUPADA".equals(m.status()))
+                .mapToLong(m -> m.quantidade()).sum();
 
         long outras = total - livres - ocupadas;
 
@@ -408,53 +399,20 @@ public class DashboardService {
     // =====================================================
 
     private List<Map<String, Object>> produtosMaisVendidos(
-            Long empresaId,
-            List<Pedido> finalizados) {
-        Map<Long, Long> quantidades = new HashMap<>();
-        Map<Long, BigDecimal> valores = new HashMap<>();
-        for (Pedido pedido : finalizados) {
-            if (!empresaId.equals(pedido.getEmpresaId()) || !"FINALIZADO".equals(pedido.getStatus())) continue;
-            if (pedido.getItens() == null) {
-                continue;
-            }
+            Long empresaId, LocalDateTime inicio, LocalDateTime fim) {
+        List<ProdutoVendidoConsulta> ranking = pedidoRepository.buscarRankingProdutos(
+                empresaId, inicio, fim, PageRequest.of(0, 10));
+        if (ranking.isEmpty()) return List.of();
 
-            for (var item : pedido.getItens()) {
-
-                Long produtoId = item.getProdutoId();
-
-                if (produtoId == null) {
-                    continue;
-                }
-
-                long quantidade =
-                        item.getQuantidade() == null
-                                ? 0L
-                                : item.getQuantidade().longValue();
-
-                if (quantidade <= 0) continue;
-
-                quantidades.merge(
-                        produtoId,
-                        quantidade,
-                        Long::sum);
-
-                valores.merge(
-                        produtoId,
-                        nz(item.getTotal()),
-                        BigDecimal::add);
-            }
-        }
-
-        if (quantidades.isEmpty()) return List.of();
+        List<Long> ids = ranking.stream().map(ProdutoVendidoConsulta::produtoId).toList();
         Map<Long, String> nomes = new HashMap<>();
-        produtoRepository.findByEmpresaId(empresaId).forEach(p -> nomes.put(p.getId(), p.getNome()));
-        return quantidades.keySet().stream()
-                .sorted(java.util.Comparator.<Long>comparingLong(quantidades::get).reversed()
-                        .thenComparingLong(Long::longValue))
-                .limit(10)
-                .map(id -> DashboardMapper.produto(id, nomes.getOrDefault(id, "Produto " + id),
-                        quantidades.get(id), valores.get(id)))
-                .toList();
+        produtoRepository.findByEmpresaIdAndIdIn(empresaId, ids)
+                .forEach(p -> nomes.put(p.getId(), p.getNome()));
+
+        return ranking.stream().map(item -> DashboardMapper.produto(
+                item.produtoId(),
+                nomes.getOrDefault(item.produtoId(), "Produto " + item.produtoId()),
+                item.quantidade(), nz(item.valor()))).toList();
     }
 
     private List<Map<String, Object>> pedidosRecentes(

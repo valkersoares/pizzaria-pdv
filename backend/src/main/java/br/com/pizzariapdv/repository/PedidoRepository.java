@@ -1,6 +1,9 @@
 package br.com.pizzariapdv.repository;
 
 import br.com.pizzariapdv.model.Pedido;
+import br.com.pizzariapdv.dto.PedidoSaldoConsulta;
+import br.com.pizzariapdv.dto.ProdutoVendidoConsulta;
+import org.springframework.data.domain.Pageable;
 
 import jakarta.persistence.LockModeType;
 
@@ -103,6 +106,37 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
         """)
     List<Pedido> buscarPedidosAtivos(
             @Param("empresaId") Long empresaId);
+
+    /** Uma linha por pedido ativo, inclusive quando nao possui pagamentos. */
+    @Query("""
+        SELECT new br.com.pizzariapdv.dto.PedidoSaldoConsulta(
+            p.tipo, p.mesaId, p.total, COALESCE(SUM(pg.valor), 0))
+        FROM Pedido p
+        LEFT JOIN p.pagamentos pg ON pg.empresaId = :empresaId
+        WHERE p.empresaId = :empresaId
+        AND p.status IN ('ABERTO', 'EM_PREPARO', 'PRONTO', 'EM_ENTREGA')
+        GROUP BY p.id, p.tipo, p.mesaId, p.total, p.criadoEm
+        ORDER BY p.criadoEm ASC, p.id ASC
+        """)
+    List<PedidoSaldoConsulta> buscarSaldosPedidosAtivos(@Param("empresaId") Long empresaId);
+
+    /** Ranking agregado no banco; Pageable limita o resultado, sem consulta de contagem. */
+    @Query("""
+        SELECT new br.com.pizzariapdv.dto.ProdutoVendidoConsulta(
+            i.produtoId, SUM(i.quantidade), SUM(i.total))
+        FROM Pedido p JOIN p.itens i
+        WHERE p.empresaId = :empresaId
+        AND p.status = 'FINALIZADO'
+        AND p.finalizadoEm >= :inicio AND p.finalizadoEm < :fim
+        AND i.produtoId IS NOT NULL AND i.quantidade > 0
+        GROUP BY i.produtoId
+        ORDER BY SUM(i.quantidade) DESC, i.produtoId ASC
+        """)
+    List<ProdutoVendidoConsulta> buscarRankingProdutos(
+            @Param("empresaId") Long empresaId,
+            @Param("inicio") LocalDateTime inicio,
+            @Param("fim") LocalDateTime fim,
+            Pageable pageable);
 
     // =====================================================
     // PEDIDOS ATIVOS POR MODALIDADE
