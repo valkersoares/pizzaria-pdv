@@ -77,9 +77,11 @@ public class ClienteService {
     }
 
     private ClienteResponse salvar(Cliente cliente, ClienteRequest dados) {
-        if (dados == null || dados.nome() == null || dados.nome().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe o nome do cliente.");
-        }
+        ValidacaoTexto.obrigatorio(dados == null ? null : dados.nome(), "Informe o nome do cliente.");
+        ValidacaoTexto.limite(dados.nome(), 150, "O nome do cliente deve ter até 150 caracteres.");
+        ValidacaoTexto.limite(dados.telefone(), 20, "O telefone deve ter até 20 caracteres.");
+        ValidacaoTexto.limite(dados.complemento(), 150, "O complemento deve ter até 150 caracteres.");
+        ValidacaoTexto.limite(dados.bairro(), 100, "O bairro deve ter até 100 caracteres.");
         ClienteMapper.aplicar(cliente, dados);
         return ClienteMapper.resposta(repository.save(cliente));
     }

@@ -71,26 +71,14 @@ public class EntregadorService {
     }
 
     private void aplicarDados(Entregador entregador, EntregadorEntrada dados) {
-        String nome = texto(dados.nome(), 150, "Nome");
-        if (nome == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe o nome do entregador.");
-        }
+        ValidacaoTexto.obrigatorio(dados == null ? null : dados.nome(), "Informe o nome do entregador.");
+        String nome = ValidacaoTexto.opcional(dados.nome(), 150, "Nome");
         entregador.setNome(nome);
-        entregador.setTelefone(texto(dados.telefone(), 20, "Telefone"));
-        entregador.setVeiculo(texto(dados.veiculo(), 50, "Veiculo"));
+        entregador.setTelefone(ValidacaoTexto.opcional(dados.telefone(), 20, "Telefone"));
+        entregador.setVeiculo(ValidacaoTexto.opcional(dados.veiculo(), 50, "Veiculo"));
         if (dados.ativo() != null) {
             entregador.setAtivo(dados.ativo());
         }
     }
 
-    private String texto(String valor, int limite, String campo) {
-        if (valor == null || valor.isBlank()) {
-            return null;
-        }
-        String texto = valor.trim();
-        if (texto.length() > limite) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, campo + " excede o limite de " + limite + " caracteres.");
-        }
-        return texto;
-    }
 }

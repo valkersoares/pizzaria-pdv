@@ -8,10 +8,8 @@ import br.com.pizzariapdv.repository.CategoriaRepository;
 import br.com.pizzariapdv.security.EmpresaAtual;
 import java.util.List;
 import java.util.Optional;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @Transactional(readOnly = true)
@@ -50,14 +48,9 @@ public class CategoriaService {
     }
 
     private CategoriaResponse salvar(Categoria categoria, CategoriaRequest dados) {
-        if (dados == null || dados.nome() == null || dados.nome().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe o nome da categoria.");
-        }
-        String nome = dados.nome().trim();
-        if (nome.codePointCount(0, nome.length()) > 100) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "O nome da categoria deve ter até 100 caracteres.");
-        }
+        String nome = dados == null ? null : dados.nome();
+        ValidacaoTexto.obrigatorio(nome, "Informe o nome da categoria.");
+        ValidacaoTexto.limite(nome, 100, "O nome da categoria deve ter até 100 caracteres.");
         CategoriaMapper.aplicar(categoria, dados);
         return CategoriaMapper.resposta(repository.save(categoria));
     }
