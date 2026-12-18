@@ -2,6 +2,7 @@ package br.com.pizzariapdv.controller;
 
 import br.com.pizzariapdv.model.Sabor;
 import br.com.pizzariapdv.repository.SaborRepository;
+import br.com.pizzariapdv.security.EmpresaAtual;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -14,30 +15,28 @@ public class SaborController {
 
     private final SaborRepository repository;
 
-    public SaborController(SaborRepository repository) {
+    private final EmpresaAtual empresa;
+
+    public SaborController(SaborRepository repository, EmpresaAtual empresa) {
+        this.empresa = empresa;
         this.repository = repository;
     }
 
     @GetMapping
     public List<Sabor> listar(@RequestParam(required = false) Long empresaId) {
-        if (empresaId != null) {
-            return repository.findByEmpresaId(empresaId);
-        }
-        return repository.findAll();
+        return repository.findByEmpresaId(empresa.idObrigatorio());
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<Sabor> buscar(@PathVariable Long id) {
-        return repository.findById(id)
+        return repository.findByIdAndEmpresaId(id, empresa.idObrigatorio())
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
     @PostMapping
     public ResponseEntity<?> criar(@RequestBody Sabor sabor) {
-        if (sabor.getEmpresaId() == null) {
-            return ResponseEntity.badRequest().body(Map.of("erro", "Informe o empresaId."));
-        }
+        sabor.setEmpresaId(empresa.idObrigatorio());
         if (repository.existsByEmpresaIdAndNome(sabor.getEmpresaId(), sabor.getNome())) {
             return ResponseEntity.badRequest().body(Map.of("erro", "Ja existe um sabor com esse nome nesta empresa."));
         }
@@ -47,8 +46,7 @@ public class SaborController {
 
     @PutMapping("/{id}")
     public ResponseEntity<Sabor> atualizar(@PathVariable Long id, @RequestBody Sabor dados) {
-        return repository.findById(id).map(sabor -> {
-            sabor.setEmpresaId(dados.getEmpresaId());
+        return repository.findByIdAndEmpresaId(id, empresa.idObrigatorio()).map(sabor -> {
             sabor.setNome(dados.getNome());
             sabor.setDescricao(dados.getDescricao());
             if (dados.getAtivo() != null) sabor.setAtivo(dados.getAtivo());
@@ -58,7 +56,7 @@ public class SaborController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> desativar(@PathVariable Long id) {
-        return repository.findById(id).map(sabor -> {
+        return repository.findByIdAndEmpresaId(id, empresa.idObrigatorio()).map(sabor -> {
             sabor.setAtivo(false);
             repository.save(sabor);
             return ResponseEntity.noContent().<Void>build();
