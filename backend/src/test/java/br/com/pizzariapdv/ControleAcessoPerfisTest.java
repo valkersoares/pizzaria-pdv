@@ -97,4 +97,16 @@ class ControleAcessoPerfisTest {
         u.setPerfil("ATENDENTE"); usuarios.saveAndFlush(u); em.clear();
         mvc.perform(get("/api/usuarios").servletPath("/api/usuarios").session(sessao)).andExpect(status().isUnauthorized());
     }
+
+    @Test void prontidaoPublicaComBancoReal() throws Exception {
+        mvc.perform(get("/api/health/ready").servletPath("/api/health/ready"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("pronto"));
+    }
+    @Test void interfaceReactPermiteAtualizarRotasSemLiberarApi() throws Exception {
+        for (String rota : java.util.List.of("/pdv", "/login", "/usuarios", "/permissoes", "/auditoria")) {
+            mvc.perform(get(rota).servletPath(rota)).andExpect(status().isOk())
+                .andExpect(forwardedUrl("/index.html"));
+        }
+        mvc.perform(get("/api/usuarios").servletPath("/api/usuarios")).andExpect(status().isUnauthorized());
+    }
 }

@@ -441,7 +441,10 @@ public class SecurityConfig {
 
                     "/login",
 
-                    "/configuracao"
+                    "/configuracao",
+                    "/usuarios",
+                    "/permissoes",
+                    "/auditoria"
 
                 ).permitAll()
 
@@ -456,6 +459,7 @@ public class SecurityConfig {
                     HttpMethod.GET,
 
                     "/api/health",
+                    "/api/health/ready",
 
                     "/api/csrf",
 

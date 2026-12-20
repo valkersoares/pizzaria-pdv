@@ -52,6 +52,7 @@ GET /api/grupos-adicionais/pesquisa
 GET /api/grupos-adicionais/resumo
 GET /api/grupos-adicionais/{id}
 GET /api/health
+GET /api/health/ready
 GET /api/impressora/config
 GET /api/impressora/configuracao
 GET /api/impressora/configuracao/{setor}

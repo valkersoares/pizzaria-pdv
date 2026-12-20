@@ -22,6 +22,8 @@ final class FiltroSessaoAtiva extends OncePerRequestFilter {
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String caminho = request.getServletPath();
         return !caminho.startsWith("/api/") ||
+                ("GET".equals(request.getMethod()) && ("/api/health".equals(caminho)
+                        || "/api/health/ready".equals(caminho))) ||
                 ("POST".equals(request.getMethod()) && "/api/login".equals(caminho));
     }
 

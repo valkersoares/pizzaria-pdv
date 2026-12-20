@@ -1,6 +1,6 @@
 # Contratos HTTP — PIZZARIA PDV PRO
 
-Base: `/api`, JSON em UTF-8 (exceto rotas de cupom de texto). A origem deve ser a mesma da interface ou o proxy configurado para o backend. Nenhuma rota foi criada ou removida neste pacote.
+Base: `/api`, JSON em UTF-8 (exceto rotas de cupom de texto). A origem deve ser a mesma da interface ou o proxy configurado para o backend. A Fase 03 adiciona a rota publica de prontidao; os contratos anteriores sao preservados.
 
 ## Autenticacao e seguranca
 
@@ -11,6 +11,11 @@ Base: `/api`, JSON em UTF-8 (exceto rotas de cupom de texto). A origem deve ser 
 - A API preserva os codigos HTTP e campos existentes: 400 para entradas invalidas tratadas, 401 sem sessao, 403 sem permissao, 404 quando nao encontrado, 409 para conflitos tratados. O corpo de erro depende do tratamento do endpoint; `TratamentoErrosApi` cobre os Controllers refatorados. Nao dependa de detalhes de erro interno.
 - Datas de consulta usam `YYYY-MM-DD`; montantes devem ser enviados como numeros decimais, respeitando os limites dos DTOs. Consulte as assinaturas nos Controllers e DTOs para parametros, campos e respostas exatas.
 - O inventario abaixo cobre rotas MVC, nao filtros de seguranca, recursos estaticos ou um esquema OpenAPI completo. O teste `ContratoFase02Test` compara as rotas registradas com `src/test/resources/contrato-rotas-api.txt`.
+
+## Sondagens operacionais
+
+- `GET /api/health`: liveness, retorna o contrato anterior sem consultar o banco.
+- `GET /api/health/ready`: 200 com `status=pronto` se o PostgreSQL responde a `SELECT 1`; 503 com `status=indisponivel` se falhar. Nao retorna detalhes internos. Sem cache. Nao certifica impressoras nem todos os fluxos. Limite o acesso externo no proxy.
 
 ## Inventario de rotas
 
@@ -89,6 +94,7 @@ Base: `/api`, JSON em UTF-8 (exceto rotas de cupom de texto). A origem deve ser 
 | PUT | `/api/grupos-adicionais/{id}` | `GrupoAdicionalController` |
 | PATCH | `/api/grupos-adicionais/{id}/status` | `GrupoAdicionalController` |
 | GET | `/api/health` | `HealthController` |
+| GET | `/api/health/ready` | `HealthController` |
 | GET | `/api/impressora/config` | `ImpressoraConfigController` |
 | POST | `/api/impressora/config` | `ImpressoraConfigController` |
 | GET | `/api/impressora/configuracao` | `ConfiguracaoImpressaoController` |
