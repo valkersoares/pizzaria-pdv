@@ -1,6 +1,7 @@
 package br.com.pizzariapdv.service;
 
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Value;
 
 import javax.print.Doc;
 import javax.print.DocFlavor;
@@ -23,6 +24,11 @@ import java.util.Locale;
 public class TransporteImpressaoService {
 
     private static final int TIMEOUT_CONEXAO = 3000;
+    private final Path pastaCupons;
+
+    public TransporteImpressaoService(@Value("${pdv.impressao.pasta-arquivos:cupons}") String pastaCupons) {
+        this.pastaCupons = Path.of(pastaCupons).normalize();
+    }
     // ESC/POS Epson: tabela 2 (PC850). Validar no modelo instalado.
     // =====================================================
     // RESULTADO DO ENVIO
@@ -250,9 +256,7 @@ public class TransporteImpressaoService {
 
         try {
 
-            Path pasta = Path.of(
-                    "cupons",
-                    "empresa-" + empresaId);
+            Path pasta = pastaCupons.resolve("empresa-" + empresaId);
 
             Files.createDirectories(pasta);
 

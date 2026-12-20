@@ -3,6 +3,7 @@ package br.com.pizzariapdv.setup;
 import br.com.pizzariapdv.model.*;
 import br.com.pizzariapdv.repository.*;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,6 +16,9 @@ import java.util.Map;
 public class InicializacaoService {
 
     private static final int MESAS_PADRAO = 5;
+
+    @Value("${pdv.setup.habilitado:true}")
+    private boolean habilitado = true;
 
     private final EmpresaRepository empresaRepository;
     private final UsuarioRepository usuarioRepository;
@@ -44,6 +48,9 @@ public class InicializacaoService {
 
     @Transactional
     public Map<String, Object> configurar(Map<String, Object> corpo) {
+        if (!habilitado) {
+            throw new IllegalStateException("Inicializacao desabilitada neste ambiente.");
+        }
         if (jaConfigurado()) {
             throw new IllegalStateException("O sistema ja foi configurado.");
         }
